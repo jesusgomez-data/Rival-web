@@ -5,7 +5,7 @@ import { deleteProfile } from "../training/actions";
 import { getUpcomingTrial } from "../gyms/trial-booking-actions";
 
 import { createClient } from "@/utils/supabase/client";
-import { User, Camera, Save, Loader2, Mail, Hash, MapPin, Trophy, Dumbbell, Swords, Award, ExternalLink, TrendingUp, Building2, Smile, Edit2, Move, Check, X, Calendar, LayoutGrid, Settings, Trash2, Lock, AlertTriangle, Globe, UserCircle2 } from "lucide-react";
+import { User, Camera, Save, Loader2, Mail, Hash, MapPin, Trophy, Dumbbell, Swords, Award, ExternalLink, TrendingUp, Building2, Smile, Edit2, Move, Check, X, Calendar, LayoutGrid, Settings, Trash2, Lock, AlertTriangle, Globe, UserCircle2, HeartHandshake } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -23,6 +23,12 @@ import HealthHub from "./HealthHub";
 import AthleteCard from "@/components/AthleteCard";
 import { getAthleteCardStats } from "../wellness-actions";
 import { getUserBadges, getUserGear, addGearItem, toggleGearActive, deleteGearItem, checkAndAwardBadges, seedDemoGear } from "./badge-actions";
+import FitnessPassportHeader from "./FitnessPassportHeader";
+import PersonalRecordsGrid from "./PersonalRecordsGrid";
+import CompetitionsTimeline from "./CompetitionsTimeline";
+import LinkedProfessionalsCard from "./LinkedProfessionalsCard";
+import GymPassportStamps from "./GymPassportStamps";
+import { getAthleteIdentityData } from "./identity-actions";
 
 export default function ProfilePage() {
     const [profile, setProfile] = useState<any>(null);
@@ -33,6 +39,20 @@ export default function ProfilePage() {
     const [uploadingCover, setUploadingCover] = useState(false);
     const [toast, setToast] = useState<{ type: 'success' | 'error' | 'info'; msg: string } | null>(null);
     const [deleteModal, setDeleteModal] = useState(false);
+    const [identityTab, setIdentityTab] = useState<'identity' | 'prs' | 'competitions' | 'stats' | 'settings'>('identity');
+    const [identityData, setIdentityData] = useState<{
+        prs: any[];
+        competitions: any[];
+        gymStamps: any[];
+        linkedProfessionals: any[];
+        profileData: any;
+    }>({
+        prs: [],
+        competitions: [],
+        gymStamps: [],
+        linkedProfessionals: [],
+        profileData: { sports_modalities: ['Hyrox', 'CrossFit', 'Running'], athlete_level: 'Rx', primary_discipline: 'Functional Fitness' }
+    });
 
     const showToast = (type: 'success' | 'error' | 'info', msg: string) => {
         setToast({ type, msg });
@@ -60,7 +80,7 @@ export default function ProfilePage() {
     const [isDragging, setIsDragging] = useState(false);
     const [startY, setStartY] = useState(0);
     const [startPos, setStartPos] = useState(50);
-    const [mobileTab, setMobileTab] = useState<'gallery' | 'stats' | 'settings' | 'intel'>('gallery');
+
 
     // Featured RMs State
     const [featuredRms, setFeaturedRms] = useState<any[]>([]);
@@ -189,6 +209,7 @@ export default function ProfilePage() {
 
             checkAndAwardBadges(data.id).catch((e) => console.warn("Error awarding badges:", e));
             seedDemoGear(data.id).catch((e) => console.warn("Error seeding gear:", e));
+            getAthleteIdentityData(data.id).then(setIdentityData).catch((e) => console.warn("Error identity data:", e));
 
             const [stats, prSetsRes, workoutsRes, orgs, badgesRes, gearRes] = await Promise.all([
                 getCombatStats(data.id),
@@ -845,95 +866,107 @@ export default function ProfilePage() {
                 </div>
             </div>
 
-            {/* ── Profile Completion Indicator ── */}
-            {profile && !hasOrgs && (() => {
-                const fields = [
-                    formData.full_name, formData.username, formData.bio,
-                    formData.main_sport, formData.gym_home, formData.location,
-                    formData.website, formData.gender, formData.birth_date, profile?.avatar_url
-                ];
-                const filled = fields.filter(Boolean).length;
-                const pct = Math.round((filled / fields.length) * 100);
-                if (pct >= 100) return null;
-                return (
-                    <div className="mx-4 md:mx-0 bg-black/40 border border-white/5 rounded-2xl px-5 py-3 flex items-center gap-4">
-                        <div className="flex-1">
-                            <div className="flex items-center justify-between mb-1.5">
-                                <span className="text-[10px] font-black text-gray-500 uppercase tracking-widest">Completar Perfil</span>
-                                <span className="text-[10px] font-black text-brand-red">{pct}%</span>
-                            </div>
-                            <div className="h-1.5 bg-white/5 rounded-full overflow-hidden">
-                                <div className="h-full bg-gradient-to-r from-brand-red to-orange-500 rounded-full transition-all duration-700"
-                                    style={{ width: `${pct}%` }} />
-                            </div>
-                        </div>
-                        <div className="text-xl shrink-0">{pct < 50 ? '🌱' : pct < 80 ? '🔥' : '⚡'}</div>
-                    </div>
-                );
-            })()}
+            {/* ── Unified Tab Navigation ── */}
+            <div className="sticky top-[60px] z-30 -mx-4 md:mx-0 bg-black/90 backdrop-blur-xl border-b border-white/[0.06]">
+                <div className="flex items-center gap-1 overflow-x-auto scrollbar-none py-2.5 px-4 md:px-0">
+                    {[
+                        { id: 'identity', label: 'Identidad', icon: Trophy },
+                        { id: 'prs', label: 'PRs & Marcas', icon: Dumbbell },
+                        { id: 'competitions', label: 'Competencias', icon: Award },
+                        { id: 'stats', label: 'Stats', icon: TrendingUp },
+                        { id: 'settings', label: 'Ajustes', icon: Settings },
+                    ].map((tab) => {
+                        const Icon = tab.icon;
+                        const isActive = identityTab === tab.id;
+                        return (
+                            <button
+                                key={tab.id}
+                                onClick={() => setIdentityTab(tab.id as any)}
+                                className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-[10px] font-black font-outfit uppercase tracking-widest whitespace-nowrap transition-all shrink-0 ${
+                                    isActive
+                                        ? 'bg-[#DC2626] text-white shadow-[0_0_18px_rgba(220,38,38,0.35)]'
+                                        : 'text-gray-500 hover:text-white hover:bg-white/[0.06]'
+                                }`}
+                            >
+                                <Icon className="w-3.5 h-3.5" />
+                                {tab.label}
+                            </button>
+                        );
+                    })}
+                </div>
+            </div>
 
-            {/* UPCOMING TRIAL BANNER */}
+            {/* ── Trial Banner ── */}
             {upcomingTrial && (
-                <div className="bg-gradient-to-r from-brand-red/20 to-black border border-brand-red/50 rounded-3xl p-6 relative overflow-hidden flex flex-col md:flex-row items-center justify-between gap-6 animate-in slide-in-from-top-4 fade-in duration-500">
+                <div className="bg-gradient-to-r from-[#DC2626]/20 to-black border border-[#DC2626]/50 rounded-3xl p-6 relative overflow-hidden flex flex-col md:flex-row items-center justify-between gap-6 animate-in slide-in-from-top-4 fade-in duration-500">
                     <div className="relative z-10 flex-1">
                         <div className="flex items-center gap-3 mb-2">
-                            <span className="bg-brand-red text-white text-[10px] font-black uppercase tracking-widest px-2 py-1 rounded shadow-[0_0_10px_rgba(220,38,38,0.5)] animate-pulse">Clase de Prueba Confirmada</span>
+                            <span className="bg-[#DC2626] text-white text-[10px] font-black uppercase tracking-widest px-2 py-1 rounded shadow-[0_0_10px_rgba(220,38,38,0.5)] animate-pulse">Clase de Prueba Confirmada</span>
                         </div>
-                        <h3 className="text-2xl font-heading font-black italic text-white uppercase">{upcomingTrial.class?.name || 'Clase'}</h3>
+                        <h3 className="text-2xl font-outfit font-black italic text-white uppercase">{upcomingTrial.class?.name || 'Clase'}</h3>
                         <div className="flex items-center gap-2 text-gray-300">
-                            <MapPin className="w-4 h-4 text-brand-red" />
+                            <MapPin className="w-4 h-4 text-[#DC2626]" />
                             <p className="font-bold text-sm tracking-wide">{upcomingTrial.organization?.name}</p>
                         </div>
-                        <p className="text-xs text-gray-400 mt-2 max-w-md">Has reservado tu plaza. Por favor, llega 10 minutos antes para completar tu registro.</p>
                     </div>
-
-                    <div className="relative z-10 flex flex-col items-center md:items-end gap-0 bg-black/40 p-4 rounded-xl border border-white/5 backdrop-blur-md shrink-0">
+                    <div className="relative z-10 flex flex-col items-center md:items-end gap-0 bg-black/40 p-4 rounded-xl border border-white/[0.06] backdrop-blur-md shrink-0">
                         <div className="text-3xl font-black text-white tabular-nums tracking-tight">
                             {new Date(upcomingTrial.scheduled_date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                         </div>
-                        <div className="text-brand-red font-bold uppercase tracking-widest text-xs">
+                        <div className="text-[#DC2626] font-bold uppercase tracking-widest text-xs">
                             {new Date(upcomingTrial.scheduled_date).toLocaleDateString("es-ES", { weekday: 'long', day: 'numeric', month: 'long' })}
                         </div>
                     </div>
-
-                    {/* Background Icon */}
                     <div className="absolute -right-4 -bottom-4 opacity-10 pointer-events-none rotate-12">
                         <Calendar size={180} />
                     </div>
                 </div>
             )}
 
-            {/* Mobile Tabs Navigation */}
-            <div className="flex lg:hidden items-center justify-around border-b border-white/5 mb-6 bg-black/20 backdrop-blur-sm sticky top-[60px] z-30">
-                {([
-                    { id: 'gallery', icon: <LayoutGrid className="w-5 h-5" />, label: 'Galería' },
-                    ...(!hasOrgs ? [
-                        { id: 'stats', icon: <Trophy className="w-5 h-5" />, label: 'Stats' },
-                        { id: 'intel', icon: <Brain className="w-5 h-5" />, label: 'Intel' },
-                    ] : []),
-                    { id: 'settings', icon: <Settings className="w-5 h-5" />, label: 'Ajustes' },
-                ]).map(tab => (
-                    <button
-                        key={tab.id}
-                        onClick={() => setMobileTab(tab.id as any)}
-                        className={clsx(
-                            "flex-1 flex flex-col items-center gap-1 py-3 px-2 transition-all relative",
-                            mobileTab === tab.id ? "text-brand-red" : "text-gray-600 hover:text-gray-400"
-                        )}
-                    >
-                        {tab.icon}
-                        <span className="text-[8px] font-black uppercase tracking-widest">{tab.label}</span>
-                        {mobileTab === tab.id && <div className="absolute bottom-0 left-2 right-2 h-0.5 bg-brand-red rounded-t-full" />}
-                    </button>
-                ))}
-            </div>
- 
-            <div className="pt-2 lg:pt-8 flex flex-col lg:grid lg:grid-cols-12 gap-8">
-                {/* Left side: Stats & Info */}
-                <div className="lg:col-span-4 space-y-6">
-                    {/* Athlete Card — only visible in stats tab on mobile */}
+            {/* ── TAB: IDENTIDAD ── */}
+            {identityTab === 'identity' && (
+                <div className="space-y-4 px-4 md:px-0">
+                    {/* Fitness Passport — modalidades + nivel */}
+                    {profile && (
+                        <FitnessPassportHeader
+                            profile={profile}
+                            isOwner={true}
+                            sportsModalities={identityData.profileData?.sports_modalities || ['Hyrox', 'CrossFit', 'Running']}
+                            athleteLevel={identityData.profileData?.athlete_level || 'Rx'}
+                            primaryDiscipline={identityData.profileData?.primary_discipline || 'Functional Training'}
+                            homeBox={formData.gym_home}
+                            linkedProfessionals={identityData.linkedProfessionals || []}
+                            onUpdateHeader={(newModalities, newLevel, newDiscipline) => {
+                                setIdentityData(prev => ({
+                                    ...prev,
+                                    profileData: {
+                                        ...prev.profileData,
+                                        sports_modalities: newModalities,
+                                        athlete_level: newLevel,
+                                        primary_discipline: newDiscipline
+                                    }
+                                }));
+                            }}
+                        />
+                    )}
+
+                    {/* Quick Stats Grid */}
+                    <div className="grid grid-cols-4 gap-2">
+                        {[
+                            { label: 'Entrenos', value: workouts.length, color: 'text-white' },
+                            { label: 'PRs', value: autoRecords.length, color: 'text-[#DC2626]' },
+                            { label: 'Victorias', value: combatStats.wins, color: 'text-green-400' },
+                            { label: 'XP', value: (profile?.xp_points || 0).toLocaleString(), color: 'text-yellow-400' },
+                        ].map((stat) => (
+                            <div key={stat.label} className="bg-[#0a0a0a] border border-white/[0.06] rounded-2xl p-3 text-center">
+                                <p className={`text-lg font-black font-outfit italic ${stat.color}`}>{stat.value}</p>
+                                <p className="text-[9px] text-gray-600 font-black uppercase tracking-widest mt-0.5">{stat.label}</p>
+                            </div>
+                        ))}
+                    </div>
+
+                    {/* Athlete Card */}
                     {profile && !hasOrgs && (
-                    <div className={clsx(mobileTab !== 'stats' && "hidden lg:block")}>
                         <AthleteCard
                             profile={{
                                 full_name: athleteStats?.full_name || profile.full_name || 'Athlete',
@@ -942,150 +975,120 @@ export default function ProfilePage() {
                                 level: athleteStats?.level || profile.level,
                                 xp: athleteStats?.xp_points || profile.xp_points,
                                 sport: athleteStats?.main_sport || profile.main_sport || 'crossfit',
-                                // Real stats accumulated per workout in training/actions.ts
                                 power_stat: athleteStats?.power_stat ?? 0,
                                 endurance_stat: athleteStats?.endurance_stat ?? 0,
                                 agility_stat: athleteStats?.agility_stat ?? 0,
                                 consistency_stat: athleteStats?.consistency_stat ?? 0,
-                             }}
-                             stats={{
-                                 totalWorkouts: athleteStats?.totalWorkouts ?? workouts.length,
-                                 totalVolume: athleteStats?.totalVolume ?? 0,
-                                 streak: athleteStats?.streak ?? 0,
-                                 prCount: athleteStats?.prCount ?? 0,
-                                 wins: combatStats.wins,
-                             }}
-                         />
-                     </div>
-                     )}
-                     <div className={clsx(mobileTab !== 'gallery' && "hidden lg:block")}>
-                         {profile?.id && <UserMediaGallery userId={profile.id} />}
-                     </div>
- 
-                     {!hasOrgs && (
-                         <div className={clsx("space-y-6", mobileTab !== 'stats' && "hidden lg:block")}>
-                             {/* ── Personal Records — mobile stats tab ── */}
-                             {autoRecords.length > 0 && (
-                                 <div className="bg-brand-gray/30 border border-brand-red/10 rounded-3xl p-5 backdrop-blur-xl lg:hidden">
-                                     <div className="flex items-center justify-between mb-4">
-                                         <div className="flex items-center gap-2">
-                                             <Trophy className="w-4 h-4 text-brand-red" />
-                                             <h3 className="text-xs font-black uppercase tracking-[0.3em] text-foreground">Récords Personales</h3>
-                                         </div>
-                                         <span className="text-[10px] font-black uppercase tracking-widest text-brand-red bg-brand-red/10 px-2 py-1 rounded-full border border-brand-red/20">
-                                             {autoRecords.length}
-                                         </span>
-                                     </div>
-                                     <div className="grid grid-cols-2 gap-2">
-                                         {autoRecords.slice(0, 6).map((rec, i) => (
-                                             <div key={i} className="flex items-center gap-2 bg-black/30 border border-white/5 rounded-xl p-2.5">
-                                                 <div className="w-7 h-7 bg-brand-red/10 rounded-lg flex items-center justify-center shrink-0">
-                                                     <Trophy className="w-3.5 h-3.5 text-brand-red" />
-                                                 </div>
-                                                 <div className="flex-1 min-w-0">
-                                                     <p className="text-[10px] font-black text-foreground uppercase truncate">{rec.exercise}</p>
-                                                     <p className="text-sm font-black text-brand-red italic">{rec.weight} kg</p>
-                                                 </div>
-                                             </div>
-                                         ))}
-                                     </div>
-                                 </div>
-                             )}
- 
-                             <div className="bg-brand-gray/50 border border-white/5 rounded-3xl p-6 backdrop-blur-sm">
-                                 <h3 className="text-xs font-black text-gray-500 uppercase tracking-[0.3em] mb-4">Estado de Nivel</h3>
-                                 <div className="flex items-center gap-4 bg-black/40 p-4 rounded-2xl border border-white/5 mb-4">
-                                     <div className="w-12 h-12 bg-brand-red/10 rounded-xl flex items-center justify-center text-brand-red">
-                                         <Trophy className="w-6 h-6" />
-                                     </div>
-                                     <div>
-                                         <p className="text-foreground dark:text-white font-bold">{profile?.level || 'Principiante'}</p>
-                                         <p className="text-[10px] text-gray-500 uppercase font-bold tracking-wider">Rango Actual</p>
-                                     </div>
-                                 </div>
-                                 <div className="flex items-center gap-4 bg-black/40 p-4 rounded-2xl border border-white/5">
-                                     <div className="w-12 h-12 bg-yellow-400/10 rounded-xl flex items-center justify-center text-yellow-500">
-                                         <TrendingUp className="w-6 h-6" />
-                                     </div>
-                                     <div>
-                                         <p className="text-foreground dark:text-white font-bold">{profile?.xp_points?.toLocaleString() || 0} XP</p>
-                                         <p className="text-[10px] text-gray-500 uppercase font-bold tracking-wider">Experiencia Total</p>
-                                     </div>
-                                 </div>
-                             </div>
- 
-                             <div className="bg-brand-gray/50 border border-white/5 rounded-3xl p-6 backdrop-blur-sm">
-                                 <h3 className="text-xs font-black text-gray-500 uppercase tracking-[0.3em] mb-4">Registro de Combate</h3>
-                                 <div className="grid grid-cols-3 gap-2 mb-4">
-                                     <div className="bg-black/40 p-3 rounded-2xl text-center border border-white/5">
-                                         <p className="text-white font-black italic">{combatStats.wins}</p>
-                                         <p className="text-[8px] text-green-500 font-black uppercase mt-1">Victorias</p>
-                                     </div>
-                                     <div className="bg-black/40 p-3 rounded-2xl text-center border border-white/5">
-                                         <p className="text-white font-black italic">{combatStats.losses}</p>
-                                         <p className="text-[8px] text-brand-red font-black uppercase mt-1">Derrotas</p>
-                                     </div>
-                                     <div className="bg-black/40 p-3 rounded-2xl text-center border border-white/5">
-                                         <p className="text-white font-black italic text-xs leading-none mt-1">{(combatStats.total > 0 ? (combatStats.wins / combatStats.total) * 100 : 0).toFixed(0)}%</p>
-                                         <p className="text-[8px] text-gray-500 font-black uppercase mt-1">Tasa</p>
-                                     </div>
-                                 </div>
-                             </div>
- 
-                             <div className="bg-brand-gray/50 border border-white/5 rounded-3xl p-6 backdrop-blur-sm">
-                                 <h3 className="text-xs font-black text-gray-500 uppercase tracking-[0.3em] mb-4">Progreso de Trofeos</h3>
-                                 <div className="flex flex-wrap gap-2">
-                                     <div className="w-10 h-10 rounded-xl bg-brand-red/10 flex items-center justify-center text-brand-red border border-brand-red/20" title="Iron Beast">
-                                         <Dumbbell className="w-5 h-5" />
-                                     </div>
-                                     <div className={`w-10 h-10 rounded-xl flex items-center justify-center border ${combatStats.wins > 0 ? 'bg-brand-red/10 text-brand-red border-brand-red/20' : 'bg-white/5 text-gray-700 border-white/5 opacity-50'}`} title="Arena Gladiator">
-                                         <Swords className="w-5 h-5" />
-                                     </div>
-                                     <div className="w-10 h-10 rounded-xl bg-brand-red/10 flex items-center justify-center text-brand-red border border-brand-red/20" title="Hardened Veteran">
-                                         <Award className="w-5 h-5" />
-                                     </div>
-                                 </div>
-                             </div>
- 
-                             {/* ── Badges Section ── */}
-                             <div className="bg-brand-gray/50 border border-white/5 rounded-3xl p-6 backdrop-blur-sm">
-                                 <div className="flex items-center justify-between mb-4">
-                                     <h3 className="text-xs font-black text-gray-500 uppercase tracking-[0.3em]">Logros y Medallas</h3>
-                                     <span className="text-[10px] font-black text-brand-red uppercase tracking-widest bg-brand-red/10 px-2 py-0.5 rounded-full border border-brand-red/20">
-                                         {userBadges.length} desbloqueados
-                                     </span>
-                                 </div>
-                                 {userBadges.length > 0 ? (
-                                     <div className="grid grid-cols-1 gap-2.5">
-                                         {userBadges.map((ub: any) => (
-                                             <div key={ub.id} className="flex items-center gap-3 bg-black/40 border border-white/5 rounded-2xl p-3 hover:border-brand-red/20 transition-all group">
-                                                 <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-yellow-500/10 to-brand-red/10 border border-yellow-500/20 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
-                                                     <Award className="w-4 h-4 text-yellow-500" />
-                                                 </div>
-                                                 <div className="min-w-0">
-                                                     <p className="text-[11px] font-black text-white uppercase truncate">{ub.badge?.name}</p>
-                                                     <p className="text-[8px] text-gray-500 font-bold uppercase tracking-wider line-clamp-1">{ub.badge?.description}</p>
-                                                 </div>
-                                             </div>
-                                         ))}
-                                     </div>
-                                 ) : (
-                                     <div className="text-center py-4 bg-black/20 rounded-2xl border border-dashed border-white/5">
-                                         <Award className="w-8 h-8 text-gray-600 mx-auto mb-2 opacity-50" />
-                                         <p className="text-[10px] text-gray-500 font-black uppercase tracking-wider">Sin medallas obtenidas aún</p>
-                                     </div>
-                                 )}
-                             </div>
-                         </div>
-                     )}
-                 </div>
+                            }}
+                            stats={{
+                                totalWorkouts: athleteStats?.totalWorkouts ?? workouts.length,
+                                totalVolume: athleteStats?.totalVolume ?? 0,
+                                streak: athleteStats?.streak ?? 0,
+                                prCount: athleteStats?.prCount ?? 0,
+                                wins: combatStats.wins,
+                            }}
+                        />
+                    )}
 
-                {/* Right side: Form, Workouts, Records */}
-                <div className={clsx("lg:col-span-8 space-y-8", mobileTab !== 'settings' && mobileTab !== 'intel' && "hidden lg:block")}>
+                    {/* Galería rápida */}
+                    <div className="bg-[#0a0a0a] border border-white/[0.06] rounded-2xl overflow-hidden">
+                        <div className="flex items-center gap-2 px-4 py-3 border-b border-white/[0.06]">
+                            <LayoutGrid className="w-3.5 h-3.5 text-[#DC2626]" />
+                            <span className="text-[10px] font-black font-outfit uppercase tracking-widest text-white">Galería</span>
+                        </div>
+                        <div className="p-3">
+                            {profile?.id && <UserMediaGallery userId={profile.id} />}
+                        </div>
+                    </div>
 
-                    {/* Intelligence Section */}
+                    {/* Badges & Logros */}
+                    <div className="bg-[#0a0a0a] border border-white/[0.06] rounded-2xl p-4">
+                        <div className="flex items-center justify-between mb-3">
+                            <div className="flex items-center gap-2">
+                                <Award className="w-3.5 h-3.5 text-[#DC2626]" />
+                                <span className="text-[10px] font-black font-outfit uppercase tracking-widest text-white">Logros & Medallas</span>
+                            </div>
+                            <span className="text-[9px] font-black text-[#DC2626] bg-[#DC2626]/10 px-2 py-0.5 rounded-full border border-[#DC2626]/20">
+                                {userBadges.length} desbloqueados
+                            </span>
+                        </div>
+                        {userBadges.length > 0 ? (
+                            <div className="grid grid-cols-1 gap-2">
+                                {userBadges.map((ub: any) => (
+                                    <div key={ub.id} className="flex items-center gap-3 bg-black/40 border border-white/[0.06] rounded-xl p-3">
+                                        <div className="w-8 h-8 rounded-lg bg-yellow-500/10 border border-yellow-500/20 flex items-center justify-center shrink-0">
+                                            <Award className="w-4 h-4 text-yellow-500" />
+                                        </div>
+                                        <div className="min-w-0">
+                                            <p className="text-[11px] font-black text-white uppercase truncate">{ub.badge?.name}</p>
+                                            <p className="text-[9px] text-gray-500 font-bold uppercase tracking-wider line-clamp-1">{ub.badge?.description}</p>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        ) : (
+                            <div className="text-center py-6 bg-black/20 rounded-xl border border-dashed border-white/[0.06]">
+                                <Award className="w-7 h-7 text-gray-700 mx-auto mb-1.5 opacity-50" />
+                                <p className="text-[10px] text-gray-600 font-black font-outfit uppercase tracking-wider">Sin medallas obtenidas aún</p>
+                            </div>
+                        )}
+                    </div>
+                </div>
+            )}
+
+            {/* ── TAB: PRs & MARCAS ── */}
+            {identityTab === 'prs' && (
+                <div className="space-y-4 px-4 md:px-0 py-2">
+                    {autoRecords.length > 0 && (
+                        <div className="bg-[#0a0a0a] border border-[#DC2626]/20 rounded-2xl p-4">
+                            <div className="flex items-center justify-between mb-3">
+                                <div className="flex items-center gap-2">
+                                    <Trophy className="w-3.5 h-3.5 text-[#DC2626]" />
+                                    <span className="text-[10px] font-black font-outfit uppercase tracking-widest text-white">Récords de Entrenos</span>
+                                </div>
+                                <span className="text-[9px] font-black text-[#DC2626] bg-[#DC2626]/10 px-2 py-0.5 rounded-full border border-[#DC2626]/20">
+                                    {autoRecords.length} ejercicios
+                                </span>
+                            </div>
+                            <div className="grid grid-cols-2 gap-2">
+                                {autoRecords.map((rec, i) => (
+                                    <div key={i} className="flex items-center gap-2 bg-black/30 border border-white/[0.06] rounded-xl p-2.5">
+                                        <div className="w-8 h-8 bg-[#DC2626]/10 rounded-lg flex items-center justify-center shrink-0">
+                                            <Trophy className="w-3.5 h-3.5 text-[#DC2626]" />
+                                        </div>
+                                        <div className="flex-1 min-w-0">
+                                            <p className="text-[10px] font-black text-white uppercase truncate">{rec.exercise}</p>
+                                            <p className="text-sm font-black text-[#DC2626] italic leading-tight">{rec.weight} <span className="text-[9px] text-gray-500 not-italic">kg</span></p>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    )}
+                    <PersonalRecordsGrid
+                        prs={identityData.prs}
+                        isOwner={true}
+                        onPRsUpdated={(updated) => setIdentityData(prev => ({ ...prev, prs: updated }))}
+                    />
+                </div>
+            )}
+
+            {/* ── TAB: COMPETENCIAS ── */}
+            {identityTab === 'competitions' && (
+                <div className="px-4 md:px-0 py-2">
+                    <CompetitionsTimeline
+                        competitions={identityData.competitions}
+                        isOwner={true}
+                        onCompetitionsUpdated={(updated) => setIdentityData(prev => ({ ...prev, competitions: updated }))}
+                    />
+                </div>
+            )}
+
+            {/* ── TAB: STATS ── */}
+            {identityTab === 'stats' && (
+                <div className="space-y-4 px-4 md:px-0 py-2">
                     {!hasOrgs && (
-                        <div className={clsx("space-y-6", mobileTab !== 'intel' && "hidden lg:block")}>
+                        <>
                             <SkillTree stats={{
                                 power: profile?.power_stat || 0,
                                 endurance: profile?.endurance_stat || 0,
@@ -1093,99 +1096,133 @@ export default function ProfilePage() {
                                 consistency: profile?.consistency_stat || 0
                             }} />
                             <HealthHub />
-                        </div>
+                        </>
                     )}
 
+                    {/* Nivel & XP */}
+                    <div className="grid grid-cols-2 gap-3">
+                        <div className="bg-[#0a0a0a] border border-white/[0.06] rounded-2xl p-4 flex items-center gap-3">
+                            <div className="w-10 h-10 bg-[#DC2626]/10 rounded-xl flex items-center justify-center text-[#DC2626]">
+                                <Trophy className="w-5 h-5" />
+                            </div>
+                            <div>
+                                <p className="text-sm font-black font-outfit text-white">{profile?.level || 'Principiante'}</p>
+                                <p className="text-[9px] text-gray-500 uppercase font-bold tracking-wider">Rango Actual</p>
+                            </div>
+                        </div>
+                        <div className="bg-[#0a0a0a] border border-white/[0.06] rounded-2xl p-4 flex items-center gap-3">
+                            <div className="w-10 h-10 bg-yellow-400/10 rounded-xl flex items-center justify-center text-yellow-500">
+                                <TrendingUp className="w-5 h-5" />
+                            </div>
+                            <div>
+                                <p className="text-sm font-black font-outfit text-white">{(profile?.xp_points || 0).toLocaleString()}</p>
+                                <p className="text-[9px] text-gray-500 uppercase font-bold tracking-wider">XP Total</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Registro de Combate */}
+                    <div className="bg-[#0a0a0a] border border-white/[0.06] rounded-2xl p-4">
+                        <div className="flex items-center gap-2 mb-3">
+                            <Swords className="w-3.5 h-3.5 text-[#DC2626]" />
+                            <span className="text-[10px] font-black font-outfit uppercase tracking-widest text-white">Registro de Combate</span>
+                        </div>
+                        <div className="grid grid-cols-3 gap-2">
+                            <div className="bg-black/40 p-3 rounded-xl text-center border border-white/[0.06]">
+                                <p className="text-xl font-black text-white italic">{combatStats.wins}</p>
+                                <p className="text-[9px] text-green-500 font-black uppercase mt-0.5">Victorias</p>
+                            </div>
+                            <div className="bg-black/40 p-3 rounded-xl text-center border border-white/[0.06]">
+                                <p className="text-xl font-black text-white italic">{combatStats.losses}</p>
+                                <p className="text-[9px] text-[#DC2626] font-black uppercase mt-0.5">Derrotas</p>
+                            </div>
+                            <div className="bg-black/40 p-3 rounded-xl text-center border border-white/[0.06]">
+                                <p className="text-xl font-black text-white italic">
+                                    {(combatStats.total > 0 ? (combatStats.wins / combatStats.total) * 100 : 0).toFixed(0)}%
+                                </p>
+                                <p className="text-[9px] text-gray-500 font-black uppercase mt-0.5">Tasa</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Trofeos */}
+                    <div className="bg-[#0a0a0a] border border-white/[0.06] rounded-2xl p-4">
+                        <div className="flex items-center gap-2 mb-3">
+                            <Award className="w-3.5 h-3.5 text-[#DC2626]" />
+                            <span className="text-[10px] font-black font-outfit uppercase tracking-widest text-white">Progreso de Trofeos</span>
+                        </div>
+                        <div className="flex flex-wrap gap-2">
+                            <div className="w-10 h-10 rounded-xl bg-[#DC2626]/10 flex items-center justify-center text-[#DC2626] border border-[#DC2626]/20" title="Iron Beast">
+                                <Dumbbell className="w-5 h-5" />
+                            </div>
+                            <div className={`w-10 h-10 rounded-xl flex items-center justify-center border ${combatStats.wins > 0 ? 'bg-[#DC2626]/10 text-[#DC2626] border-[#DC2626]/20' : 'bg-white/5 text-gray-700 border-white/[0.06] opacity-40'}`} title="Arena Gladiator">
+                                <Swords className="w-5 h-5" />
+                            </div>
+                            <div className="w-10 h-10 rounded-xl bg-[#DC2626]/10 flex items-center justify-center text-[#DC2626] border border-[#DC2626]/20" title="Hardened Veteran">
+                                <Award className="w-5 h-5" />
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Staff & Pros */}
+                    <LinkedProfessionalsCard
+                        linkedProfessionals={identityData.linkedProfessionals}
+                        isOwner={true}
+                        onProfessionalsUpdated={(updated) => setIdentityData(prev => ({ ...prev, linkedProfessionals: updated }))}
+                    />
+
+                    {/* Boxes & Gimnasios */}
+                    <GymPassportStamps
+                        stamps={identityData.gymStamps}
+                        isOwner={true}
+                        onStampsUpdated={(updated) => setIdentityData(prev => ({ ...prev, gymStamps: updated }))}
+                    />
+                </div>
+            )}
+
+            {/* ── TAB: AJUSTES ── */}
+            {identityTab === 'settings' && (
+                <div className="space-y-5 px-4 md:px-0 py-2">
                     {/* Settings Form */}
-                    <div className={clsx("bg-brand-gray/30 border border-white/5 rounded-3xl p-3 md:p-8 backdrop-blur-xl", mobileTab !== 'settings' && "hidden lg:block")}>
+                    <div className="bg-[#0a0a0a] border border-white/[0.06] rounded-2xl p-4 md:p-8">
                         <form onSubmit={handleSave} className="space-y-6">
                             <div className="grid md:grid-cols-2 gap-6">
-                                <FormInput
-                                    label="Nombre Completo"
-                                    name="full_name"
-                                    value={formData.full_name}
-                                    onChange={handleChange}
-                                    placeholder="ej. Alex Sterling"
-                                    icon={<User className="w-4 h-4" />}
-                                />
-                                <FormInput
-                                    label="Nombre de Usuario"
-                                    name="username"
-                                    value={formData.username}
-                                    onChange={handleChange}
-                                    placeholder="alex_sterling"
-                                    icon={<Hash className="w-4 h-4" />}
-                                />
+                                <FormInput label="Nombre Completo" name="full_name" value={formData.full_name} onChange={handleChange} placeholder="ej. Alex Sterling" icon={<User className="w-4 h-4" />} />
+                                <FormInput label="Nombre de Usuario" name="username" value={formData.username} onChange={handleChange} placeholder="alex_sterling" icon={<Hash className="w-4 h-4" />} />
                             </div>
 
                             <div className="space-y-2">
                                 <div className="flex items-center justify-between ml-1">
-                                    <label className="text-[10px] font-black uppercase tracking-[0.2em] text-gray-500">Biografía</label>
-                                    <span className={clsx("text-[10px] font-bold tabular-nums", formData.bio.length > 240 ? "text-brand-red" : "text-gray-600")}>
-                                        {formData.bio.length}/260
-                                    </span>
+                                    <label className="text-[10px] font-black font-outfit uppercase tracking-[0.2em] text-gray-500">Biografía</label>
+                                    <span className={clsx("text-[10px] font-bold tabular-nums", formData.bio.length > 240 ? "text-[#DC2626]" : "text-gray-600")}>{formData.bio.length}/260</span>
                                 </div>
                                 <div className="relative">
-                                    <textarea
-                                        name="bio"
-                                        value={formData.bio}
-                                        onChange={handleChange}
-                                        maxLength={260}
-                                        rows={4}
-                                        placeholder="Cuéntale a la comunidad sobre tu camino fitness..."
-                                        className="w-full bg-black/40 border border-white/10 rounded-2xl p-3 text-white focus:outline-none focus:border-brand-red transition-all resize-none placeholder:text-gray-700"
-                                    />
-                                    <button
-                                        type="button"
-                                        onClick={() => setShowEmojiPicker(!showEmojiPicker)}
-                                        className="absolute right-3 bottom-3 text-gray-400 hover:text-yellow-400 transition-colors"
-                                    >
+                                    <textarea name="bio" value={formData.bio} onChange={handleChange} maxLength={260} rows={4} placeholder="Cuéntale a la comunidad sobre tu camino fitness..." className="w-full bg-black/40 border border-white/10 rounded-2xl p-3 text-white focus:outline-none focus:border-[#DC2626] transition-all resize-none placeholder:text-gray-700" />
+                                    <button type="button" onClick={() => setShowEmojiPicker(!showEmojiPicker)} className="absolute right-3 bottom-3 text-gray-400 hover:text-yellow-400 transition-colors">
                                         <Smile className="w-5 h-5" />
                                     </button>
                                     {showEmojiPicker && (
                                         <div className="absolute right-0 top-full mt-2 z-50">
-                                            <EmojiPicker
-                                                theme={Theme.DARK}
-                                                onEmojiClick={onEmojiClick}
-                                                width={300}
-                                                height={400}
-                                            />
-                                            {/* Backdrop to close */}
+                                            <EmojiPicker theme={Theme.DARK} onEmojiClick={onEmojiClick} width={300} height={400} />
                                             <div className="fixed inset-0 z-[-1]" onClick={() => setShowEmojiPicker(false)}></div>
                                         </div>
                                     )}
                                 </div>
                             </div>
 
-                            {/* Personal info row: birth_date + gender */}
                             <div className="grid md:grid-cols-2 gap-6">
                                 <div className="space-y-2">
-                                    <label className="text-[10px] font-black uppercase tracking-[0.2em] text-gray-500 ml-1">Fecha de Nacimiento</label>
+                                    <label className="text-[10px] font-black font-outfit uppercase tracking-[0.2em] text-gray-500 ml-1">Fecha de Nacimiento</label>
                                     <div className="relative">
-                                        <div className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500">
-                                            <Calendar className="w-4 h-4" />
-                                        </div>
-                                        <input
-                                            type="date"
-                                            name="birth_date"
-                                            value={formData.birth_date}
-                                            onChange={handleChange}
-                                            className="w-full bg-black/40 border border-white/10 rounded-2xl pl-9 pr-3 py-3 text-white text-sm focus:outline-none focus:border-brand-red transition-all [color-scheme:dark]"
-                                        />
+                                        <div className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500"><Calendar className="w-4 h-4" /></div>
+                                        <input type="date" name="birth_date" value={formData.birth_date} onChange={handleChange} className="w-full bg-black/40 border border-white/10 rounded-2xl pl-9 pr-3 py-3 text-white text-sm focus:outline-none focus:border-[#DC2626] transition-all [color-scheme:dark]" />
                                     </div>
                                 </div>
                                 <div className="space-y-2">
-                                    <label className="text-[10px] font-black uppercase tracking-[0.2em] text-gray-500 ml-1">Género</label>
+                                    <label className="text-[10px] font-black font-outfit uppercase tracking-[0.2em] text-gray-500 ml-1">Género</label>
                                     <div className="relative">
-                                        <div className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 pointer-events-none">
-                                            <UserCircle2 className="w-4 h-4" />
-                                        </div>
-                                        <select
-                                            name="gender"
-                                            value={formData.gender}
-                                            onChange={handleChange}
-                                            className="w-full bg-black/40 border border-white/10 rounded-2xl pl-9 pr-3 py-3 text-white text-sm focus:outline-none focus:border-brand-red transition-all appearance-none"
-                                        >
+                                        <div className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 pointer-events-none"><UserCircle2 className="w-4 h-4" /></div>
+                                        <select name="gender" value={formData.gender} onChange={handleChange} className="w-full bg-black/40 border border-white/10 rounded-2xl pl-9 pr-3 py-3 text-white text-sm focus:outline-none focus:border-[#DC2626] transition-all appearance-none">
                                             <option value="">Prefiero no decirlo</option>
                                             <option value="male">Masculino</option>
                                             <option value="female">Femenino</option>
@@ -1196,51 +1233,27 @@ export default function ProfilePage() {
                                 </div>
                             </div>
 
-                            {/* Location + Website row */}
                             <div className="grid md:grid-cols-2 gap-6">
                                 <div className="space-y-2">
-                                    <label className="text-[10px] font-black uppercase tracking-[0.2em] text-gray-500 ml-1">Ubicación</label>
+                                    <label className="text-[10px] font-black font-outfit uppercase tracking-[0.2em] text-gray-500 ml-1">Ubicación</label>
                                     <div className="relative">
-                                        <div className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500">
-                                            <MapPin className="w-4 h-4" />
-                                        </div>
-                                        <input
-                                            type="text"
-                                            name="location"
-                                            value={formData.location}
-                                            onChange={handleChange}
-                                            placeholder="Madrid, España"
-                                            className="w-full bg-black/40 border border-white/10 rounded-2xl pl-9 pr-3 py-3 text-white text-sm focus:outline-none focus:border-brand-red transition-all placeholder:text-gray-700"
-                                        />
+                                        <div className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500"><MapPin className="w-4 h-4" /></div>
+                                        <input type="text" name="location" value={formData.location} onChange={handleChange} placeholder="Madrid, España" className="w-full bg-black/40 border border-white/10 rounded-2xl pl-9 pr-3 py-3 text-white text-sm focus:outline-none focus:border-[#DC2626] transition-all placeholder:text-gray-700" />
                                     </div>
                                 </div>
                                 <div className="space-y-2">
-                                    <label className="text-[10px] font-black uppercase tracking-[0.2em] text-gray-500 ml-1">Sitio Web / Link</label>
+                                    <label className="text-[10px] font-black font-outfit uppercase tracking-[0.2em] text-gray-500 ml-1">Sitio Web / Link</label>
                                     <div className="relative">
-                                        <div className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500">
-                                            <Globe className="w-4 h-4" />
-                                        </div>
-                                        <input
-                                            type="url"
-                                            name="website"
-                                            value={formData.website}
-                                            onChange={handleChange}
-                                            placeholder="https://tu-web.com"
-                                            className="w-full bg-black/40 border border-white/10 rounded-2xl pl-9 pr-3 py-3 text-white text-sm focus:outline-none focus:border-brand-red transition-all placeholder:text-gray-700"
-                                        />
+                                        <div className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500"><Globe className="w-4 h-4" /></div>
+                                        <input type="url" name="website" value={formData.website} onChange={handleChange} placeholder="https://tu-web.com" className="w-full bg-black/40 border border-white/10 rounded-2xl pl-9 pr-3 py-3 text-white text-sm focus:outline-none focus:border-[#DC2626] transition-all placeholder:text-gray-700" />
                                     </div>
                                 </div>
                             </div>
 
                             <div className="grid md:grid-cols-2 gap-6">
                                 <div className="space-y-2">
-                                    <label className="text-[10px] font-black uppercase tracking-[0.2em] text-gray-500 ml-1">Deporte Principal</label>
-                                    <select
-                                        name="main_sport"
-                                        value={formData.main_sport}
-                                        onChange={handleChange}
-                                        className="w-full bg-black/40 border border-white/10 rounded-2xl p-3 text-white focus:outline-none focus:border-brand-red transition-all appearance-none"
-                                    >
+                                    <label className="text-[10px] font-black font-outfit uppercase tracking-[0.2em] text-gray-500 ml-1">Deporte Principal</label>
+                                    <select name="main_sport" value={formData.main_sport} onChange={handleChange} className="w-full bg-black/40 border border-white/10 rounded-2xl p-3 text-white focus:outline-none focus:border-[#DC2626] transition-all appearance-none">
                                         <option value="General">Fitness General</option>
                                         <option value="Cross Training">Cross Training</option>
                                         <option value="Powerlifting">Powerlifting</option>
@@ -1252,101 +1265,30 @@ export default function ProfilePage() {
                                         <option value="Otros">Otros</option>
                                     </select>
                                 </div>
-                                <FormInput
-                                    label="Gimnasio Principal"
-                                    name="gym_home"
-                                    value={formData.gym_home}
-                                    onChange={handleChange}
-                                    placeholder="Gimnasio RIVAL HQ"
-                                    icon={<MapPin className="w-4 h-4" />}
-                                />
+                                <FormInput label="Gimnasio Principal" name="gym_home" value={formData.gym_home} onChange={handleChange} placeholder="Gimnasio RIVAL HQ" icon={<MapPin className="w-4 h-4" />} />
                             </div>
 
-                            <div className="space-y-4 pt-4 border-t border-white/5">
-                                <label className="text-[10px] font-black uppercase tracking-[0.2em] text-gray-500 ml-1">Privacidad y Seguridad</label>
-                                <div className="grid md:grid-cols-2 gap-4">
-                                    <div className="bg-black/40 border border-white/10 rounded-2xl p-4 flex items-center justify-between group hover:border-brand-red/30 transition-all">
-                                        <div className="flex items-center gap-3">
-                                            <div className="w-8 h-8 rounded-lg bg-brand-red/10 flex items-center justify-center text-brand-red">
-                                                <Lock className="w-4 h-4" />
-                                            </div>
-                                            <div>
-                                                <p className="text-sm font-bold text-white">Perfil Privado</p>
-                                                <p className="text-[10px] text-gray-500 font-bold uppercase">Solo seguidores ven tu actividad</p>
-                                            </div>
-                                        </div>
-                                        <select
-                                            name="privacy_setting"
-                                            value={formData.privacy_setting}
-                                            onChange={handleChange}
-                                            className="bg-transparent text-xs font-black text-brand-red uppercase outline-none cursor-pointer"
-                                        >
-                                            <option value="public" className="bg-black">Público</option>
-                                            <option value="private" className="bg-black">Privado</option>
-                                        </select>
-                                    </div>
-
-                                    <div className="bg-black/40 border border-white/10 rounded-2xl p-4 flex items-center justify-between group hover:border-brand-red/30 transition-all">
-                                        <div className="flex items-center gap-3">
-                                            <div className="w-8 h-8 rounded-lg bg-brand-red/10 flex items-center justify-center text-brand-red">
-                                                <Calendar className="w-4 h-4" />
-                                            </div>
-                                            <div>
-                                                <p className="text-sm font-bold text-white">Mostrar Edad</p>
-                                                <p className="text-[10px] text-gray-500 font-bold uppercase">Visible en rankings y perfil</p>
-                                            </div>
-                                        </div>
-                                        <button
-                                            type="button"
-                                            onClick={() => setFormData(prev => ({ ...prev, birth_date_public: !prev.birth_date_public }))}
-                                            className={clsx(
-                                                "w-12 h-6 rounded-full transition-all relative",
-                                                formData.birth_date_public ? "bg-brand-red" : "bg-gray-800"
-                                            )}
-                                        >
-                                            <div className={clsx(
-                                                "absolute top-1 w-4 h-4 bg-white rounded-full transition-all",
-                                                formData.birth_date_public ? "right-1" : "left-1"
-                                            )} />
-                                        </button>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div className="space-y-4 pt-4 border-t border-white/5">
-                                <label className="text-[10px] font-black uppercase tracking-[0.2em] text-gray-500 ml-1">Récords Personales Destacados</label>
-
-                                <div className="space-y-3">
+                            {/* PRs Destacados */}
+                            <div className="space-y-4 pt-4 border-t border-white/[0.06]">
+                                <label className="text-[10px] font-black font-outfit uppercase tracking-[0.2em] text-gray-500 ml-1">Récords Personales Destacados</label>
+                                <div className="space-y-2">
                                     {featuredRms.map((rm: any) => (
-                                        <div key={rm.id} className="flex items-center justify-between bg-black/40 p-3 rounded-xl border border-white/5">
+                                        <div key={rm.id} className="flex items-center justify-between bg-black/40 p-3 rounded-xl border border-white/[0.06]">
                                             <div className="flex items-center gap-3">
-                                                <div className="w-8 h-8 bg-brand-red/10 rounded-lg flex items-center justify-center text-brand-red">
-                                                    <Dumbbell className="w-4 h-4" />
-                                                </div>
+                                                <div className="w-8 h-8 bg-[#DC2626]/10 rounded-lg flex items-center justify-center text-[#DC2626]"><Dumbbell className="w-4 h-4" /></div>
                                                 <div>
                                                     <p className="text-sm font-bold text-white">{rm.exercise}</p>
                                                     <p className="text-[10px] text-gray-500 font-bold uppercase">{rm.weight} {rm.unit}</p>
                                                 </div>
                                             </div>
-                                            <button
-                                                type="button"
-                                                onClick={() => removeRm(rm.id)}
-                                                className="p-2 text-gray-600 hover:text-red-500 transition-colors"
-                                            >
-                                                <X className="w-4 h-4" />
-                                            </button>
+                                            <button type="button" onClick={() => removeRm(rm.id)} className="p-2 text-gray-600 hover:text-[#DC2626] transition-colors"><X className="w-4 h-4" /></button>
                                         </div>
                                     ))}
                                 </div>
-
                                 <div className="flex gap-2">
-                                    <select
-                                        value={newRm.exercise}
-                                        onChange={(e) => setNewRm({ ...newRm, exercise: e.target.value })}
-                                        className="flex-1 bg-black/40 border border-white/10 rounded-xl p-3 text-white text-xs font-bold outline-none focus:border-brand-red/50 min-w-0"
-                                    >
+                                    <select value={newRm.exercise} onChange={(e) => setNewRm({ ...newRm, exercise: e.target.value })} className="flex-1 bg-black/40 border border-white/10 rounded-xl p-3 text-white text-xs font-bold outline-none focus:border-[#DC2626]/50 min-w-0">
                                         <option value="Snatch">Snatch</option>
-                                        <option value="Clean & Jerk">Clean & Jerk</option>
+                                        <option value="Clean & Jerk">Clean &amp; Jerk</option>
                                         <option value="Deadlift">Deadlift</option>
                                         <option value="Back Squat">Back Squat</option>
                                         <option value="Front Squat">Front Squat</option>
@@ -1368,121 +1310,98 @@ export default function ProfilePage() {
                                         <option value="21k Run">21k Run</option>
                                         <option value="42k Run">42k Run</option>
                                     </select>
-                                    <input
-                                        type="text"
-                                        placeholder="0"
-                                        value={newRm.weight}
-                                        onChange={(e) => setNewRm({ ...newRm, weight: e.target.value })}
-                                        className="w-16 md:w-20 bg-black/40 border border-white/10 rounded-xl p-3 text-white text-center text-xs font-bold outline-none focus:border-brand-red/50"
-                                    />
-                                    <select
-                                        value={newRm.unit}
-                                        onChange={(e) => setNewRm({ ...newRm, unit: e.target.value })}
-                                        className="w-16 md:w-20 bg-black/40 border border-white/10 rounded-xl p-3 text-white text-xs font-bold outline-none focus:border-brand-red/50"
-                                    >
+                                    <input type="text" placeholder="0" value={newRm.weight} onChange={(e) => setNewRm({ ...newRm, weight: e.target.value })} className="w-16 md:w-20 bg-black/40 border border-white/10 rounded-xl p-3 text-white text-center text-xs font-bold outline-none focus:border-[#DC2626]/50" />
+                                    <select value={newRm.unit} onChange={(e) => setNewRm({ ...newRm, unit: e.target.value })} className="w-16 md:w-20 bg-black/40 border border-white/10 rounded-xl p-3 text-white text-xs font-bold outline-none focus:border-[#DC2626]/50">
                                         <option value="kg">kg</option>
                                         <option value="lb">lb</option>
                                         <option value="min">min</option>
                                         <option value="time">time</option>
                                     </select>
-                                    <button
-                                        type="button"
-                                        onClick={addRm}
-                                        className="p-3 bg-white/10 hover:bg-brand-red text-white rounded-xl transition-colors shrink-0"
-                                    >
-                                        <Plus className="w-4 h-4" />
-                                    </button>
+                                    <button type="button" onClick={addRm} className="p-3 bg-white/10 hover:bg-[#DC2626] text-white rounded-xl transition-colors shrink-0"><Plus className="w-4 h-4" /></button>
                                 </div>
                             </div>
 
+                            {/* Privacidad */}
+                            <div className="space-y-4 pt-4 border-t border-white/[0.06]">
+                                <label className="text-[10px] font-black font-outfit uppercase tracking-[0.2em] text-gray-500 ml-1">Privacidad y Seguridad</label>
+                                <div className="grid md:grid-cols-2 gap-4">
+                                    <div className="bg-black/40 border border-white/10 rounded-2xl p-4 flex items-center justify-between">
+                                        <div className="flex items-center gap-3">
+                                            <div className="w-8 h-8 rounded-lg bg-[#DC2626]/10 flex items-center justify-center text-[#DC2626]"><Lock className="w-4 h-4" /></div>
+                                            <div>
+                                                <p className="text-sm font-bold text-white">Perfil Privado</p>
+                                                <p className="text-[10px] text-gray-500 font-bold uppercase">Solo seguidores ven tu actividad</p>
+                                            </div>
+                                        </div>
+                                        <select name="privacy_setting" value={formData.privacy_setting} onChange={handleChange} className="bg-transparent text-xs font-black text-[#DC2626] uppercase outline-none cursor-pointer">
+                                            <option value="public" className="bg-black">Público</option>
+                                            <option value="private" className="bg-black">Privado</option>
+                                        </select>
+                                    </div>
+                                    <div className="bg-black/40 border border-white/10 rounded-2xl p-4 flex items-center justify-between">
+                                        <div className="flex items-center gap-3">
+                                            <div className="w-8 h-8 rounded-lg bg-[#DC2626]/10 flex items-center justify-center text-[#DC2626]"><Calendar className="w-4 h-4" /></div>
+                                            <div>
+                                                <p className="text-sm font-bold text-white">Mostrar Edad</p>
+                                                <p className="text-[10px] text-gray-500 font-bold uppercase">Visible en rankings y perfil</p>
+                                            </div>
+                                        </div>
+                                        <button type="button" onClick={() => setFormData(prev => ({ ...prev, birth_date_public: !prev.birth_date_public }))} className={clsx("w-12 h-6 rounded-full transition-all relative", formData.birth_date_public ? "bg-[#DC2626]" : "bg-gray-800")}>
+                                            <div className={clsx("absolute top-1 w-4 h-4 bg-white rounded-full transition-all", formData.birth_date_public ? "right-1" : "left-1")} />
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
 
                             <div className="pt-4 flex justify-end">
-                                <button
-                                    type="submit"
-                                    disabled={saving}
-                                    className="bg-white text-black px-6 py-3 md:px-10 md:py-4 rounded-xl font-bold flex items-center gap-2 hover:bg-brand-red hover:text-white transition-all transform hover:-translate-y-1 shadow-2xl disabled:opacity-50 disabled:transform-none text-xs md:text-base w-full md:w-auto justify-center"
-                                >
-                                    {saving ? <Loader2 className="w-4 h-4 md:w-5 md:h-5 animate-spin" /> : <Save className="w-4 h-4 md:w-5 md:h-5" />}
-                                    <span className="uppercase tracking-wider">Guardar Cambios</span>
+                                <button type="submit" disabled={saving} className="bg-[#DC2626] hover:bg-red-700 text-white px-8 py-3 rounded-xl font-black font-outfit flex items-center gap-2 transition-all shadow-[0_0_20px_rgba(220,38,38,0.25)] disabled:opacity-50 text-xs uppercase tracking-widest w-full md:w-auto justify-center">
+                                    {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+                                    Guardar Cambios
                                 </button>
                             </div>
                         </form>
 
                         {/* Danger Zone */}
-                        <div className="mt-12 pt-8 border-t border-white/10">
+                        <div className="mt-10 pt-6 border-t border-white/[0.06]">
                             <div className="flex items-center gap-3 mb-4">
-                                <AlertTriangle className="w-5 h-5 text-red-500" />
-                                <h4 className="text-xs font-black text-red-500 uppercase tracking-[0.3em]">Zona de Peligro</h4>
+                                <AlertTriangle className="w-4 h-4 text-red-500" />
+                                <h4 className="text-xs font-black font-outfit text-red-500 uppercase tracking-[0.3em]">Zona de Peligro</h4>
                             </div>
-                            <div className="bg-red-500/5 border border-red-500/10 rounded-2xl p-6 flex flex-col md:flex-row items-center justify-between gap-6">
+                            <div className="bg-red-500/5 border border-red-500/10 rounded-2xl p-5 flex flex-col md:flex-row items-center justify-between gap-4">
                                 <div className="text-center md:text-left">
                                     <p className="text-sm font-bold text-white mb-1">Dar de baja mi cuenta</p>
                                     <p className="text-[10px] text-gray-500 font-bold uppercase">Esto eliminará permanentemente todos tus datos y actividad.</p>
                                 </div>
-                                <button
-                                    type="button"
-                                    onClick={() => setDeleteModal(true)}
-                                    disabled={isDeleting}
-                                    className="px-6 py-3 bg-red-500/10 hover:bg-red-500 text-red-500 hover:text-white text-[10px] font-black uppercase tracking-widest rounded-xl border border-red-500/20 transition-all disabled:opacity-50"
-                                >
-                                    {isDeleting ? "Procesando..." : "Eliminar Cuenta de Rival"}
+                                <button type="button" onClick={() => setDeleteModal(true)} disabled={isDeleting} className="px-5 py-2.5 bg-red-500/10 hover:bg-red-500 text-red-500 hover:text-white text-[10px] font-black uppercase tracking-widest rounded-xl border border-red-500/20 transition-all disabled:opacity-50 whitespace-nowrap">
+                                    {isDeleting ? "Procesando..." : "Eliminar Cuenta"}
                                 </button>
                             </div>
                         </div>
                     </div>
 
                     {/* Gear Section */}
-                    <div className={clsx("bg-brand-gray/30 border border-white/5 rounded-3xl p-3 md:p-8 backdrop-blur-xl space-y-6", mobileTab !== 'settings' && "hidden lg:block")}>
+                    <div className="bg-[#0a0a0a] border border-white/[0.06] rounded-2xl p-4 md:p-6 space-y-4">
                         <div className="flex items-center justify-between">
                             <div className="flex items-center gap-2">
-                                <Dumbbell className="w-4 h-4 text-brand-red" />
-                                <h3 className="text-xs font-black uppercase tracking-[0.3em] text-foreground">Mi Equipamiento</h3>
+                                <Dumbbell className="w-3.5 h-3.5 text-[#DC2626]" />
+                                <span className="text-[10px] font-black font-outfit uppercase tracking-widest text-white">Mi Equipamiento</span>
                             </div>
-                            <button
-                                type="button"
-                                onClick={() => setShowAddGear(!showAddGear)}
-                                className="flex items-center gap-1.5 bg-brand-red/10 border border-brand-red/20 text-brand-red text-[10px] font-black uppercase tracking-widest px-3 py-1.5 rounded-xl hover:bg-brand-red hover:text-white transition-all"
-                            >
+                            <button type="button" onClick={() => setShowAddGear(!showAddGear)} className="flex items-center gap-1.5 bg-[#DC2626]/10 border border-[#DC2626]/20 text-[#DC2626] text-[10px] font-black uppercase tracking-widest px-3 py-1.5 rounded-xl hover:bg-[#DC2626] hover:text-white transition-all">
                                 <Plus className="w-3.5 h-3.5" /> Añadir
                             </button>
                         </div>
 
                         {showAddGear && (
-                            <form onSubmit={handleAddGear} className="bg-black/30 border border-white/5 rounded-2xl p-4 space-y-4 animate-fade-in">
+                            <form onSubmit={handleAddGear} className="bg-black/30 border border-white/[0.06] rounded-2xl p-4 space-y-4 animate-fade-in">
                                 <div className="grid md:grid-cols-2 gap-4">
-                                    <FormInput
-                                        label="Nombre del Equipamiento"
-                                        name="name"
-                                        value={gearForm.name}
-                                        onChange={(e: any) => setGearForm({ ...gearForm, name: e.target.value })}
-                                        placeholder="ej. Metcon 9"
-                                        icon={<Dumbbell className="w-4 h-4" />}
-                                    />
-                                    <FormInput
-                                        label="Marca"
-                                        name="brand"
-                                        value={gearForm.brand}
-                                        onChange={(e: any) => setGearForm({ ...gearForm, brand: e.target.value })}
-                                        placeholder="ej. Nike"
-                                        icon={<Building2 className="w-4 h-4" />}
-                                    />
+                                    <FormInput label="Nombre del Equipamiento" name="name" value={gearForm.name} onChange={(e: any) => setGearForm({ ...gearForm, name: e.target.value })} placeholder="ej. Metcon 9" icon={<Dumbbell className="w-4 h-4" />} />
+                                    <FormInput label="Marca" name="brand" value={gearForm.brand} onChange={(e: any) => setGearForm({ ...gearForm, brand: e.target.value })} placeholder="ej. Nike" icon={<Building2 className="w-4 h-4" />} />
                                 </div>
                                 <div className="grid md:grid-cols-2 gap-4">
-                                    <FormInput
-                                        label="Modelo (Opcional)"
-                                        name="model"
-                                        value={gearForm.model}
-                                        onChange={(e: any) => setGearForm({ ...gearForm, model: e.target.value })}
-                                        placeholder="ej. Metcon 9 Amp"
-                                        icon={<Hash className="w-4 h-4" />}
-                                    />
+                                    <FormInput label="Modelo (Opcional)" name="model" value={gearForm.model} onChange={(e: any) => setGearForm({ ...gearForm, model: e.target.value })} placeholder="ej. Metcon 9 Amp" icon={<Hash className="w-4 h-4" />} />
                                     <div className="space-y-2">
-                                        <label className="text-[10px] font-black uppercase tracking-[0.2em] text-gray-500 ml-1">Categoría</label>
-                                        <select
-                                            value={gearForm.category}
-                                            onChange={(e: any) => setGearForm({ ...gearForm, category: e.target.value })}
-                                            className="w-full bg-black/40 border border-white/10 rounded-2xl p-3 text-white text-xs font-bold focus:outline-none focus:border-brand-red transition-all appearance-none"
-                                        >
+                                        <label className="text-[10px] font-black font-outfit uppercase tracking-[0.2em] text-gray-500 ml-1">Categoría</label>
+                                        <select value={gearForm.category} onChange={(e: any) => setGearForm({ ...gearForm, category: e.target.value })} className="w-full bg-black/40 border border-white/10 rounded-2xl p-3 text-white text-xs font-bold focus:outline-none focus:border-[#DC2626] transition-all appearance-none">
                                             <option value="Calzado">Calzado</option>
                                             <option value="Accesorios">Accesorios</option>
                                             <option value="Ropa">Ropa</option>
@@ -1491,20 +1410,8 @@ export default function ProfilePage() {
                                     </div>
                                 </div>
                                 <div className="flex justify-end gap-2 pt-2">
-                                    <button
-                                        type="button"
-                                        onClick={() => setShowAddGear(false)}
-                                        className="px-4 py-2 bg-white/5 hover:bg-white/10 text-white rounded-lg text-[10px] font-black uppercase"
-                                    >
-                                        Cancelar
-                                    </button>
-                                    <button
-                                        type="submit"
-                                        disabled={saving}
-                                        className="px-4 py-2 bg-brand-red hover:bg-red-600 text-white rounded-lg text-[10px] font-black uppercase flex items-center gap-1"
-                                    >
-                                        {saving && <Loader2 className="w-3 h-3 animate-spin" />} Guardar
-                                    </button>
+                                    <button type="button" onClick={() => setShowAddGear(false)} className="px-4 py-2 bg-white/5 hover:bg-white/10 text-white rounded-lg text-[10px] font-black uppercase">Cancelar</button>
+                                    <button type="submit" disabled={saving} className="px-4 py-2 bg-[#DC2626] hover:bg-red-700 text-white rounded-lg text-[10px] font-black uppercase flex items-center gap-1">{saving && <Loader2 className="w-3 h-3 animate-spin" />} Guardar</button>
                                 </div>
                             </form>
                         )}
@@ -1512,12 +1419,9 @@ export default function ProfilePage() {
                         {userGear.length > 0 ? (
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                                 {userGear.map((g: any) => (
-                                    <div key={g.id} className={clsx(
-                                        "flex items-center gap-3 p-3 rounded-2xl border transition-all relative overflow-hidden group/item",
-                                        g.is_active ? "bg-brand-red/5 border-brand-red/20 shadow-[0_0_15px_rgba(239,68,68,0.05)]" : "bg-black/30 border-white/5"
-                                    )}>
+                                    <div key={g.id} className={clsx("flex items-center gap-3 p-3 rounded-2xl border transition-all relative overflow-hidden group/item", g.is_active ? "bg-[#DC2626]/5 border-[#DC2626]/20" : "bg-black/30 border-white/[0.06]")}>
                                         {g.image_url && (
-                                            <div className="w-12 h-12 rounded-xl overflow-hidden relative bg-black/20 shrink-0 border border-white/5">
+                                            <div className="w-12 h-12 rounded-xl overflow-hidden relative bg-black/20 shrink-0 border border-white/[0.06]">
                                                 <Image src={g.image_url} alt={g.name} fill className="object-cover" />
                                             </div>
                                         )}
@@ -1527,76 +1431,22 @@ export default function ProfilePage() {
                                                 <span className="text-[8px] text-gray-500 font-bold uppercase">{g.category}</span>
                                             </div>
                                             <p className="text-[9px] text-gray-500 font-bold uppercase tracking-wider">{g.brand} {g.model && `• ${g.model}`}</p>
-                                            
-                                            <button
-                                                type="button"
-                                                onClick={() => handleToggleGear(g.id, g.is_active)}
-                                                className={clsx(
-                                                    "mt-1.5 text-[8px] font-black uppercase tracking-widest px-2 py-0.5 rounded-full border transition-all",
-                                                    g.is_active 
-                                                        ? "bg-brand-red/10 border-brand-red/20 text-brand-red" 
-                                                        : "bg-white/5 border-white/10 text-gray-500 hover:text-white"
-                                                )}
-                                            >
-                                                {g.is_active ? 'Equipado' : 'Usar'}
-                                            </button>
+                                            <button type="button" onClick={() => handleToggleGear(g.id, g.is_active)} className={clsx("mt-1.5 text-[8px] font-black uppercase tracking-widest px-2 py-0.5 rounded-full border transition-all", g.is_active ? "bg-[#DC2626]/10 border-[#DC2626]/20 text-[#DC2626]" : "bg-white/5 border-white/10 text-gray-500 hover:text-white")}>{g.is_active ? 'Equipado' : 'Usar'}</button>
                                         </div>
-                                        <button
-                                            type="button"
-                                            onClick={() => handleDeleteGear(g.id)}
-                                            className="p-2 text-gray-600 hover:text-brand-red transition-colors opacity-0 group-hover/item:opacity-100 absolute top-2 right-2"
-                                            title="Eliminar"
-                                        >
-                                            <Trash2 className="w-3.5 h-3.5" />
-                                        </button>
+                                        <button type="button" onClick={() => handleDeleteGear(g.id)} className="p-2 text-gray-600 hover:text-[#DC2626] transition-colors opacity-0 group-hover/item:opacity-100 absolute top-2 right-2" title="Eliminar"><Trash2 className="w-3.5 h-3.5" /></button>
                                     </div>
                                 ))}
                             </div>
                         ) : (
-                            <div className="text-center py-6 bg-black/20 rounded-3xl border border-dashed border-white/5">
-                                <Dumbbell className="w-8 h-8 text-gray-600 mx-auto mb-2 opacity-50 animate-pulse" />
-                                <p className="text-xs text-gray-500 font-black uppercase tracking-wider">No tienes equipamiento deportivo guardado</p>
-                                <p className="text-[9px] text-gray-600 font-bold uppercase tracking-wider mt-1">Añade tus zapatillas o cinturón Rogue para lucirlos en tu perfil</p>
+                            <div className="text-center py-6 bg-black/20 rounded-2xl border border-dashed border-white/[0.06]">
+                                <Dumbbell className="w-7 h-7 text-gray-700 mx-auto mb-2 opacity-50 animate-pulse" />
+                                <p className="text-xs text-gray-500 font-black font-outfit uppercase tracking-wider">No tienes equipamiento guardado</p>
+                                <p className="text-[9px] text-gray-600 font-bold uppercase tracking-wider mt-1">Añade tus zapatillas o cinturón Rogue</p>
                             </div>
                         )}
                     </div>
-
-                    {/* ── Personal Records — auto-synced — always on desktop, hidden on mobile (moved to left column) ── */}
-                    {autoRecords.length > 0 && (
-                        <div className={clsx("bg-brand-gray/30 border border-brand-red/10 rounded-3xl p-5 md:p-8 backdrop-blur-xl", "hidden lg:block")}>
-                            <div className="flex items-center justify-between mb-5">
-                                <div className="flex items-center gap-2">
-                                    <Trophy className="w-4 h-4 text-brand-red" />
-                                    <h3 className="text-xs font-black uppercase tracking-[0.3em] text-foreground">Récords Personales</h3>
-                                </div>
-                                <span className="text-[10px] font-black uppercase tracking-widest text-brand-red bg-brand-red/10 px-2 py-1 rounded-full border border-brand-red/20">
-                                    {autoRecords.length} ejercicios
-                                </span>
-                            </div>
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                {autoRecords.map((rec, i) => (
-                                    <div key={i} className="flex items-center gap-3 bg-black/30 border border-white/5 rounded-2xl p-3 hover:border-brand-red/20 transition-colors">
-                                        <div className="w-9 h-9 bg-brand-red/10 rounded-xl flex items-center justify-center shrink-0">
-                                            <Trophy className="w-4 h-4 text-brand-red" />
-                                        </div>
-                                        <div className="flex-1 min-w-0">
-                                            <p className="text-sm font-black text-foreground uppercase truncate">{rec.exercise}</p>
-                                            <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest">
-                                                {new Date(rec.date).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: '2-digit' })}
-                                            </p>
-                                        </div>
-                                        <div className="text-right shrink-0">
-                                            <p className="text-lg font-heading font-black text-brand-red italic leading-none">{rec.weight}</p>
-                                            <p className="text-[9px] text-muted-foreground font-bold uppercase">kg</p>
-                                        </div>
-                                    </div>
-                                ))}
-                            </div>
-                        </div>
-                    )}
-
                 </div>
-            </div>
+            )}
         </div>
     );
 }

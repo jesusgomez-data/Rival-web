@@ -4,7 +4,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
-import { Flame, Building2, X, ArrowRight, Activity, Trophy, LogIn, User, Loader2 } from "lucide-react";
+import { Flame, Building2, X, ArrowRight, Activity, Trophy, LogIn, User, Loader2, Star, Play, CheckCircle2 } from "lucide-react";
 import { createClient } from "@/utils/supabase/client";
 import { useRouter } from "next/navigation";
 import { useTheme } from "./ThemeContext";
@@ -13,6 +13,9 @@ import { getSavedAccounts, switchToAccount, type SavedAccount } from "@/utils/su
 import WelcomeBackPanel from "@/components/landing/WelcomeBackPanel";
 
 
+
+import HeroPhonesMockup from "@/components/landing/HeroPhonesMockup";
+import RequestDemoModal from "@/components/RequestDemoModal";
 
 // Lazy load feature sheets to keep bundle light
 const AthleteFeatures = dynamic(() => import("@/components/landing/AthleteFeatures"), { ssr: false });
@@ -301,6 +304,7 @@ function SplashScreen({ onComplete }: { onComplete: () => void }) {
 
 export default function UnifiedLanding() {
     const [activeSheet, setActiveSheet] = useState<'athlete' | 'center' | null>(null);
+    const [isDemoModalOpen, setIsDemoModalOpen] = useState(false);
     const [showSplash, setShowSplash] = useState(true);
     const supabase = createClient();
     const router = useRouter();
@@ -452,7 +456,7 @@ export default function UnifiedLanding() {
 
             <main 
                 onMouseMove={handleGlobalMouseMove}
-                className="h-[100svh] w-screen bg-white dark:bg-[#030303] text-slate-900 dark:text-white selection:bg-brand-red selection:text-white font-sans overflow-hidden relative flex flex-col justify-between p-2.5 pt-[max(0.875rem,env(safe-area-inset-top))] xs:p-4 xs:pt-[max(1rem,env(safe-area-inset-top))] sm:p-6 md:p-12"
+                className="min-h-[100svh] lg:h-[100svh] w-screen bg-white dark:bg-[#030303] text-slate-900 dark:text-white selection:bg-brand-red selection:text-white font-sans overflow-x-hidden overflow-y-auto lg:overflow-hidden relative flex flex-col justify-between p-3.5 pt-[max(0.875rem,env(safe-area-inset-top))] xs:p-5 xs:pt-[max(1rem,env(safe-area-inset-top))] sm:p-8 md:p-12"
             >
                 {/* Global Tech Background */}
                 <div className="absolute inset-0 z-0 pointer-events-none overflow-hidden">
@@ -510,284 +514,144 @@ export default function UnifiedLanding() {
                     />
                 </div>
 
-                {/* Header */}
-                <header className="relative z-10 w-full flex justify-between items-center">
-                    <Link href="/" className="flex items-center gap-3.5 group text-slate-900 dark:text-white shrink-0">
-                        <AnimatedLogo />
-                        <span className="font-heading font-black text-xl italic tracking-tighter uppercase whitespace-nowrap">
+                {/* Header: Clean, Logo left, Iniciar Sesion (discreet outline/text) right */}
+                <header className="relative z-20 w-full flex justify-between items-center py-4 px-2 sm:px-4 max-w-7xl mx-auto">
+                    <Link href="/" className="flex items-center gap-3 group text-slate-900 dark:text-white shrink-0">
+                        <AnimatedLogo className="w-9 h-9" />
+                        <span className="font-heading font-black text-2xl italic tracking-tighter uppercase whitespace-nowrap">
                             RIVAL <span className="text-brand-red">FIT</span>
                         </span>
                     </Link>
-                    <div className="flex items-center gap-6">
-                        {/* Hidden on mobile to keep clean */}
-                        <div className="hidden sm:flex gap-4">
-                            <button 
-                                onClick={() => setActiveSheet('athlete')}
-                                className="text-[9px] font-black uppercase tracking-widest text-slate-500 hover:text-slate-900 dark:text-white/55 dark:hover:text-white transition-colors cursor-pointer"
-                            >
-                                Para Atletas
-                            </button>
-                            <button
-                                onClick={() => setActiveSheet('center')}
-                                className="text-[9px] font-black uppercase tracking-widest text-slate-500 hover:text-slate-900 dark:text-white/55 dark:hover:text-white transition-colors cursor-pointer"
-                            >
-                                Para Centros
-                            </button>
-                            <a
-                                href="/demo.html"
-                                className="text-[9px] font-black uppercase tracking-widest text-slate-500 hover:text-slate-900 dark:text-white/55 dark:hover:text-white transition-colors cursor-pointer"
-                            >
-                                Demo
-                            </a>
-                        </div>
+                    
+                    <div className="flex items-center gap-3 sm:gap-4">
+                        <ThemeToggle />
                         <Link
                             href="/login"
-                            className="flex items-center gap-1.5 text-[9px] font-black uppercase tracking-widest text-slate-700 dark:text-white/80 hover:text-brand-red transition-colors"
+                            className="text-xs sm:text-sm font-semibold text-zinc-400 hover:text-white border border-white/10 hover:border-white/30 px-4 py-2 rounded-xl transition-all"
                         >
-                            <LogIn className="w-3.5 h-3.5" />
                             Iniciar Sesión
                         </Link>
-                        <ThemeToggle />
                     </div>
                 </header>
 
-                {/* Split Content: Mockup on left (Desktop), Form on right */}
-                <div className="relative z-10 flex-1 flex items-center justify-center gap-12 lg:max-w-6xl lg:mx-auto lg:w-full my-auto">
-                    
-                    {/* Desktop Interactive Mockup (Left Side) */}
-                    <div className="hidden lg:flex flex-1 flex-col justify-center relative">
-                        <div className="absolute -inset-10 bg-brand-red/5 blur-[100px] rounded-full pointer-events-none" />
-                        <motion.div
-                            onMouseMove={handleMockupMouseMove}
-                            onMouseLeave={handleMockupMouseLeave}
-                            style={{
-                                transform: `perspective(1000px) rotateX(${mockupTilt.rx}deg) rotateY(${mockupTilt.ry}deg)`,
-                                transformStyle: "preserve-3d",
-                                transition: "transform 0.15s ease-out",
-                            }}
-                            initial={{ opacity: 0, x: -30 }}
-                            animate={{ opacity: 1, x: 0 }}
-                            transition={{ duration: 0.8 }}
-                            className="w-full max-w-lg bg-[#f8fafc]/90 dark:bg-[#050505]/60 border border-slate-200 dark:border-white/10 rounded-2xl overflow-hidden shadow-[0_8px_30px_rgba(0,0,0,0.06)] dark:shadow-[0_0_80px_rgba(0,0,0,0.8)] backdrop-blur-xl flex min-h-[460px] relative"
-                        >
-                            {/* Scanning Laser Line Overlay */}
-                            <div className="absolute inset-x-0 h-[2px] bg-gradient-to-r from-transparent via-brand-red to-transparent opacity-40 animate-scan pointer-events-none z-20" />
+                {/* 2-Column Classic High-Conversion Layout: Left (60%), Right (40%) */}
+                <div className="relative z-10 flex-1 flex items-center justify-center w-full max-w-7xl mx-auto my-auto px-2 sm:px-4">
+                    <div className="w-full grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+                        
+                        {/* LADO IZQUIERDO (Texto y Acción) - 60% del ancho en Desktop (lg:col-span-7) */}
+                        <div className="lg:col-span-7 flex flex-col justify-center space-y-6 text-left relative">
                             
-                            {/* Sidebar mini */}
-                            <div className="w-12 border-r border-slate-100 dark:border-white/5 bg-slate-50/80 dark:bg-black/40 flex flex-col items-center py-6 gap-6">
-                                <div className="w-6 h-6 rounded-full bg-brand-red/20 border border-brand-red/40 flex items-center justify-center text-[8px] font-black text-brand-red italic">RF</div>
-                                {[0, 1, 2, 3].map(i => (
-                                    <div key={i} className={`w-3 h-3 rounded-sm border ${i === 0 ? 'bg-brand-red border-brand-red shadow-glow-red' : 'border-slate-300 dark:border-white/20'}`} />
-                                ))}
-                            </div>
-                            {/* Mock Content */}
-                            <div className="flex-1 p-8 space-y-6">
-                                <div className="flex justify-between items-start">
-                                    <div className="space-y-1">
-                                        <div className="text-[8px] text-brand-red font-black tracking-[0.2em] uppercase italic">ESTADÍSTICAS REALES</div>
-                                        <h3 className="text-2xl font-black italic text-slate-900 dark:text-white uppercase tracking-tighter font-heading">TU RENDIMIENTO</h3>
-                                    </div>
-                                    <div className="w-10 h-10 rounded-full bg-brand-red/20 border border-brand-red/40 flex items-center justify-center text-xs font-black italic text-brand-red shadow-glow-red">JD</div>
-                                </div>
-                                <div className="grid grid-cols-2 gap-4">
-                                    <div className="bg-slate-50 dark:bg-white/[0.02] border border-slate-100 dark:border-white/5 p-4 rounded-xl space-y-1">
-                                        <div className="text-[7px] font-black text-slate-400 dark:text-white/30 uppercase tracking-widest">PERSONAL BEST</div>
-                                        <div className="text-xl font-black italic text-slate-900 dark:text-white tracking-tighter">125 KG</div>
-                                    </div>
-                                    <div className="bg-slate-50 dark:bg-white/[0.02] border border-slate-100 dark:border-white/5 p-4 rounded-xl space-y-1">
-                                        <div className="text-[7px] font-black text-slate-400 dark:text-white/30 uppercase tracking-widest">RANKING GLOBAL</div>
-                                        <div className="text-xl font-black italic text-brand-red tracking-tighter">TOP 30</div>
-                                    </div>
-                                </div>
-                                <div className="bg-slate-50 dark:bg-white/[0.02] border border-slate-100 dark:border-white/5 p-5 rounded-xl space-y-4">
-                                    <div className="flex justify-between items-center text-[8px] font-black uppercase tracking-widest">
-                                        <span className="text-slate-500 dark:text-white/40">PROGRESO SEMANAL</span>
-                                        <span className="text-brand-red">+12% ESTA SEMANA</span>
-                                    </div>
-                                    <div className="flex items-end h-20 gap-2">
-                                        {[30, 55, 45, 80, 60, 95, 70].map((h, i) => (
-                                            <div key={i} className="flex-1 relative h-full flex items-end">
-                                                <motion.div
-                                                    initial={{ height: 0 }}
-                                                    whileInView={{ height: `${h}%` }}
-                                                    viewport={{ once: true }}
-                                                    transition={{ duration: 0.6, delay: i * 0.08, ease: [0.16, 1, 0.3, 1] }}
-                                                    className={`w-full rounded-t-sm ${i === 5
-                                                        ? 'bg-brand-red shadow-glow-red'
-                                                        : 'bg-gradient-to-t from-brand-red/25 to-brand-red/50 dark:from-white/15 dark:to-brand-red/40'}`}
-                                                />
-                                            </div>
-                                        ))}
-                                    </div>
-                                    <div className="flex justify-between text-[7px] font-black uppercase tracking-widest text-slate-400 dark:text-white/25">
-                                        {['L', 'M', 'X', 'J', 'V', 'S', 'D'].map(d => <span key={d} className="flex-1 text-center">{d}</span>)}
-                                    </div>
-                                </div>
-                                
-                                {/* Live activity ticker inside mockup */}
-                                <div className="bg-slate-50/50 dark:bg-white/[0.01] border border-slate-100/50 dark:border-white/[0.03] p-4 rounded-xl space-y-2.5">
-                                    <div className="text-[7px] font-black text-slate-400 dark:text-white/30 tracking-widest uppercase">ACTIVIDAD RECIENTE</div>
-                                    <div className="space-y-2">
-                                        <div className="flex justify-between items-center text-[9px]">
-                                            <span className="text-slate-600 dark:text-white/60 font-medium">Completed "Fran" in 3:45</span>
-                                            <span className="text-brand-red font-bold">🔥 NUEVO PR</span>
-                                        </div>
-                                        <div className="h-[1px] bg-slate-100 dark:bg-white/5" />
-                                        <div className="flex justify-between items-center text-[9px]">
-                                            <span className="text-slate-600 dark:text-white/60 font-medium">Joined "Desafío Sled Push"</span>
-                                            <span className="text-slate-400 dark:text-white/30 font-medium">Hace 2h</span>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </motion.div>
-                    </div>
+                            {/* Atmospheric Ambient Glow behind hero text */}
+                            <div className="absolute -top-24 -left-12 w-96 h-96 bg-brand-red/15 rounded-full blur-[130px] pointer-events-none -z-10" />
 
-                    {/* Authentication Card (Form with 3D perspective and moving border glow) */}
-                    <motion.div
-                        onMouseMove={handleCardMouseMove}
-                        onMouseLeave={handleCardMouseLeave}
-                        style={{
-                            transform: `perspective(1000px) rotateX(${cardTilt.rx}deg) rotateY(${cardTilt.ry}deg)`,
-                            transformStyle: "preserve-3d",
-                            transition: "transform 0.1s ease-out",
-                        }}
-                        initial={{ opacity: 0, y: 20 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ duration: 0.5 }}
-                        className="relative w-full max-w-[480px] sm:max-w-md p-[1.5px] rounded-2xl dark:animate-border-glow bg-slate-200 dark:bg-transparent shadow-[0_8px_30px_rgba(0,0,0,0.06)] dark:shadow-[0_0_50px_rgba(239,68,68,0.15)]"
-                    >
-                        {/* Inner content container to mask the rotating conic gradient */}
-                        <div className="relative z-10 w-full bg-white dark:bg-[#050505] p-6 xs:p-8 sm:p-10 rounded-3xl flex flex-col justify-center space-y-7 border border-slate-100/50 dark:border-none shadow-2xl">
-                            {savedAccounts.length > 0 ? (
-                                <WelcomeBackPanel
-                                    savedAccounts={savedAccounts}
-                                    accountCenters={accountCenters}
-                                    switchingAccountId={switchingAccountId}
-                                    onContinueAs={handleContinueAs}
-                                />
-                            ) : (
-                            <>
-                            {/* Live Activity Ticker (Real-time dynamic feed) */}
-                            <div className="w-full bg-slate-50 dark:bg-black/50 border border-slate-100 dark:border-white/5 border-l-2 border-l-brand-red rounded-xl py-3 px-4 flex items-center justify-between overflow-hidden min-h-[44px] shadow-[inset_0_1px_3px_rgba(0,0,0,0.2)]">
-                                <div className="flex items-center gap-2 max-w-[90%]">
-                                    <span className="flex items-center gap-1 bg-brand-red/10 border border-brand-red/20 px-1.5 py-0.5 rounded text-[8px] font-black uppercase tracking-widest text-brand-red shrink-0">
-                                        <span className="relative flex h-1.5 w-1.5">
-                                            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-brand-red opacity-75"></span>
-                                            <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-brand-red"></span>
-                                        </span>
-                                        LIVE
-                                    </span>
-                                    <AnimatePresence mode="wait">
-                                        <motion.p
-                                            key={tickerIndex}
-                                            initial={{ opacity: 0, x: 10 }}
-                                            animate={{ opacity: 1, x: 0 }}
-                                            exit={{ opacity: 0, x: -10 }}
-                                            transition={{ duration: 0.25 }}
-                                            className="text-[10px] xs:text-[11px] sm:text-xs font-black uppercase tracking-widest text-slate-700 dark:text-white/70 whitespace-nowrap overflow-hidden text-ellipsis"
-                                        >
-                                            {LIVE_EVENTS[tickerIndex]}
-                                        </motion.p>
-                                    </AnimatePresence>
-                                </div>
-                                <Activity className="w-3.5 h-3.5 text-brand-red animate-pulse flex-shrink-0" />
-                            </div>
-
-                            <div className="text-center space-y-3 pt-1">
-                                <div className="inline-flex items-center gap-2 bg-slate-50 dark:bg-white/[0.02] border border-slate-200 dark:border-white/10 px-4 py-1.5 rounded-full">
-                                    <Trophy className="w-4 h-4 text-brand-red" />
-                                    <span className="text-[10px] xs:text-[11px] sm:text-xs font-black tracking-[0.25em] uppercase text-slate-600 dark:text-white/80">EL ECOSISTEMA FITNESS DEFINITIVO</span>
-                                </div>
-                                <h1 className="text-4xl xs:text-5xl sm:text-5xl font-heading font-black italic uppercase tracking-tighter leading-none text-gradient-red">
-                                    DOMINA TU TERRENO.
-                                </h1>
-                                <p className="text-xs xs:text-sm sm:text-sm text-slate-500 dark:text-white/45 font-medium leading-normal max-w-xs mx-auto">
-                                    Ingresa al instante y conecta con los mejores atletas y centros de alto rendimiento.
-                                </p>
-                            </div>
-
-                            {/* Propuesta de valor (sin cifras: venden capacidades, no tamaño) */}
-                            <div className="grid grid-cols-3 gap-2.5 py-1 text-center">
-                                <div className="bg-slate-50 dark:bg-white/[0.01] border border-slate-100 dark:border-white/5 rounded-xl py-3 px-1 hover:border-brand-red/20 transition-colors">
-                                    <div className="flex items-center justify-center text-brand-red mb-1">
-                                        <Flame className="w-4 h-4" />
-                                    </div>
-                                    <div className="text-[8px] font-black uppercase tracking-widest text-slate-600 dark:text-white/70 leading-tight">WODs con IA</div>
-                                </div>
-                                <div className="bg-slate-50 dark:bg-white/[0.01] border border-slate-100 dark:border-white/5 rounded-xl py-3 px-1 hover:border-brand-orange/20 transition-colors">
-                                    <div className="flex items-center justify-center text-brand-orange mb-1">
-                                        <Building2 className="w-4 h-4" />
-                                    </div>
-                                    <div className="text-[8px] font-black uppercase tracking-widest text-slate-600 dark:text-white/70 leading-tight">Gestión de Boxes</div>
-                                </div>
-                                <div className="bg-slate-50 dark:bg-white/[0.01] border border-slate-100 dark:border-white/5 rounded-xl py-3 px-1 hover:border-yellow-500/20 transition-colors">
-                                    <div className="flex items-center justify-center text-yellow-500 mb-1">
-                                        <Trophy className="w-4 h-4" />
-                                    </div>
-                                    <div className="text-[8px] font-black uppercase tracking-widest text-slate-600 dark:text-white/70 leading-tight">Gestión de Atletas</div>
-                                </div>
-                            </div>
-
-                            {/* Primary CTAs — Empezar Gratis & Demo */}
-                            <div className="flex gap-3">
-                                <Link
-                                    href="/signup"
-                                    className="flex-1 bg-gradient-to-r from-brand-red to-red-600 hover:from-brand-accent hover:to-red-500 text-white py-3.5 sm:py-4 rounded-xl font-black uppercase tracking-[0.2em] text-xs xs:text-sm sm:text-xs btn-sport-tech transition-all shadow-[0_4px_20px_rgba(239,68,68,0.25)] hover:shadow-[0_4px_30px_rgba(239,68,68,0.5)] flex items-center justify-center gap-2 group cursor-pointer hover:scale-[1.02] active:scale-95 duration-300"
-                                >
-                                    <span className="skew-x-[10deg] block flex items-center gap-1.5">
-                                        Empezar Gratis <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-                                    </span>
-                                </Link>
-                                <a
-                                    href="/demo.html"
-                                    className="flex-1 bg-slate-50 dark:bg-white/[0.02] border border-slate-200 dark:border-white/10 hover:border-brand-red/40 hover:bg-brand-red/5 text-slate-800 dark:text-white py-3.5 sm:py-4 rounded-xl font-black uppercase tracking-[0.2em] text-xs xs:text-sm sm:text-xs transition-all flex items-center justify-center gap-2 cursor-pointer hover:scale-[1.02] active:scale-95 duration-300"
-                                >
-                                    <span className="skew-x-[10deg] block">
-                                        Demo ⚡
-                                    </span>
-                                </a>
-                            </div>
-
-                            <div className="text-center">
-                                <span className="text-[11px] xs:text-[12px] sm:text-xs font-bold text-slate-500 dark:text-white/40">
-                                    ¿Ya tienes cuenta? <Link href="/login" className="text-slate-900 dark:text-white hover:text-brand-red font-black uppercase tracking-widest ml-1 transition-colors">Inicia sesión</Link>
+                            {/* Etiqueta superior (Badge): Diseño luxury tech glassmorphism */}
+                            <div className="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-white/[0.04] border border-white/10 backdrop-blur-xl shadow-[0_0_25px_rgba(239,68,68,0.15)] w-fit">
+                                <span className="flex h-2 w-2 relative">
+                                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-brand-red opacity-75"></span>
+                                    <span className="relative inline-flex rounded-full h-2 w-2 bg-brand-red"></span>
+                                </span>
+                                <span className="text-xs font-bold uppercase tracking-wider text-zinc-200 font-sans">
+                                    Software B2B para Centros de Entrenamiento
+                                </span>
+                                <span className="text-[10px] font-black uppercase tracking-widest px-2 py-0.5 rounded-full bg-brand-red/20 text-brand-red border border-brand-red/30">
+                                    PRO
                                 </span>
                             </div>
 
-                            {/* Bottom Links & Explores */}
-                            <div className="space-y-4 pt-1">
-                                <div className="relative flex py-1 items-center">
-                                    <div className="flex-grow border-t border-slate-100 dark:border-white/5"></div>
-                                    <span className="flex-shrink mx-3 text-[9px] xs:text-[10px] sm:text-xs font-black tracking-widest uppercase">Cuéntame más</span>
-                                    <div className="flex-grow border-t border-slate-100 dark:border-white/5"></div>
-                                </div>
+                            {/* Título Principal (H1): Tipografía Outfit de alto impacto, kerning ajustado y acentos dinámicos */}
+                            <h1 className="font-outfit text-4xl sm:text-5xl lg:text-[3.65rem] font-black tracking-[-0.035em] text-white leading-[1.04]">
+                                Multiplica la retención de tu box y gestiona tus clases{" "}
+                                <span className="relative inline-block mt-1 sm:mt-0">
+                                    <span className="relative z-10 text-transparent bg-clip-text bg-gradient-to-r from-brand-red via-orange-500 to-amber-400 drop-shadow-[0_0_35px_rgba(239,68,68,0.4)]">
+                                        sin estrés.
+                                    </span>
+                                    <span className="absolute left-0 bottom-1 w-full h-[3.5px] bg-gradient-to-r from-brand-red via-orange-500 to-amber-400 rounded-full opacity-70 pointer-events-none" />
+                                </span>
+                            </h1>
 
-                                <div className="flex gap-3">
-                                    <button
-                                        onClick={() => setActiveSheet('athlete')}
-                                        className="flex-1 py-4 px-3 rounded-xl border border-brand-red/20 hover:border-brand-red/55 hover:bg-brand-red/5 hover:scale-[1.02] active:scale-95 transition-all text-[11px] xs:text-[12px] sm:text-xs font-black uppercase tracking-widest flex items-center justify-center gap-1.5 group cursor-pointer text-slate-800 dark:text-white bg-slate-50/50 dark:bg-transparent"
-                                    >
-                                        <Flame className="w-4 h-4 text-brand-red group-hover:scale-110 transition-transform" /> Soy Atleta
-                                    </button>
-                                    <button
-                                        onClick={() => setActiveSheet('center')}
-                                        className="flex-1 py-4 px-3 rounded-xl border border-brand-orange/20 hover:border-brand-orange/55 hover:bg-brand-orange/5 hover:scale-[1.02] active:scale-95 transition-all text-[11px] xs:text-[12px] sm:text-xs font-black uppercase tracking-widest flex items-center justify-center gap-1.5 group cursor-pointer text-slate-800 dark:text-white bg-slate-50/50 dark:bg-transparent"
-                                    >
-                                        <Building2 className="w-4 h-4 text-brand-orange group-hover:scale-110 transition-transform" /> Soy Centro
-                                    </button>
+                            {/* Subtítulo: Tipografía equilibrada con jerarquía visual cuidada */}
+                            <p className="text-base sm:text-lg lg:text-xl text-zinc-300 font-normal leading-relaxed max-w-2xl font-sans">
+                                Centraliza reservas, pagos automáticos y el progreso de tus atletas en una sola plataforma.{" "}
+                                <span className="text-zinc-400">
+                                    Deja atrás el caos de WhatsApp y las hojas de cálculo.
+                                </span>
+                            </p>
+
+                            {/* CTAs: Botones con micro-interacciones de alto nivel */}
+                            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5 pt-2">
+                                {/* Botón Principal */}
+                                <button
+                                    onClick={() => setIsDemoModalOpen(true)}
+                                    className="relative group overflow-hidden bg-gradient-to-r from-brand-red via-[#e02424] to-brand-accent hover:from-red-500 hover:to-red-600 text-white font-black px-8 py-4.5 rounded-2xl text-base shadow-[0_0_35px_rgba(239,68,68,0.45)] hover:shadow-[0_0_55px_rgba(239,68,68,0.7)] flex items-center justify-center gap-3 cursor-pointer transition-all duration-300 hover:scale-[1.02] active:scale-[0.98] border border-red-400/30"
+                                >
+                                    <span className="absolute top-0 left-0 w-full h-full bg-gradient-to-r from-transparent via-white/20 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-1000 ease-out pointer-events-none" />
+                                    <span className="tracking-wide">Solicitar Demo de 15 Minutos</span>
+                                    <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
+                                </button>
+
+                                {/* Botón Secundario (Glassmorphism Pro) */}
+                                <a
+                                    href="/demo.html"
+                                    className="group bg-white/[0.03] hover:bg-white/[0.08] backdrop-blur-xl border border-white/10 hover:border-white/25 text-white font-bold px-7 py-4.5 rounded-2xl text-base flex items-center justify-center gap-2.5 transition-all duration-300 hover:scale-[1.02] active:scale-[0.98] shadow-lg"
+                                >
+                                    <Play className="w-4 h-4 text-brand-red fill-brand-red group-hover:scale-110 transition-transform" />
+                                    <span>Ver cómo funciona</span>
+                                </a>
+                            </div>
+
+                            {/* Prueba de Confianza Inmediata (Social Proof & Trust Badge) */}
+                            <div className="flex items-center gap-4 pt-1 flex-wrap">
+                                <div className="flex items-center gap-1 text-amber-400">
+                                    {[...Array(5)].map((_, i) => (
+                                        <Star key={i} className="w-4 h-4 fill-amber-400 text-amber-400 drop-shadow-[0_0_6px_rgba(251,191,36,0.6)]" />
+                                    ))}
+                                </div>
+                                <div className="h-4 w-px bg-white/15 hidden sm:block" />
+                                <div className="flex items-center gap-2 text-xs text-zinc-300 font-semibold">
+                                    <span className="flex items-center gap-1 text-emerald-400 font-bold">
+                                        <CheckCircle2 className="w-3.5 h-3.5" /> Migración en 24h
+                                    </span>
+                                    <span className="text-zinc-500">·</span>
+                                    <span className="text-zinc-400">Sin interrumpir tus clases ni perder cobros</span>
                                 </div>
                             </div>
-                            </>
-                            )}
+
+                            {/* Acceso directo opcional a las fichas de atletas / centros */}
+                            <div className="pt-2 flex items-center gap-4 text-xs font-semibold text-zinc-400">
+                                <span>¿Prefieres explorar?</span>
+                                <button
+                                    onClick={() => setActiveSheet('center')}
+                                    className="text-brand-orange hover:underline cursor-pointer font-bold flex items-center gap-1"
+                                >
+                                    Ver planes y funciones →
+                                </button>
+                                <button
+                                    onClick={() => setActiveSheet('athlete')}
+                                    className="text-zinc-400 hover:text-white transition-colors cursor-pointer"
+                                >
+                                    Portal Atleta
+                                </button>
+                            </div>
                         </div>
-                    </motion.div>
+
+                        {/* LADO DERECHO (Visual: El Mockup de los 2 teléfonos solapados) - 40% del ancho en Desktop (lg:col-span-5) */}
+                        <div className="lg:col-span-5 flex items-center justify-center relative w-full mt-6 lg:mt-0">
+                            <HeroPhonesMockup />
+                        </div>
+
+                    </div>
                 </div>
 
                 {/* Footer */}
                 <footer className="relative z-10 w-full text-center py-3 mt-auto border-t border-slate-100 dark:border-white/5">
                     <span className="text-[8px] font-black uppercase tracking-widest text-slate-400 dark:text-white/10">RIVAL FIT © 2026</span>
                 </footer>
+
+                {/* Request Demo Modal (15 Minutos) */}
+                <RequestDemoModal
+                    isOpen={isDemoModalOpen}
+                    onClose={() => setIsDemoModalOpen(false)}
+                />
 
                 {/* Slide-up Sheets (Modals) */}
                 <AnimatePresence>

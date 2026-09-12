@@ -40,8 +40,10 @@ export async function getAITeamKPIs() {
     const totalOrgs = orgs.data?.length || 0;
 
     const mrr = orgs.data?.reduce((acc: number, org: any) => {
-        if (org.plan === 'starter') return acc + 49.99;
-        if (org.plan === 'pro') return acc + 99.99;
+        if (org.plan === 'starter') return acc + 29;
+        if (org.plan === 'pro') return acc + 59;
+        if (org.plan === 'elite' || org.plan === 'enterprise') return acc + 99;
+
         return acc + (Number(org.monthly_revenue) || 0);
     }, 0) || 0;
 

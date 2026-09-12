@@ -241,8 +241,9 @@ export async function POST(req: Request) {
                 } else if (organizationId) {
                     // CENTER UPGRADE
                     let planName = 'free';
-                    if (priceId === STRIPE_PRICES.center.starter) planName = 'starter';
-                    if (priceId === STRIPE_PRICES.center.pro) planName = 'pro';
+                    if (priceId === STRIPE_PRICES.center.starter || priceId === STRIPE_PRICES.center.starterAnnual) planName = 'starter';
+                    if (priceId === STRIPE_PRICES.center.pro || priceId === STRIPE_PRICES.center.proAnnual) planName = 'pro';
+                    if (priceId === STRIPE_PRICES.center.elite || priceId === STRIPE_PRICES.center.eliteAnnual) planName = 'elite';
 
                     // subscription_status también debe pasar a 'active' aquí: el
                     // gate de prueba vencida (gyms/[id]/layout.tsx) bloquea el panel

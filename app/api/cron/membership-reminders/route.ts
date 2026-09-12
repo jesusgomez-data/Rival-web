@@ -14,11 +14,16 @@ function toDateStr(d: Date) {
 
 export async function GET(request: Request) {
     try {
+        // SECURITY: fail-closed — if CRON_SECRET is not set, block the endpoint entirely.
+        // This prevents unauthenticated access if the env var is accidentally missing.
+        const cronSecret = process.env.CRON_SECRET;
         const authHeader = request.headers.get('authorization');
-        if (
-            process.env.CRON_SECRET &&
-            authHeader !== `Bearer ${process.env.CRON_SECRET}`
-        ) {
+
+        if (!cronSecret) {
+            console.error('[membership-reminders] CRON_SECRET is not configured — blocking request');
+            return new NextResponse('Misconfigured', { status: 500 });
+        }
+        if (authHeader !== `Bearer ${cronSecret}`) {
             return new NextResponse('Unauthorized', { status: 401 });
         }
 

@@ -28,8 +28,8 @@ export const localeConfig = {
   },
   es: {
     name: 'Español',
-    flag: '🇪🇸',
-    currency: 'EUR',
+    flag: '🇻🇪',
+    currency: 'USD',
     dateFormat: 'DD/MM/YYYY',
   },
   pt: {

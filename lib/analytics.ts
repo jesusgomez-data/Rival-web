@@ -224,7 +224,7 @@ class Analytics {
   // CONVERSION TRACKING
   // ============================================
 
-  async trackConversion(conversionType: string, value: number, currency = 'EUR') {
+  async trackConversion(conversionType: string, value: number, currency = 'USD') {
     this.track('purchase', {
       conversion_type: conversionType,
       amount: value,

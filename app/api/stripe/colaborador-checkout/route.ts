@@ -19,9 +19,9 @@ export async function POST(req: Request) {
             line_items: [{
                 quantity: 1,
                 price_data: {
-                    currency: 'eur',
+                    currency: 'usd',
                     recurring: { interval: 'month' },
-                    unit_amount: 499, // 4.99 EUR
+                    unit_amount: 499, // 4.99 USD
                     product_data: {
                         name: 'Rival Fit Colaborador',
                         description: 'Apoya el proyecto, elimina la publicidad y obtén tu insignia.',

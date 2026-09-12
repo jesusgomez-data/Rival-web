@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { clsx } from "clsx";
 import { motion } from "framer-motion";
-import { Trophy, Swords, ShieldCheck, Dumbbell, Calendar, MapPin, Hash, TrendingUp, Award, Star, Lock, Image as ImageIcon, LayoutGrid, List, Activity, MessageCircle, Sunrise, Flame, X, MessageSquare, Edit2, Globe, Users, Plus, ArrowRight, Play, Loader2, CheckCircle, AlertTriangle, ChevronLeft } from "lucide-react";
+import { Trophy, Swords, ShieldCheck, Dumbbell, Calendar, MapPin, Hash, TrendingUp, Award, Star, Lock, Image as ImageIcon, LayoutGrid, List, Activity, MessageCircle, Sunrise, Flame, X, MessageSquare, Edit2, Globe, Users, Plus, ArrowRight, Play, Loader2, CheckCircle, AlertTriangle, ChevronLeft, HeartHandshake, Building2 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import DuelButton from "../../explore/DuelButton";
@@ -22,6 +22,12 @@ import VerifiedBadge from "@/components/VerifiedBadge";
 import { createClient } from "@/utils/supabase/client";
 import { createNotification } from "../../notifications-actions";
 import CancellationRequestModal from "../../gyms/CancellationRequestModal";
+import FitnessPassportHeader from "../FitnessPassportHeader";
+import PersonalRecordsGrid from "../PersonalRecordsGrid";
+import CompetitionsTimeline from "../CompetitionsTimeline";
+import LinkedProfessionalsCard from "../LinkedProfessionalsCard";
+import GymPassportStamps from "../GymPassportStamps";
+import AthleteCard from "@/components/AthleteCard";
 
 interface ProfileContentProps {
     profile: any;
@@ -38,9 +44,26 @@ interface ProfileContentProps {
     hasActiveDuel?: boolean;
     medals?: any[];
     professionalMembership?: { memberId: string; orgId: string; orgName: string } | null;
+    identityData?: any;
 }
 
-export default function ProfileContent({ profile, combatStats, user, isFollowing: isFollowingProp, posts, canViewContent, privacy, workouts, badges, gear, isAdminUser = false, hasActiveDuel = false, medals = [], professionalMembership = null }: ProfileContentProps) {
+export default function ProfileContent({
+    profile,
+    combatStats,
+    user,
+    isFollowing: isFollowingProp,
+    posts,
+    canViewContent,
+    privacy,
+    workouts,
+    badges,
+    gear,
+    isAdminUser = false,
+    hasActiveDuel = false,
+    medals = [],
+    professionalMembership = null,
+    identityData = null
+}: ProfileContentProps) {
     const router = useRouter();
     const [following, setFollowing] = useState(isFollowingProp);
     const [showCancellationModal, setShowCancellationModal] = useState(false);
@@ -49,6 +72,14 @@ export default function ProfileContent({ profile, combatStats, user, isFollowing
     useEffect(() => { setFollowing(isFollowingProp); }, [isFollowingProp]);
 
     const [mobileTab, setMobileTab] = useState<'activity' | 'gallery' | 'stats' | 'calendar'>('activity');
+    const [publicTab, setPublicTab] = useState<'identity' | 'prs' | 'competitions' | 'pros' | 'gyms' | 'feed'>('identity');
+    const [currentIdentity, setCurrentIdentity] = useState<any>(identityData || {
+        prs: [],
+        competitions: [],
+        gymStamps: [],
+        linkedProfessionals: [],
+        profileData: { sports_modalities: ['Hyrox', 'CrossFit', 'Running'], athlete_level: 'Rx', primary_discipline: 'Functional Fitness' }
+    });
     const [modalOpen, setModalOpen] = useState<'followers' | 'following' | null>(null);
     const [avatarModalOpen, setAvatarModalOpen] = useState(false);
     const [modalData, setModalData] = useState<any[]>([]);
@@ -381,6 +412,98 @@ export default function ProfileContent({ profile, combatStats, user, isFollowing
             </div>
             </section>
 
+            {/* ── RIVAL ID Fitness Passport Header ── */}
+            <FitnessPassportHeader
+                profile={profile}
+                isOwner={user?.id === profile.id}
+                sportsModalities={currentIdentity?.profileData?.sports_modalities || ['Hyrox', 'CrossFit', 'Running']}
+                athleteLevel={currentIdentity?.profileData?.athlete_level || 'Rx'}
+                primaryDiscipline={currentIdentity?.profileData?.primary_discipline || 'Functional Training'}
+                homeBox={profile.gym_home}
+                linkedProfessionals={currentIdentity?.linkedProfessionals || []}
+                onUpdateHeader={(newModalities, newLevel, newDiscipline) => {
+                    setCurrentIdentity((prev: any) => ({
+                        ...prev,
+                        profileData: {
+                            ...prev.profileData,
+                            sports_modalities: newModalities,
+                            athlete_level: newLevel,
+                            primary_discipline: newDiscipline
+                        }
+                    }));
+                }}
+            />
+
+            {/* ── RIVAL ID Tab Navigation Bar ── */}
+            <div className="flex items-center gap-2 overflow-x-auto pb-2 border-b border-slate-800 my-4 scrollbar-none">
+                {[
+                    { id: 'identity', label: '⚡ RIVAL ID', icon: Trophy },
+                    { id: 'prs', label: '🏆 PRs & Marcas', icon: Dumbbell },
+                    { id: 'competitions', label: '🥇 Competencias', icon: Award },
+                    { id: 'pros', label: '🤝 Staff Técnico', icon: HeartHandshake },
+                    { id: 'gyms', label: '📍 Gimnasios', icon: Building2 },
+                    { id: 'feed', label: '📸 WODs & Publicaciones', icon: LayoutGrid },
+                ].map((tab) => {
+                    const Icon = tab.icon;
+                    const isActive = publicTab === tab.id;
+                    return (
+                        <button
+                            key={tab.id}
+                            onClick={() => setPublicTab(tab.id as any)}
+                            className={`px-4 py-2.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all flex items-center gap-2 border ${
+                                isActive
+                                    ? 'bg-red-600 text-white border-red-500 shadow-lg shadow-red-900/30'
+                                    : 'bg-slate-900/80 text-slate-400 border-slate-800 hover:bg-slate-800 hover:text-slate-200'
+                            }`}
+                        >
+                            <Icon className="w-4 h-4" />
+                            {tab.label}
+                        </button>
+                    );
+                })}
+            </div>
+
+            {/* ── RIVAL ID Specific Views ── */}
+            {publicTab === 'prs' && (
+                <div className="py-4">
+                    <PersonalRecordsGrid
+                        prs={currentIdentity?.prs || []}
+                        isOwner={user?.id === profile.id}
+                        onPRsUpdated={(updated) => setCurrentIdentity((prev: any) => ({ ...prev, prs: updated }))}
+                    />
+                </div>
+            )}
+
+            {publicTab === 'competitions' && (
+                <div className="py-4">
+                    <CompetitionsTimeline
+                        competitions={currentIdentity?.competitions || []}
+                        isOwner={user?.id === profile.id}
+                        onCompetitionsUpdated={(updated) => setCurrentIdentity((prev: any) => ({ ...prev, competitions: updated }))}
+                    />
+                </div>
+            )}
+
+            {publicTab === 'pros' && (
+                <div className="py-4">
+                    <LinkedProfessionalsCard
+                        linkedProfessionals={currentIdentity?.linkedProfessionals || []}
+                        isOwner={user?.id === profile.id}
+                        onProfessionalsUpdated={(updated) => setCurrentIdentity((prev: any) => ({ ...prev, linkedProfessionals: updated }))}
+                    />
+                </div>
+            )}
+
+            {publicTab === 'gyms' && (
+                <div className="py-4">
+                    <GymPassportStamps
+                        stamps={currentIdentity?.gymStamps || []}
+                        isOwner={user?.id === profile.id}
+                        onStampsUpdated={(updated) => setCurrentIdentity((prev: any) => ({ ...prev, gymStamps: updated }))}
+                    />
+                </div>
+            )}
+
             {/* Bio / Manifiesto — OFFICIAL ONLY */}
             {profile.is_official ? (
                 <div className="relative rounded-2xl overflow-hidden border border-white/10 bg-[#050608] font-mono">
@@ -460,7 +583,7 @@ export default function ProfileContent({ profile, combatStats, user, isFollowing
                 </button>
             </div>
 
-            <div className="grid lg:grid-cols-12 gap-10">
+            <div className={clsx("grid lg:grid-cols-12 gap-10", publicTab !== 'identity' && publicTab !== 'feed' && "hidden")}>
                 <div className="lg:col-span-8 space-y-10">
                     {!canViewContent ? (
                         <div className="bg-brand-gray/30 border border-white/5 p-12 rounded-[40px] backdrop-blur-xl text-center flex flex-col items-center justify-center space-y-4 min-h-[400px]">

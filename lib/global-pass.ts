@@ -60,10 +60,10 @@ export const GLOBAL_PASS_PRICING: Record<PassTier, GlobalPassPricing> = {
     name: "Global Pass Basic",
     monthlyPrice: 79.99,
     yearlyPrice: 799.99,
-    currency: "EUR",
+    currency: "USD",
     maxVisitsPerMonth: 12,
     features: [
-      "Acceso a 500+ gimnasios en Europa",
+      "Acceso a 500+ gimnasios conectados",
       "Hasta 12 visitas al mes",
       "App móvil incluida",
       "Check-in con QR",
@@ -79,7 +79,7 @@ export const GLOBAL_PASS_PRICING: Record<PassTier, GlobalPassPricing> = {
     name: "Global Pass Premium",
     monthlyPrice: 149.99,
     yearlyPrice: 1499.99,
-    currency: "EUR",
+    currency: "USD",
     maxVisitsPerMonth: 30,
     features: [
       "Acceso ilimitado a 1,000+ gimnasios",
@@ -95,7 +95,7 @@ export const GLOBAL_PASS_PRICING: Record<PassTier, GlobalPassPricing> = {
     name: "Global Pass Elite",
     monthlyPrice: 299.99,
     yearlyPrice: 2999.99,
-    currency: "EUR",
+    currency: "USD",
     maxVisitsPerMonth: 999, // Ilimitado
     features: [
       "Acceso ILIMITADO global",

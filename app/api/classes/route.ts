@@ -23,10 +23,10 @@ export async function POST(request: NextRequest) {
       }
     )
 
-    const { data } = await supabase.auth.getSession()
-    const user = data.session?.user
+    // SECURITY: getUser() validates the token against Supabase servers (not just local JWT)
+    const { data: { user }, error: authError } = await supabase.auth.getUser()
 
-    if (!user) {
+    if (authError || !user) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 

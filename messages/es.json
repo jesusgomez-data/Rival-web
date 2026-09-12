@@ -52,36 +52,38 @@
         "cta": "Empezar Gratis",
         "features": [
           "Perfil público",
-          "Hasta 10 clases/semana",
-          "Check-in manual",
-          "Hasta 50 miembros",
+          "Hasta 5 clases/semana",
+          "Check-in digital",
+          "Hasta 20 miembros",
           "Chat básico"
         ]
       },
       "starter": {
         "name": "STARTER",
-        "description": "Oferta de Lanzamiento: Primeros 50 centros",
-        "cta": "Prueba Gratis",
+        "description": "Para boxes y gimnasios en crecimiento",
+        "cta": "Empezar Starter",
         "features": [
           "Todo de Free",
+          "Hasta 80 miembros",
           "Clases ilimitadas",
-          "Sistema de pruebas",
+          "Pagos y facturación USD",
+          "WOD básico con IA",
           "Tienda básica",
-          "Google Calendar sync",
-          "Notificaciones push"
+          "Google Calendar sync"
         ]
       },
       "pro": {
         "name": "PRO",
-        "description": "Oferta de Lanzamiento: Primeros 50 centros",
-        "cta": "Hablar con Ventas",
+        "description": "Gestión avanzada con IA predictiva",
+        "cta": "Prueba Gratuita 14 Días",
         "features": [
           "Todo de Starter",
-          "WOD Generator",
-          "Churn Prediction",
-          "Benchmarking Competitivo",
-          "Tienda avanzada",
-          "Reportes automáticos"
+          "Hasta 200 miembros",
+          "WOD Generator completo con IA",
+          "Churn Prediction (Retención)",
+          "Leaderboards del Box en vivo",
+          "Tienda avanzada + Stripe",
+          "Soporte por WhatsApp"
         ]
       },
       "popular": "Más Popular"
@@ -125,7 +127,7 @@
   "common": {
     "perMonth": "/mes",
     "free": "Gratis",
-    "currency": "€",
+    "currency": "$",
     "loading": "Cargando...",
     "error": "Error",
     "success": "Éxito"

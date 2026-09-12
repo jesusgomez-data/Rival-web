@@ -14,19 +14,27 @@ const plans = [
     {
         id: 'starter',
         name: 'STARTER',
-        price: '€49.99',
+        price: '$29',
         period: '/mes',
-        features: ['Clases ilimitadas', 'Sistema de pruebas', 'Tienda básica', 'Google Calendar sync', 'Notificaciones push'],
+        features: ['Hasta 80 miembros', 'Clases ilimitadas', 'Pagos y facturación', 'WOD básico con IA', 'Tienda básica'],
         cta: 'Mejorar a Starter',
         highlight: true,
     },
     {
         id: 'pro',
         name: 'PRO',
-        price: '€99.99',
+        price: '$59',
         period: '/mes',
-        features: ['Todo de Starter', 'WOD Generator', 'Churn Prediction', 'Benchmarking Competitivo', 'Reportes automáticos'],
+        features: ['Hasta 200 miembros', 'WOD Generator completo', 'Churn Prediction', 'Analytics avanzados', 'Tienda avanzada'],
         cta: 'Obtener Pro',
+    },
+    {
+        id: 'elite',
+        name: 'ELITE',
+        price: '$99',
+        period: '/mes',
+        features: ['Miembros ilimitados', 'Multi-sede', 'Todo en Pro', 'API propia', 'Soporte 24/7'],
+        cta: 'Obtener Elite',
     }
 ];
 
@@ -34,7 +42,7 @@ const PT_PLANS = [
     {
         id: 'pt_pro',
         name: 'PROFESIONAL PRO',
-        price: '€29.99',
+        price: '$19.99',
         period: '/mes',
         features: ['Alumnos ilimitados', 'Programación con IA', 'Pagos integrados (Stripe)', 'Agenda Avanzada', 'Chat directo'],
         cta: 'Mejorar a Pro',
@@ -43,7 +51,7 @@ const PT_PLANS = [
     {
         id: 'pt_elite',
         name: 'PROFESIONAL ELITE',
-        price: '€59.99',
+        price: '$39.99',
         period: '/mes',
         features: ['Todo en Pro', 'App personalizada (PWA)', 'Análisis de retención', 'Soporte prioritario 24/7'],
         cta: 'Obtener Elite',

@@ -21,9 +21,9 @@ const centerTypes = [
 ]
 
 const plans = [
-  { id: 'free', name: 'FREE', price: '€0', description: 'Prueba gratis' },
-  { id: 'starter', name: 'STARTER', price: '€49.99', description: '/mes (primeros 3 meses: €29.99)' },
-  { id: 'pro', name: 'PRO', price: '€149.99', description: '/mes (primeros 3 meses: €99.99)' },
+  { id: 'free', name: 'FREE', price: '$0', description: 'Hasta 20 miembros · siempre gratis' },
+  { id: 'starter', name: 'STARTER', price: '$29', description: '/mes · hasta 80 miembros' },
+  { id: 'pro', name: 'PRO', price: '$59', description: '/mes · hasta 200 miembros' },
 ]
 
 export default function NewOwnerCenter() {

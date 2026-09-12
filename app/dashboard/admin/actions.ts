@@ -38,8 +38,9 @@ export async function getAdminStats() {
     // = 'active' (confirmado por el webhook de Stripe al completar el pago).
     const mrr = orgs?.reduce((acc: number, org: any) => {
         if (org.subscription_status !== 'active') return acc;
-        if (org.plan === 'starter') return acc + 49.99;
-        if (org.plan === 'pro') return acc + 99.99;
+        if (org.plan === 'starter') return acc + 29;
+        if (org.plan === 'pro') return acc + 59;
+        if (org.plan === 'elite' || org.plan === 'enterprise') return acc + 99;
         return acc + (Number(org.monthly_revenue) || 0);
     }, 0) || 0;
 
@@ -611,8 +612,9 @@ export async function getManagementIntelligenceData() {
 
     // KPI: MRR
     const mrr = orgs.data?.reduce((acc: number, org: any) => {
-        if (org.plan === 'starter') return acc + 49.99;
-        if (org.plan === 'pro') return acc + 99.99;
+        if (org.plan === 'starter') return acc + 29;
+        if (org.plan === 'pro') return acc + 59;
+        if (org.plan === 'elite' || org.plan === 'enterprise') return acc + 99;
         return acc + (Number(org.monthly_revenue) || 0);
     }, 0) || 0;
 

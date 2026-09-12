@@ -40,8 +40,9 @@ async function getCEOContext() {
     free: centers.data?.filter(c => !c.plan || c.plan === 'free').length || 0,
     starter: centers.data?.filter(c => c.plan === 'starter').length || 0,
     pro: centers.data?.filter(c => c.plan === 'pro').length || 0,
+    elite: centers.data?.filter(c => c.plan === 'elite').length || 0,
   };
-  const mrr = (centersByPlan.starter * 49.99) + (centersByPlan.pro * 99.99);
+  const mrr = (centersByPlan.starter * 29) + (centersByPlan.pro * 59) + (centersByPlan.elite * 99);
 
   const churnEvents = subscriptionLogs.data?.filter(l => l.event_type === 'downgrade').length || 0;
   const upgradeEvents = subscriptionLogs.data?.filter(l => l.event_type === 'upgrade').length || 0;
@@ -182,9 +183,10 @@ async function getCFOContext() {
     free: centers.data?.filter(c => !c.plan || c.plan === 'free').length || 0,
     starter: centers.data?.filter(c => c.plan === 'starter').length || 0,
     pro: centers.data?.filter(c => c.plan === 'pro').length || 0,
+    elite: centers.data?.filter(c => c.plan === 'elite').length || 0,
   };
 
-  const mrr = (centersByPlan.starter * 49.99) + (centersByPlan.pro * 99.99);
+  const mrr = (centersByPlan.starter * 29) + (centersByPlan.pro * 59) + (centersByPlan.elite * 99);
   const arr = mrr * 12;
 
   const usersByTier = {
@@ -201,7 +203,7 @@ async function getCFOContext() {
     arr: arr.toFixed(2),
     centersByPlan,
     usersByTier,
-    totalPayingCenters: centersByPlan.starter + centersByPlan.pro,
+    totalPayingCenters: centersByPlan.starter + centersByPlan.pro + centersByPlan.elite,
     upgradesThisMonth: upgrades,
     downgradesThisMonth: downgrades,
     netExpansion: upgrades - downgrades,
@@ -209,8 +211,9 @@ async function getCFOContext() {
     estimatedLTV: 1890,
     ltv_cac_ratio: (1890 / 34).toFixed(1),
     plans: {
-      starter: { price: 49.99, count: centersByPlan.starter, revenue: (centersByPlan.starter * 49.99).toFixed(2) },
-      pro: { price: 99.99, count: centersByPlan.pro, revenue: (centersByPlan.pro * 99.99).toFixed(2) },
+      starter: { price: 29, count: centersByPlan.starter, revenue: (centersByPlan.starter * 29).toFixed(2) },
+      pro: { price: 59, count: centersByPlan.pro, revenue: (centersByPlan.pro * 59).toFixed(2) },
+      elite: { price: 99, count: centersByPlan.elite, revenue: (centersByPlan.elite * 99).toFixed(2) },
     },
   };
 }

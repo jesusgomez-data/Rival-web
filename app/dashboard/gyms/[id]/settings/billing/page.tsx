@@ -25,19 +25,19 @@ const plans = [
     {
         id: 'free',
         name: 'FREE',
-        price: '€0',
-        description: 'Ideal para empezar',
-        features: ['Perfil público', 'Hasta 10 clases/semana', 'Check-in manual', 'Hasta 50 miembros', 'Chat básico'],
+        price: '$0',
+        description: 'Ideal para empezar sin riesgo',
+        features: ['Perfil público', 'Hasta 5 clases/semana', 'Check-in digital', 'Hasta 20 miembros', 'Chat básico'],
         cta: 'Plan Actual',
         color: 'gray'
     },
     {
         id: 'starter',
         name: 'STARTER',
-        price: '€49.99',
+        price: '$29',
         period: '/mes',
-        description: 'Oferta Lanzamiento: Primeros 50 centros',
-        features: ['Todo de Free', 'Clases ilimitadas', 'Sistema de pruebas', 'Tienda básica', 'Google Calendar sync', 'Notificaciones push'],
+        description: 'Para boxes y gimnasios en crecimiento',
+        features: ['Hasta 80 miembros', 'Clases ilimitadas', 'Pagos y facturación', 'WOD básico con IA', 'Tienda básica', 'Google Calendar sync'],
         cta: 'Mejorar a Starter',
         highlight: true,
         color: 'brand-red'
@@ -45,12 +45,22 @@ const plans = [
     {
         id: 'pro',
         name: 'PRO',
-        price: '€99.99',
+        price: '$59',
         period: '/mes',
-        description: 'Oferta Lanzamiento: Primeros 50 centros',
-        features: ['Todo de Starter', 'WOD Generator', 'Churn Prediction', 'Benchmarking Competitivo', 'Tienda avanzada', 'Reportes automáticos'],
+        description: 'Gestión completa con IA predictiva',
+        features: ['Hasta 200 miembros', 'WOD Generator con IA Completa', 'Churn Prediction (Retención)', 'Benchmarking Competitivo', 'Tienda avanzada + Stripe Connect', 'Soporte por WhatsApp'],
         cta: 'Obtener Pro',
         color: 'yellow'
+    },
+    {
+        id: 'elite',
+        name: 'ELITE',
+        price: '$99',
+        period: '/mes',
+        description: 'Para cadenas y centros de alto volumen',
+        features: ['Miembros ilimitados', 'Multi-sede centralizado', 'Todo en Pro', 'API de integración', 'Marca Blanca disponible', 'Soporte prioritario 24/7'],
+        cta: 'Obtener Elite',
+        color: 'purple'
     }
 ];
 
@@ -58,7 +68,7 @@ const PT_PLANS = [
     {
         id: 'pt_free',
         name: 'PROFESIONAL BASIC',
-        price: '€0',
+        price: '$0',
         description: 'Gestiona tus primeros alumnos gratis.',
         features: ['Perfil público', 'Hasta 3 alumnos', 'Programación Manual', 'Agenda Básica', 'Pagos Manuales'],
         cta: 'Plan Actual',
@@ -67,7 +77,7 @@ const PT_PLANS = [
     {
         id: 'pt_pro',
         name: 'PROFESIONAL PRO',
-        price: '€29.99',
+        price: '$19.99',
         period: '/mes',
         description: 'Para profesionales en crecimiento.',
         features: ['Alumnos ilimitados', 'Programación con IA', 'Pagos integrados (Stripe)', 'Agenda Avanzada', 'Chat directo'],
@@ -78,7 +88,7 @@ const PT_PLANS = [
     {
         id: 'pt_elite',
         name: 'PROFESIONAL ELITE',
-        price: '€59.99',
+        price: '$39.99',
         period: '/mes',
         description: 'Automatiza tu negocio al 100%.',
         features: ['Todo en Pro', 'App personalizada (PWA)', 'Análisis de retención', 'Soporte prioritario 24/7', 'Web Personalizada'],
@@ -274,12 +284,12 @@ function ConnectSection({ organizationId }: { organizationId: string }) {
 
                             {/* Fee breakdown example */}
                             <div className="bg-black/20 border border-white/5 rounded-2xl p-4 space-y-2">
-                                <p className="text-[10px] text-gray-500 font-bold uppercase tracking-widest">Ejemplo — Membresía de 50€</p>
+                                <p className="text-[10px] text-gray-500 font-bold uppercase tracking-widest">Ejemplo — Membresía de $50 USD</p>
                                 <div className="space-y-1 text-xs">
-                                    <div className="flex justify-between text-gray-300"><span>Alumno paga</span><span className="font-bold text-white">50,00 €</span></div>
-                                    <div className="flex justify-between text-gray-500"><span>Comisión Rival ({PLATFORM_FEE_PERCENT}%)</span><span>- 2,50 €</span></div>
-                                    <div className="flex justify-between text-gray-500"><span>Comisión Stripe (~2,9% + 0,30€)</span><span>- 1,75 €</span></div>
-                                    <div className="border-t border-white/5 pt-1 flex justify-between text-green-400 font-bold"><span>Recibes tú</span><span>45,75 €</span></div>
+                                    <div className="flex justify-between text-gray-300"><span>Alumno paga</span><span className="font-bold text-white">$50.00 USD</span></div>
+                                    <div className="flex justify-between text-gray-500"><span>Comisión Rival ({PLATFORM_FEE_PERCENT}%)</span><span>- $2.50 USD</span></div>
+                                    <div className="flex justify-between text-gray-500"><span>Comisión Stripe (~2,9% + $0.30)</span><span>- $1.75 USD</span></div>
+                                    <div className="border-t border-white/5 pt-1 flex justify-between text-green-400 font-bold"><span>Recibes tú</span><span>$45.75 USD</span></div>
                                 </div>
                             </div>
 
@@ -348,8 +358,9 @@ function BillingContent({ organizationId }: { organizationId: string }) {
     // o de menos a un profesional según el plan que pulsara. Mejor bloquear
     // el checkout con un aviso claro que cobrar mal.
     const PRICE_IDS: Record<string, string> = {
-        starter: process.env.NEXT_PUBLIC_STRIPE_PRICE_STARTER || 'price_1SxdaPCpwHwK9MuevBVancPf',
-        pro: process.env.NEXT_PUBLIC_STRIPE_PRICE_PRO || 'price_1SxdavCpwHwK9Mueeesvlq6T',
+        starter: process.env.NEXT_PUBLIC_STRIPE_PRICE_STARTER || 'price_1UErlFCuIXDNtJ7AGfpbP5WC',
+        pro: process.env.NEXT_PUBLIC_STRIPE_PRICE_PRO || 'price_1UErlGCuIXDNtJ7AG0zzYZvE',
+        elite: process.env.NEXT_PUBLIC_STRIPE_PRICE_CENTER_ELITE || 'price_1UErlHCuIXDNtJ7AfRw3TpcK',
     };
 
     const handleUpgrade = async (plan: any) => {

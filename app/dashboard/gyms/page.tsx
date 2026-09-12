@@ -122,26 +122,34 @@ function CenterListPageContent() {
         {
             id: 'free',
             name: 'Rival Free',
-            price: '0€',
+            price: '$0',
             description: 'Para centros que empiezan su legado.',
             icon: <Zap className="w-6 h-6 text-yellow-500" />,
-            features: ['Perfil público', 'Hasta 10 clases/semana', 'Hasta 50 miembros', 'Chat básico', 'Check-in manual']
+            features: ['Perfil público', 'Hasta 5 clases/semana', 'Hasta 20 miembros', 'Feed de comunidad', 'Check-in manual']
         },
         {
             id: 'starter',
             name: 'Rival Starter',
-            price: '49.99€',
-            description: 'Lanzamiento: Primeros 50 centros.',
+            price: '$29/mes',
+            description: 'Para boxes y gyms en crecimiento.',
             icon: <Rocket className="w-6 h-6 text-brand-red" />,
-            features: ['Todo en Free', 'Clases ilimitadas', 'Sistema de pruebas', 'Tienda básica', 'Google Calendar sync']
+            features: ['Hasta 80 miembros', 'Clases ilimitadas', 'Pagos y facturación', 'WOD básico con IA', 'Tienda básica']
         },
         {
             id: 'pro',
             name: 'Rival Pro',
-            price: '99.99€',
-            description: 'Lanzamiento: Primeros 50 centros.',
+            price: '$59/mes',
+            description: 'Para centros con mayor volumen.',
             icon: <Shield className="w-6 h-6 text-purple-500" />,
-            features: ['Todo en Starter', 'WOD Generator', 'Churn Prediction', 'Benchmarking Competitivo', 'Tienda avanzada']
+            features: ['Hasta 200 miembros', 'WOD Generator completo', 'Churn Prediction', 'Analytics avanzados', 'Tienda avanzada']
+        },
+        {
+            id: 'elite',
+            name: 'Rival Elite',
+            price: '$99/mes',
+            description: 'Para cadenas de alto volumen.',
+            icon: <Shield className="w-6 h-6 text-yellow-400" />,
+            features: ['Miembros ilimitados', 'Multi-sede', 'Todo en Pro', 'API propia', 'Soporte 24/7']
         }
     ];
 
@@ -149,7 +157,7 @@ function CenterListPageContent() {
         {
             id: 'pt_free',
             name: 'Profesional Basic',
-            price: '€0',
+            price: '$0',
             description: 'Gestiona tus primeros alumnos gratis.',
             features: ['Perfil público', 'Hasta 3 alumnos', 'Programación Manual', 'Agenda Básica', 'Pagos Manuales'],
             cta: 'Plan Actual',
@@ -158,7 +166,7 @@ function CenterListPageContent() {
         {
             id: 'pt_pro',
             name: 'Profesional Pro',
-            price: '€29.99',
+            price: '$19.99',
             period: '/mes',
             description: 'Para profesionales en crecimiento.',
             features: ['Alumnos ilimitados', 'Programación con IA', 'Pagos integrados (Stripe)', 'Agenda Avanzada', 'Chat directo'],
@@ -169,7 +177,7 @@ function CenterListPageContent() {
         {
             id: 'pt_elite',
             name: 'Profesional Elite',
-            price: '€59.99',
+            price: '$39.99',
             period: '/mes',
             description: 'Automatiza tu negocio al 100%.',
             features: ['Todo en Pro', 'App personalizada (PWA)', 'Análisis de retención', 'Soporte prioritario 24/7', 'Web Personalizada'],

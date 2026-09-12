@@ -11,6 +11,7 @@ import UserMediaGallery from "../../UserMediaGallery";
 import TrophyCabinet from "./TrophyCabinet";
 import ProfileContent from "./ProfileContent";
 import { checkAndAwardBadges, seedDemoGear } from "../badge-actions";
+import { getAthleteIdentityData } from "../identity-actions";
 
 export const dynamic = 'force-dynamic';
 
@@ -52,6 +53,7 @@ export default async function PublicProfilePage(props: { params: Promise<{ usern
         currentUserProfileRes,
         medalsRes,
         professionalMembershipRes,
+        identityData,
     ] = await Promise.all([
         getCombatStats(profile.id),
         user
@@ -105,6 +107,7 @@ export default async function PublicProfilePage(props: { params: Promise<{ usern
                 return { data: { memberId: member.id, orgId: org.id, orgName: org.name } };
             } catch { return { data: null }; }
         })(),
+        getAthleteIdentityData(profile.id),
     ]);
 
     const isFollowing = !!followRes.data;
@@ -141,6 +144,7 @@ export default async function PublicProfilePage(props: { params: Promise<{ usern
             hasActiveDuel={!!activeDuel}
             medals={competitionMedals}
             professionalMembership={professionalMembership}
+            identityData={identityData}
         />
     );
 }

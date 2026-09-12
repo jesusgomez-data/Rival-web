@@ -19,8 +19,8 @@ const centerTypes = [
 
 const plans = [
   { id: 'free', name: '2 MESES GRATIS', price: '€0', description: 'Sin tarjeta de crédito · Cancela cuando quieras', badge: '🎉 Oferta de Lanzamiento' },
-  { id: 'starter', name: 'STARTER', price: '€49.99', description: 'Primeros 50 centros — precio de lanzamiento', badge: null },
-  { id: 'pro', name: 'PRO', price: '€99.99', description: 'Primeros 50 centros — precio de lanzamiento', badge: null },
+  { id: 'starter', name: 'STARTER', price: '$29/mes', description: 'Hasta 80 miembros · o $290/año', badge: '🔥 Más Popular' },
+  { id: 'pro', name: 'PRO', price: '$59/mes', description: 'Hasta 200 miembros · o $590/año', badge: null },
 ]
 
 export default function CenterSignup() {

@@ -90,15 +90,16 @@ export default function EditCenterModal({ open, onClose, center, onUpdate }: Edi
                         >
                             {isPro ? (
                                 <>
-                                    <option className="bg-white dark:bg-[#0a0a0a]" value="pt_free">Profesional Basic (0€)</option>
-                                    <option className="bg-white dark:bg-[#0a0a0a]" value="pt_pro">Profesional Pro (29.99€)</option>
-                                    <option className="bg-white dark:bg-[#0a0a0a]" value="pt_elite">Profesional Elite (59.99€)</option>
+                                    <option className="bg-white dark:bg-[#0a0a0a]" value="pt_free">Profesional Basic ($0)</option>
+                                    <option className="bg-white dark:bg-[#0a0a0a]" value="pt_pro">Profesional Pro ($19.99/mes)</option>
+                                    <option className="bg-white dark:bg-[#0a0a0a]" value="pt_elite">Profesional Elite ($39.99/mes)</option>
                                 </>
                             ) : (
                                 <>
-                                    <option className="bg-white dark:bg-[#0a0a0a]" value="free">Rival Free (0€)</option>
-                                    <option className="bg-white dark:bg-[#0a0a0a]" value="starter">Rival Starter (49.99€)</option>
-                                    <option className="bg-white dark:bg-[#0a0a0a]" value="pro">Rival Pro (99.99€)</option>
+                                    <option className="bg-white dark:bg-[#0a0a0a]" value="free">Rival Free ($0)</option>
+                                    <option className="bg-white dark:bg-[#0a0a0a]" value="starter">Rival Starter ($29/mes)</option>
+                                    <option className="bg-white dark:bg-[#0a0a0a]" value="pro">Rival Pro ($59/mes)</option>
+                                    <option className="bg-white dark:bg-[#0a0a0a]" value="elite">Rival Elite ($99/mes)</option>
                                 </>
                             )}
                         </select>

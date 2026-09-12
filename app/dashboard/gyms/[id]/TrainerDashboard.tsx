@@ -14,9 +14,9 @@ import { createClient } from '@/utils/supabase/client'
 
 // ── Plan feature matrix ───────────────────────────────────────────────────────
 const PLANS = {
-    pt_free:  { label: 'Basic',  color: 'text-yellow-400',  bg: 'bg-yellow-400/10',  border: 'border-yellow-400/20',  maxStudents: 3,        ai: false, payments: false, chat: false, analytics: false, pwa: false, price: '0€'     },
-    pt_pro:   { label: 'Pro',    color: 'text-brand-red',   bg: 'bg-brand-red/10',   border: 'border-brand-red/20',   maxStudents: Infinity, ai: true,  payments: true,  chat: true,  analytics: false, pwa: false, price: '29.99€' },
-    pt_elite: { label: 'Elite',  color: 'text-purple-400',  bg: 'bg-purple-500/10',  border: 'border-purple-500/20',  maxStudents: Infinity, ai: true,  payments: true,  chat: true,  analytics: true,  pwa: true,  price: '59.99€' },
+    pt_free:  { label: 'Basic',  color: 'text-yellow-400',  bg: 'bg-yellow-400/10',  border: 'border-yellow-400/20',  maxStudents: 3,        ai: false, payments: false, chat: false, analytics: false, pwa: false, price: '$0'     },
+    pt_pro:   { label: 'Pro',    color: 'text-brand-red',   bg: 'bg-brand-red/10',   border: 'border-brand-red/20',   maxStudents: Infinity, ai: true,  payments: true,  chat: true,  analytics: false, pwa: false, price: '$19.99' },
+    pt_elite: { label: 'Elite',  color: 'text-purple-400',  bg: 'bg-purple-500/10',  border: 'border-purple-500/20',  maxStudents: Infinity, ai: true,  payments: true,  chat: true,  analytics: true,  pwa: true,  price: '$39.99' },
 } as const
 
 type PlanKey = keyof typeof PLANS
@@ -167,7 +167,7 @@ export default function TrainerDashboard({ id, centerDetails, metrics, analytics
                 <div className="relative z-10 px-6 pb-5 flex flex-wrap gap-x-8 gap-y-2 mt-1">
                     <StatPill icon={Users} value={String(studentCount)} label="alumnos" extra={plan.maxStudents < Infinity ? `/ ${plan.maxStudents} máx` : 'ilimitados'} />
                     <StatPill icon={Calendar} value={String(metrics?.weeklyAttendance ?? 0)} label="sesiones/sem" />
-                    {plan.payments && <StatPill icon={DollarSign} value={`€${lastMonth.revenue}`} label="este mes" trend={revGrowth} />}
+                    {plan.payments && <StatPill icon={DollarSign} value={`$${lastMonth.revenue}`} label="este mes" trend={revGrowth} />}
                 </div>
             </div>
 
@@ -182,7 +182,7 @@ export default function TrainerDashboard({ id, centerDetails, metrics, analytics
                     sub={nextSession ? `Próx: ${fmtTime(nextSession.start_time)}` : 'Sin sesiones hoy'}
                     color="text-brand-red" bg="bg-brand-red/10" />
 
-                <KpiCard icon={DollarSign} label="Ingresos Mes"    value={plan.payments ? `€${lastMonth.revenue}` : '—'}
+                <KpiCard icon={DollarSign} label="Ingresos Mes"    value={plan.payments ? `$${lastMonth.revenue}` : '—'}
                     sub={plan.payments ? `${revGrowth > 0 ? '+' : ''}${revGrowth}% vs anterior` : 'Disponible en Pro'}
                     trend={plan.payments ? revGrowth : undefined}
                     color="text-green-400" bg="bg-green-500/10" locked={!plan.payments} lockedPlan="Pro" />
@@ -535,7 +535,7 @@ export default function TrainerDashboard({ id, centerDetails, metrics, analytics
                             </ul>
                             <Link href={`/dashboard/gyms/${id}/settings/billing`}
                                 className={`w-full text-white text-center block py-2.5 rounded-xl font-black text-sm transition-colors uppercase tracking-wider ${planKey === 'pt_free' ? 'bg-brand-red hover:bg-red-600' : 'bg-purple-600 hover:bg-purple-700'}`}>
-                                {planKey === 'pt_free' ? 'Actualizar a Pro — 29.99€/mes' : 'Actualizar a Elite — 59.99€/mes'}
+                                {planKey === 'pt_free' ? 'Actualizar a Pro — $19.99/mes' : 'Actualizar a Elite — $39.99/mes'}
                             </Link>
                         </div>
                     )}

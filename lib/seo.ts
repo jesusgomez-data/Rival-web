@@ -172,8 +172,8 @@ export function generateSoftwareApplicationSchema() {
     offers: {
       '@type': 'AggregateOffer',
       lowPrice: '0',
-      highPrice: '299.99',
-      priceCurrency: 'EUR',
+      highPrice: '99',
+      priceCurrency: 'USD',
       offeredBy: {
         '@type': 'Organization',
         name: 'RivalFit',

@@ -65,14 +65,14 @@ const plans = `<!DOCTYPE html><html><head><meta charset="utf-8"><style>${base}
   <div class="kicker">Precios para centros</div>
   <h1>Planes <span class="r">RIVAL</span></h1>
   <div class="cards">
-    <div class="p"><div class="name">Free</div><div class="price">0€</div><div class="per">/mes</div>
-      <ul><li>Hasta 50 miembros</li><li>10 clases/semana</li><li>Check-in</li><li>Perfil publico</li></ul></div>
-    <div class="p hot"><div class="badge">POPULAR</div><div class="name">Starter</div><div class="price">49,99€</div><div class="per">/mes</div>
-      <ul><li>Clases ilimitadas</li><li>Tienda</li><li>Push + pruebas</li><li>Google Calendar</li></ul></div>
-    <div class="p"><div class="name">Pro</div><div class="price">99,99€</div><div class="per">/mes</div>
-      <ul><li>WOD Generator IA</li><li>Prediccion de churn</li><li>Benchmarking</li><li>Reportes auto</li></ul></div>
-    <div class="p"><div class="name">Enterprise</div><div class="price">A medida</div><div class="per">cadenas y redes</div>
-      <ul><li>Marca blanca</li><li>API propia</li><li>Soporte 24/7</li><li>Multi-centro</li></ul></div>
+    <div class="p"><div class="name">Free</div><div class="price">$0</div><div class="per">/mes</div>
+      <ul><li>Hasta 20 miembros</li><li>5 clases/semana</li><li>Check-in QR</li><li>Perfil público</li></ul></div>
+    <div class="p"><div class="name">Starter</div><div class="price">$29</div><div class="per">/mes</div>
+      <ul><li>Hasta 80 miembros</li><li>Clases ilimitadas</li><li>Cobros USD</li><li>WOD básico IA</li></ul></div>
+    <div class="p hot"><div class="badge">POPULAR</div><div class="name">Pro</div><div class="price">$59</div><div class="per">/mes</div>
+      <ul><li>Hasta 200 miembros</li><li>WOD Generator IA</li><li>Predicción Churn</li><li>Leaderboards TV</li></ul></div>
+    <div class="p"><div class="name">Elite</div><div class="price">$99</div><div class="per">/mes</div>
+      <ul><li>Miembros ilimitados</li><li>Multi-sede</li><li>API propia</li><li>Soporte 24/7</li></ul></div>
   </div>
   <p style="text-align:center; color:#9ca3af; font-size:12px; margin-top:22px;">Precios de lanzamiento para los primeros 50 centros · cambia de plan cuando quieras</p>
 </div></body></html>`;

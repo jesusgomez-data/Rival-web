@@ -214,7 +214,7 @@ export default function DemoModal({ onClose, initialView = 'athlete' }: DemoModa
                                          {[
                                              { label: "TRÁFICO_ATLETAS", value: "842", trend: "+12.4%", icon: Users },
                                              { label: "LEADS_CONVERTIDOS", value: "14", trend: "+24.8%", color: "text-brand-orange", icon: Activity },
-                                             { label: "RENTABILIDAD_SYNC", value: "€42.2K", trend: "+8.2%", icon: BarChart3 }
+                                             { label: "RENTABILIDAD_SYNC", value: "$42.2K", trend: "+8.2%", icon: BarChart3 }
                                          ].map((item, i) => (
                                              <div key={i} className="bg-white/[0.03] border border-white/5 p-6 rounded-2xl relative group hover:border-brand-orange/30 transition-all">
                                                  <div className="flex justify-between mb-4">
