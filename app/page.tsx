@@ -539,80 +539,69 @@ export default function UnifiedLanding() {
                     <div className="w-full grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
                         
                         {/* LADO IZQUIERDO (Texto y Acción) - 60% del ancho en Desktop (lg:col-span-7) */}
-                        <div className="lg:col-span-7 flex flex-col justify-center space-y-6 text-left relative">
+                        <div className="lg:col-span-7 flex flex-col justify-center space-y-5 text-left relative">
                             
-                            {/* Atmospheric Ambient Glow behind hero text */}
-                            <div className="absolute -top-24 -left-12 w-96 h-96 bg-brand-red/15 rounded-full blur-[130px] pointer-events-none -z-10" />
+                            {/* Subtle Ambient Radial Highlight */}
+                            <div className="absolute -top-20 -left-12 w-80 h-80 bg-brand-red/10 rounded-full blur-[100px] pointer-events-none -z-10" />
 
-                            {/* Etiqueta superior (Badge): Diseño luxury tech glassmorphism */}
-                            <div className="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-white/[0.04] border border-white/10 backdrop-blur-xl shadow-[0_0_25px_rgba(239,68,68,0.15)] w-fit">
-                                <span className="flex h-2 w-2 relative">
-                                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-brand-red opacity-75"></span>
-                                    <span className="relative inline-flex rounded-full h-2 w-2 bg-brand-red"></span>
-                                </span>
-                                <span className="text-xs font-bold uppercase tracking-wider text-zinc-200 font-sans">
-                                    Software B2B para Centros de Entrenamiento
-                                </span>
-                                <span className="text-[10px] font-black uppercase tracking-widest px-2 py-0.5 rounded-full bg-brand-red/20 text-brand-red border border-brand-red/30">
-                                    PRO
+                            {/* Etiqueta superior (Badge): Minimalista, técnico, sin puntos parpadeantes genéricos */}
+                            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-zinc-900/80 border border-white/10 w-fit">
+                                <span className="text-brand-red font-black text-xs tracking-wider font-heading uppercase italic">RIVAL // B2B</span>
+                                <span className="text-zinc-600 text-xs">|</span>
+                                <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-300 font-mono">
+                                    Software para Boxes & Gimnasios
                                 </span>
                             </div>
 
-                            {/* Título Principal (H1): Tipografía Outfit de alto impacto, kerning ajustado y acentos dinámicos */}
-                            <h1 className="font-outfit text-4xl sm:text-5xl lg:text-[3.65rem] font-black tracking-[-0.035em] text-white leading-[1.04]">
-                                Multiplica la retención de tu box y gestiona tus clases{" "}
-                                <span className="relative inline-block mt-1 sm:mt-0">
-                                    <span className="relative z-10 text-transparent bg-clip-text bg-gradient-to-r from-brand-red via-orange-500 to-amber-400 drop-shadow-[0_0_35px_rgba(239,68,68,0.4)]">
-                                        sin estrés.
-                                    </span>
-                                    <span className="absolute left-0 bottom-1 w-full h-[3.5px] bg-gradient-to-r from-brand-red via-orange-500 to-amber-400 rounded-full opacity-70 pointer-events-none" />
+                            {/* Título Principal (H1): Tipografía atlética editorial auténtica de Rival, fuerte, limpia y con garra */}
+                            <h1 className="text-4xl sm:text-6xl lg:text-[4.75rem] font-heading font-black italic uppercase tracking-tight text-white leading-[0.95]">
+                                Multiplica la retención de tu box <br className="hidden sm:inline" />
+                                y gestiona tus clases{" "}
+                                <span className="text-brand-red">
+                                    sin estrés.
                                 </span>
                             </h1>
 
-                            {/* Subtítulo: Tipografía equilibrada con jerarquía visual cuidada */}
-                            <p className="text-base sm:text-lg lg:text-xl text-zinc-300 font-normal leading-relaxed max-w-2xl font-sans">
-                                Centraliza reservas, pagos automáticos y el progreso de tus atletas en una sola plataforma.{" "}
-                                <span className="text-zinc-400">
-                                    Deja atrás el caos de WhatsApp y las hojas de cálculo.
-                                </span>
+                            {/* Subtítulo: Legible, conciso y profesional */}
+                            <p className="text-sm sm:text-base lg:text-lg text-zinc-300 font-normal leading-relaxed max-w-xl font-sans">
+                                Centraliza reservas, pagos automáticos y el progreso de tus atletas en una sola plataforma. Deja atrás el caos de WhatsApp y las hojas de cálculo.
                             </p>
 
-                            {/* CTAs: Botones con micro-interacciones de alto nivel */}
-                            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5 pt-2">
+                            {/* CTAs: Botones con proporciones limpias, no abombados */}
+                            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-1">
                                 {/* Botón Principal */}
                                 <button
                                     onClick={() => setIsDemoModalOpen(true)}
-                                    className="relative group overflow-hidden bg-gradient-to-r from-brand-red via-[#e02424] to-brand-accent hover:from-red-500 hover:to-red-600 text-white font-black px-8 py-4.5 rounded-2xl text-base shadow-[0_0_35px_rgba(239,68,68,0.45)] hover:shadow-[0_0_55px_rgba(239,68,68,0.7)] flex items-center justify-center gap-3 cursor-pointer transition-all duration-300 hover:scale-[1.02] active:scale-[0.98] border border-red-400/30"
+                                    className="bg-brand-red hover:bg-red-600 active:bg-red-700 text-white font-heading font-black italic uppercase tracking-wider text-base sm:text-lg px-7 py-3.5 rounded-xl shadow-[0_4px_20px_rgba(239,68,68,0.4)] flex items-center justify-center gap-2 cursor-pointer transition-all active:scale-[0.98]"
                                 >
-                                    <span className="absolute top-0 left-0 w-full h-full bg-gradient-to-r from-transparent via-white/20 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-1000 ease-out pointer-events-none" />
-                                    <span className="tracking-wide">Solicitar Demo de 15 Minutos</span>
-                                    <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
+                                    <span>Solicitar Demo de 15 Minutos</span>
+                                    <ArrowRight className="w-5 h-5" />
                                 </button>
 
-                                {/* Botón Secundario (Glassmorphism Pro) */}
+                                {/* Botón Secundario */}
                                 <a
                                     href="/demo.html"
-                                    className="group bg-white/[0.03] hover:bg-white/[0.08] backdrop-blur-xl border border-white/10 hover:border-white/25 text-white font-bold px-7 py-4.5 rounded-2xl text-base flex items-center justify-center gap-2.5 transition-all duration-300 hover:scale-[1.02] active:scale-[0.98] shadow-lg"
+                                    className="bg-white/[0.04] hover:bg-white/[0.08] active:bg-white/[0.1] border border-white/10 text-zinc-200 hover:text-white font-heading font-black italic uppercase tracking-wider text-base sm:text-lg px-6 py-3.5 rounded-xl flex items-center justify-center gap-2 transition-all active:scale-[0.98]"
                                 >
-                                    <Play className="w-4 h-4 text-brand-red fill-brand-red group-hover:scale-110 transition-transform" />
                                     <span>Ver cómo funciona</span>
                                 </a>
                             </div>
 
-                            {/* Prueba de Confianza Inmediata (Social Proof & Trust Badge) */}
-                            <div className="flex items-center gap-4 pt-1 flex-wrap">
-                                <div className="flex items-center gap-1 text-amber-400">
-                                    {[...Array(5)].map((_, i) => (
-                                        <Star key={i} className="w-4 h-4 fill-amber-400 text-amber-400 drop-shadow-[0_0_6px_rgba(251,191,36,0.6)]" />
-                                    ))}
+                            {/* Prueba de Confianza: Datos reales de gestión B2B (Sin emojis ni estrellas apiñadas) */}
+                            <div className="pt-2 flex items-center gap-3 sm:gap-4 text-[11px] font-mono uppercase tracking-wider text-zinc-400 flex-wrap">
+                                <div className="flex items-center gap-1.5 text-zinc-300">
+                                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                                    <span className="font-bold text-white">24H</span> Migración de datos
                                 </div>
-                                <div className="h-4 w-px bg-white/15 hidden sm:block" />
-                                <div className="flex items-center gap-2 text-xs text-zinc-300 font-semibold">
-                                    <span className="flex items-center gap-1 text-emerald-400 font-bold">
-                                        <CheckCircle2 className="w-3.5 h-3.5" /> Migración en 24h
-                                    </span>
-                                    <span className="text-zinc-500">·</span>
-                                    <span className="text-zinc-400">Sin interrumpir tus clases ni perder cobros</span>
+                                <span className="text-zinc-700 hidden sm:inline">/</span>
+                                <div className="flex items-center gap-1.5 text-zinc-300">
+                                    <span className="w-1.5 h-1.5 rounded-full bg-brand-red" />
+                                    <span className="font-bold text-white">0%</span> Permanencia
+                                </div>
+                                <span className="text-zinc-700 hidden sm:inline">/</span>
+                                <div className="flex items-center gap-1.5 text-zinc-300">
+                                    <span className="w-1.5 h-1.5 rounded-full bg-blue-400" />
+                                    <span className="font-bold text-white">100%</span> Cobros en USD
                                 </div>
                             </div>
 
