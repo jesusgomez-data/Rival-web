@@ -456,7 +456,7 @@ export default function UnifiedLanding() {
 
             <main 
                 onMouseMove={handleGlobalMouseMove}
-                className="min-h-[100svh] lg:h-[100svh] w-screen bg-white dark:bg-[#030303] text-slate-900 dark:text-white selection:bg-brand-red selection:text-white font-sans overflow-x-hidden overflow-y-auto lg:overflow-hidden relative flex flex-col justify-between p-3.5 pt-[max(0.875rem,env(safe-area-inset-top))] xs:p-5 xs:pt-[max(1rem,env(safe-area-inset-top))] sm:p-8 md:p-12"
+                className="min-h-screen w-full bg-white dark:bg-[#030303] text-slate-900 dark:text-white selection:bg-brand-red selection:text-white font-sans overflow-x-hidden overflow-y-auto relative flex flex-col justify-between p-3.5 pt-[max(0.875rem,env(safe-area-inset-top))] xs:p-5 xs:pt-[max(1rem,env(safe-area-inset-top))] sm:p-8 md:p-10 lg:p-12"
             >
                 {/* Global Tech Background */}
                 <div className="absolute inset-0 z-0 pointer-events-none overflow-hidden">
@@ -544,20 +544,22 @@ export default function UnifiedLanding() {
                             {/* Subtle Ambient Radial Highlight */}
                             <div className="absolute -top-20 -left-12 w-80 h-80 bg-brand-red/10 rounded-full blur-[100px] pointer-events-none -z-10" />
 
-                            {/* Etiqueta superior (Badge): Minimalista, técnico, sin puntos parpadeantes genéricos */}
-                            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-zinc-900/80 border border-white/10 w-fit">
-                                <span className="text-brand-red font-black text-xs tracking-wider font-heading uppercase italic">RIVAL // B2B</span>
-                                <span className="text-zinc-600 text-xs">|</span>
-                                <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-300 font-mono">
+                            {/* Etiqueta superior (Badge): Adaptado para móvil sin saltos de línea antiestéticos */}
+                            <div className="inline-flex items-center gap-2 px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-lg bg-zinc-900/90 border border-white/10 w-fit max-w-full whitespace-nowrap shadow-sm">
+                                <span className="text-brand-red font-bold text-[10px] sm:text-xs font-mono tracking-wider shrink-0">
+                                    RIVAL // B2B
+                                </span>
+                                <span className="text-zinc-600 text-xs shrink-0">|</span>
+                                <span className="text-[10px] sm:text-[11px] font-medium uppercase tracking-wider text-zinc-300 font-mono truncate">
                                     Software para Boxes & Gimnasios
                                 </span>
                             </div>
 
-                            {/* Título Principal (H1): Tipografía atlética editorial auténtica de Rival, fuerte, limpia y con garra */}
-                            <h1 className="text-4xl sm:text-6xl lg:text-[4.75rem] font-heading font-black italic uppercase tracking-tight text-white leading-[0.95]">
+                            {/* Título Principal (H1): Menos chillona (sin cursiva inclinada exagerada), tamaño equilibrado y elegante */}
+                            <h1 className="text-3xl sm:text-5xl lg:text-[3.6rem] font-heading font-bold uppercase tracking-wide text-white leading-[1.03]">
                                 Multiplica la retención de tu box <br className="hidden sm:inline" />
                                 y gestiona tus clases{" "}
-                                <span className="text-brand-red">
+                                <span className="text-brand-red font-black">
                                     sin estrés.
                                 </span>
                             </h1>
