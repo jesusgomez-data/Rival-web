@@ -125,6 +125,17 @@ export default function SupportModal({ trigger }: { trigger?: React.ReactNode })
                             {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
                             Enviar Reporte
                         </button>
+
+                        <div className="pt-3 text-center border-t border-white/5">
+                            <a
+                                href="https://wa.me/34674885902?text=Hola%20Rival%20Fit%2C%20necesito%20soporte%20t%C3%A9cnico"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1.5 text-[11px] font-bold text-emerald-400 hover:text-emerald-300 transition-colors"
+                            >
+                                <span>💬 Soporte directo por WhatsApp (+34 674 88 59 02)</span>
+                            </a>
+                        </div>
                     </form>
                 )}
             </Modal>

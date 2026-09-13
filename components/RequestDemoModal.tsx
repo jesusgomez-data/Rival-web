@@ -34,7 +34,7 @@ export default function RequestDemoModal({ isOpen, onClose }: RequestDemoModalPr
     );
 
     // Abrir WhatsApp en ventana nueva si se desea contacto inmediato
-    window.open(`https://wa.me/584120000000?text=${message}`, "_blank");
+    window.open(`https://wa.me/34674885902?text=${message}`, "_blank");
     setSubmitted(true);
   };
 
@@ -198,12 +198,22 @@ export default function RequestDemoModal({ isOpen, onClose }: RequestDemoModalPr
               <p className="text-zinc-400 text-xs sm:text-sm max-w-sm mx-auto leading-relaxed">
                 Nos pondremos en contacto contigo por WhatsApp en menos de 2 horas para coordinar la videollamada de 15 minutos.
               </p>
-              <button
-                onClick={() => { setSubmitted(false); onClose(); }}
-                className="mt-4 px-6 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-black uppercase tracking-wider text-white transition-all cursor-pointer"
-              >
-                Cerrar
-              </button>
+              <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3">
+                <a
+                  href="https://wa.me/34674885902?text=Hola%20Rival%20Fit%2C%20acabo%20de%20solicitar%20una%20demo%20para%20mi%20centro"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-5 py-2.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-400 border border-emerald-500/30 text-xs font-black uppercase tracking-wider transition-all flex items-center gap-2"
+                >
+                  <span>💬 Chat Directo (+34 674 88 59 02)</span>
+                </a>
+                <button
+                  onClick={() => { setSubmitted(false); onClose(); }}
+                  className="px-5 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-black uppercase tracking-wider text-white transition-all cursor-pointer"
+                >
+                  Cerrar
+                </button>
+              </div>
             </div>
           )}
         </motion.div>
