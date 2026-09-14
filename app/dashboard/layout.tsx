@@ -28,8 +28,6 @@ import {
     ChevronRight,
     ChevronLeft,
     Flag,
-    Zap,
-    Activity,
     Instagram,
     BookOpen,
     Compass,
@@ -46,6 +44,9 @@ import { useLanguage } from "@/app/LanguageContext";
 import ThemeToggle from "@/components/ThemeToggle";
 import { playNotificationSound } from "@/app/utils/audio";
 import { VideoProvider } from "./VideoContext";
+import { UploadProvider } from "./UploadContext";
+import { PresenceProvider } from "./PresenceContext";
+import PushNotificationManager from "@/components/pwa/PushNotificationManager";
 import dynamic from "next/dynamic";
 import { getSavedAccounts, saveAccount, switchToAccount, clearActiveSessionLocally, broadcastActiveAccount, ACTIVE_ACCOUNT_KEY, type SavedAccount } from "@/utils/supabase/multi-account";
 
@@ -109,34 +110,6 @@ function useBlackScreenFix() {
     }, []);
 }
 
-// ── Compensa el salto de la barra inferior fija en iOS Safari/WKWebView ────────
-// `position: fixed` + `bottom: env(safe-area-inset-bottom)` puede saltar
-// visualmente en páginas largas con scroll (Explorar, perfil) porque la
-// barra de herramientas de Safari se anima (se oculta/muestra) al hacer
-// scroll, y eso cambia el "visual viewport" sin que el layout viewport (del
-// que depende `fixed`) se entere hasta que termina la animación. El
-// visualViewport API sí se actualiza en tiempo real durante esa animación,
-// así que lo usamos para mantener la barra pegada al borde REALMENTE visible.
-function useVisualViewportBottomOffset() {
-    const [offset, setOffset] = useState(0);
-    useEffect(() => {
-        const vv = typeof window !== 'undefined' ? window.visualViewport : null;
-        if (!vv) return;
-        const update = () => {
-            const gap = window.innerHeight - (vv.height + vv.offsetTop);
-            setOffset(Math.max(0, Math.round(gap)));
-        };
-        update();
-        vv.addEventListener('resize', update);
-        vv.addEventListener('scroll', update);
-        return () => {
-            vv.removeEventListener('resize', update);
-            vv.removeEventListener('scroll', update);
-        };
-    }, []);
-    return offset;
-}
-
 // ── New-user hint above the "+" button ────────────────────────────────────────
 function NewUserHint() {
     const [show, setShow] = useState(false);
@@ -184,7 +157,6 @@ function DashboardContent({ children }: { children: React.ReactNode }) {
 
     // ── Apply the black screen fix for Capacitor/PWA ──────────────────────────
     useBlackScreenFix();
-    const viewportBottomOffset = useVisualViewportBottomOffset();
 
     const [profile, setProfile] = useState<any>(null);
     const [userEmail, setUserEmail] = useState<string | null>(null);
@@ -587,8 +559,6 @@ function DashboardContent({ children }: { children: React.ReactNode }) {
             items.push(
                 { name: t.navDashboard.onlineCoach, href: "/dashboard/coach", icon: MessageCircle },
                 { name: "Mis Marcas", href: "/dashboard/hyrox", icon: Dumbbell },
-                { name: "Nutrición", href: "/dashboard/nutrition", icon: Zap },
-                { name: "Body Stats", href: "/dashboard/body-stats", icon: Activity },
                 { name: t.navDashboard.affiliateGym, href: "/dashboard/gyms", icon: Building2 },
                 { name: "Profesionales", href: "/dashboard/gyms?type=personal_trainer", icon: User },
                 { name: "Mis Reservas", href: "/dashboard/my-bookings", icon: BookOpen },
@@ -619,7 +589,7 @@ function DashboardContent({ children }: { children: React.ReactNode }) {
 
     return (
         <>
-            <div className="min-h-screen bg-background flex font-sans text-foreground selection:bg-brand-red selection:text-white transition-colors duration-300 overflow-x-hidden">
+            <div className="min-h-screen bg-background flex font-sans text-foreground selection:bg-brand-red selection:text-white transition-colors duration-300 overflow-x-clip">
                 <AnalyticsTracker />
             {/* Sidebar Toggle Button (Floating) - Only for Admin, not for business centers */}
             {hideSidebarDefault && !isBusinessCenterRoute && (
@@ -825,7 +795,7 @@ function DashboardContent({ children }: { children: React.ReactNode }) {
                 </aside>
             )}
 
-            <main className={clsx("flex-1 min-h-screen relative bg-background w-full overflow-x-hidden transition-all duration-300", showSidebar && "lg:ml-64")}>
+            <main className={clsx("flex-1 min-h-screen relative bg-background w-full overflow-x-clip transition-all duration-300", showSidebar && "lg:ml-64")}>
                 {/* Mobile Header Bar */}
                 {showMobileNav && (
                     <div className="lg:hidden flex flex-col sticky top-0 bg-background z-[1000]">
@@ -984,14 +954,9 @@ function DashboardContent({ children }: { children: React.ReactNode }) {
             {showMobileNav && (
                 <nav
                     className={clsx(
-                        "lg:hidden fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] bg-background/90 backdrop-blur-2xl border border-border py-3 px-6 z-[90] rounded-[2rem] shadow-2xl transition-transform duration-300 transform-gpu will-change-transform pb-3",
+                        "lg:hidden fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] bg-background/90 backdrop-blur-2xl border border-border py-3 px-6 z-[90] rounded-[2rem] shadow-2xl transition-transform duration-300 pb-3",
                         showBottomNav ? "translate-y-0" : "translate-y-32"
                     )}
-                    // Ver useVisualViewportBottomOffset arriba: compensa el salto de
-                    // la barra al hacer scroll en páginas largas por la animación
-                    // del toolbar de Safari. marginBottom (no transform) para no
-                    // pisar las clases translate-y-0/32 de arriba.
-                    style={viewportBottomOffset > 0 ? { marginBottom: viewportBottomOffset } : undefined}
                 >
                     <div className="grid grid-cols-5 items-center justify-items-center h-12 relative">
                         {navItems.filter(i => [t.navDashboard.home, t.navDashboard.messages, "Explorar", t.navDashboard.profile].includes(i.name)).map((item, idx) => {
@@ -1130,10 +1095,6 @@ function DashboardContent({ children }: { children: React.ReactNode }) {
         </>
     );
 }
-
-import { UploadProvider } from "./UploadContext";
-import { PresenceProvider } from "./PresenceContext";
-import PushNotificationManager from "@/components/pwa/PushNotificationManager";
 
 // fallback={null} dejaba la pantalla en blanco sin ningun aviso cada vez
 // que algo dentro suspendia (carga lenta, import dinamico atascado,

@@ -58,6 +58,7 @@ export default function CenterDashboardHome() {
     const id = params.id as string;
     const [analytics, setAnalytics] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
+    const [metricsLoading, setMetricsLoading] = useState(true);
     const [isKpiExpanded, setIsKpiExpanded] = useState(false);
     const [userRole, setUserRole] = useState<string | null>(null);
     const [isMounted, setIsMounted] = useState(false);
@@ -69,37 +70,48 @@ export default function CenterDashboardHome() {
     const [metrics, setMetrics] = useState<any>(null);
     const { language } = useLanguage();
     const t = translations[language];
+
     useEffect(() => {
         setIsMounted(true);
         async function load() {
-            const [analyticalData, metricData, { role }, details, centerList] = await Promise.all([
-                getCenterAnalytics(id),
-                getDashboardMetrics(id),
-                checkStaffRole(id),
-                getCenterDetails(id),
-                getOrganizationCenters(id)
-            ]);
+            try {
+                // Phase 1: Load structural center data immediately (< 150ms)
+                const [details, roleRes, centerList] = await Promise.all([
+                    getCenterDetails(id),
+                    checkStaffRole(id),
+                    getOrganizationCenters(id)
+                ]);
 
-            setAnalytics(analyticalData);
-            setMetrics(metricData);
-            setUserRole(role);
-            setCenterDetails(details);
-            setCenters(centerList);
+                setCenterDetails(details);
+                setUserRole(roleRes?.role || null);
+                setCenters(centerList || []);
+                setLoading(false);
 
-            setLoading(false);
-
-            // WKWebView (Safari/Capacitor) a veces no repinta tras esta tanda de
-            // setState — el contenido queda listo en el DOM pero la pantalla
-            // sigue mostrando el spinner hasta que el usuario toca algo. Mismo
-            // truco que useBlackScreenFix en dashboard/layout.tsx: forzar un
-            // reflow con un cambio de opacidad de un frame.
-            if (typeof document !== 'undefined') {
-                document.body.style.opacity = '0.99';
-                requestAnimationFrame(() => {
-                    requestAnimationFrame(() => {
-                        document.body.style.opacity = '';
-                    });
+                // Phase 2: Fetch heavy historical metrics & analytics in the background
+                Promise.all([
+                    getCenterAnalytics(id),
+                    getDashboardMetrics(id)
+                ]).then(([analyticalData, metricData]) => {
+                    setAnalytics(analyticalData || []);
+                    setMetrics(metricData || null);
+                    setMetricsLoading(false);
+                }).catch((err) => {
+                    console.error("Error loading metrics:", err);
+                    setMetricsLoading(false);
                 });
+
+                if (typeof document !== 'undefined') {
+                    document.body.style.opacity = '0.99';
+                    requestAnimationFrame(() => {
+                        requestAnimationFrame(() => {
+                            document.body.style.opacity = '';
+                        });
+                    });
+                }
+            } catch (err) {
+                console.error("Error loading center:", err);
+                setLoading(false);
+                setMetricsLoading(false);
             }
         }
         load();
@@ -182,31 +194,31 @@ export default function CenterDashboardHome() {
                     "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4 sm:gap-6 lg:max-h-none overflow-hidden transition-all duration-500",
                     isKpiExpanded ? "max-h-[2000px] opacity-100" : "max-h-0 opacity-0 lg:max-h-none lg:opacity-100"
                 )}>
-                    <StatCard loading={loading} title="Miembros Activos"
+                    <StatCard loading={metricsLoading} title="Miembros Activos"
                         value={metrics?.totalActive ?? currentMonth.members}
                         subtext={`${memberGrowth}% vs mes anterior`}
                         trend={Number(memberGrowth) > 0 ? 'up' : Number(memberGrowth) < 0 ? 'down' : 'neutral'}
                         icon={Users}
                     />
-                    <StatCard loading={loading} title="Ingresos (Mes)"
+                    <StatCard loading={metricsLoading} title="Ingresos (Mes)"
                         value={`€${(currentMonth.revenue || 0).toLocaleString('es-ES')}`}
                         subtext={`${revenueGrowth}% vs mes anterior`}
                         trend={Number(revenueGrowth) > 0 ? 'up' : Number(revenueGrowth) < 0 ? 'down' : 'neutral'}
                         icon={DollarSign}
                     />
-                    <StatCard loading={loading} title="Asistencia (Semana)"
+                    <StatCard loading={metricsLoading} title="Asistencia (Semana)"
                         value={metrics?.weeklyAttendance ?? 0}
                         subtext="Atletas únicos esta semana"
                         trend={metrics?.weeklyAttendance > 0 ? 'up' : 'neutral'}
                         icon={Activity}
                     />
-                    <StatCard loading={loading} title="Nuevas Altas"
+                    <StatCard loading={metricsLoading} title="Nuevas Altas"
                         value={metrics?.newMembersMonth ?? 0}
                         subtext={`${metrics?.newMembersWeek ?? 0} esta semana`}
                         trend={metrics?.newMembersMonth > 0 ? 'up' : 'neutral'}
                         icon={UserPlus}
                     />
-                    <StatCard loading={loading} title="Bajas (Mes)"
+                    <StatCard loading={metricsLoading} title="Bajas (Mes)"
                         value={metrics?.cancelledMonth ?? 0}
                         subtext={`${metrics?.cancelledWeek ?? 0} esta semana`}
                         trend={metrics?.cancelledMonth > 0 ? 'down' : 'neutral'}
@@ -363,7 +375,7 @@ export default function CenterDashboardHome() {
                             )}
 
                             <div className={clsx("flex-1 w-full relative transition-opacity", (centerDetails?.plan || 'free') === 'free' ? "opacity-20 pointer-events-none" : "opacity-100")}>
-                                {loading ? (
+                                {metricsLoading ? (
                                     <div className="w-full h-full flex items-center justify-center text-muted-foreground text-xs">Cargando Analíticas...</div>
                                 ) : (
                                     <div className="absolute inset-0">

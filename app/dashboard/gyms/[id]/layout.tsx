@@ -17,23 +17,23 @@ export default async function CenterLayout({
     const { id } = await params;
     const supabase = await createClient();
 
-    // Fetch Organization
-    const { data: org, error } = await supabase
-        .from('organizations')
-        .select('*')
-        .eq('id', id)
-        .single();
+    // Fetch Organization and Auth user in parallel
+    const [orgResult, authResult] = await Promise.all([
+        supabase.from('organizations').select('*').eq('id', id).single(),
+        supabase.auth.getUser()
+    ]);
 
-    if (error || !org) {
+    const org = orgResult.data;
+    if (orgResult.error || !org) {
         notFound();
     }
 
+    const user = authResult.data?.user;
+    if (!user) redirect('/');
+
     // Prueba gratuita de 2 meses vencida: bloquear el panel hasta que
     // actualicen de plan. No se borra ni se oculta el centro, solo se
-    // impide seguir gestionandolo desde aqui. Se aplica a cualquier centro
-    // con trial_ends_at vencido, no solo a los que eligieron plan "free" —
-    // hoy no hay cobro real de Stripe en el alta (center-signup), así que
-    // Básico/Pro elegidos ahí tampoco han pagado nada todavía.
+    // impide seguir gestionandolo desde aqui.
     if (org.subscription_status !== 'active' && org.trial_ends_at && new Date(org.trial_ends_at) < new Date()) {
         return (
             <div className="min-h-screen flex items-center justify-center bg-background p-6 relative">
@@ -62,34 +62,25 @@ export default async function CenterLayout({
         );
     }
 
-    // Verify Access (Role check)
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) redirect('/');
-
     const isOwner = org.owner_id === user.id;
     let userRole: string = isOwner ? 'owner' : 'coach';
 
-    if (!isOwner) {
-        const { data: roleData } = await supabase
-            .from('center_roles')
-            .select('role')
-            .eq('organization_id', id)
-            .eq('user_id', user.id)
-            .single();
+    // Fetch Role (if not owner) and Profile in parallel
+    const [roleResult, profileResult] = await Promise.all([
+        !isOwner
+            ? supabase.from('center_roles').select('role').eq('organization_id', id).eq('user_id', user.id).single()
+            : Promise.resolve({ data: null, error: null }),
+        supabase.from('profiles').select('avatar_url, full_name').eq('id', user.id).single()
+    ]);
 
-        if (!roleData) {
+    if (!isOwner) {
+        if (!roleResult.data) {
             redirect('/dashboard/gyms'); // No access
         }
-        userRole = roleData.role;
+        userRole = roleResult.data.role;
     }
 
-    // Fetch User Profile for Header
-    const { data: profile } = await supabase
-        .from('profiles')
-        .select('avatar_url, full_name')
-        .eq('id', user.id)
-        .single();
-
+    const profile = profileResult.data;
     const isAdmin = userRole === 'owner' || userRole === 'head_coach';
     const roleLabel = userRole === 'owner' ? 'VISTA DE PROPIETARIO' : userRole === 'head_coach' ? 'VISTA DE HEAD COACH' : 'VISTA DE COACH';
 
