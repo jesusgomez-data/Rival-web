@@ -1,11 +1,12 @@
 "use client";
 
 import { useEffect, useState, useRef } from "react";
+import { motion } from "framer-motion";
 import { deleteProfile } from "../training/actions";
 import { getUpcomingTrial } from "../gyms/trial-booking-actions";
 
 import { createClient } from "@/utils/supabase/client";
-import { User, Camera, Save, Loader2, Mail, Hash, MapPin, Trophy, Dumbbell, Swords, Award, ExternalLink, TrendingUp, Building2, Smile, Edit2, Move, Check, X, Calendar, LayoutGrid, Settings, Trash2, Lock, AlertTriangle, Globe, UserCircle2, HeartHandshake } from "lucide-react";
+import { User, Camera, Save, Loader2, Mail, Hash, MapPin, Trophy, Dumbbell, Swords, Award, ExternalLink, TrendingUp, Building2, Smile, Edit2, Move, Check, X, Calendar, LayoutGrid, Settings, Trash2, Lock, AlertTriangle, Globe, UserCircle2, HeartHandshake, Activity, QrCode, Star, Flame, Zap, ShieldCheck, List } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -28,7 +29,21 @@ import PersonalRecordsGrid from "./PersonalRecordsGrid";
 import CompetitionsTimeline from "./CompetitionsTimeline";
 import LinkedProfessionalsCard from "./LinkedProfessionalsCard";
 import GymPassportStamps from "./GymPassportStamps";
-import { getAthleteIdentityData } from "./identity-actions";
+import { getAthleteIdentityData, updateSportsModalitiesAndLevel } from "./identity-actions";
+import FeedPost from "../FeedPost";
+
+const ATHLETE_LEVELS_MAP = [
+    { level: "Amateur", label: "Amateur / Iniciación", color: "from-blue-500 to-indigo-600" },
+    { level: "Scaled", label: "Scaled / Adaptado", color: "from-emerald-500 to-teal-600" },
+    { level: "Rx", label: "Rx / Competidor Estándar", color: "from-amber-500 to-orange-600" },
+    { level: "Elite", label: "Elite / Alto Rendimiento", color: "from-rose-500 to-red-600" },
+    { level: "Pro", label: "Pro / Atleta Profesional", color: "from-purple-500 to-pink-600" }
+];
+
+const AVAILABLE_SPORTS_LIST = [
+    "Hyrox", "CrossFit", "Running", "Powerlifting", "DEKA", "Halterofilia",
+    "Track & Field", "Triatlón", "Padel", "Calistenia", "Natación", "Ciclismo", "Obstacle Course (OCR)"
+];
 
 export default function ProfilePage() {
     const [profile, setProfile] = useState<any>(null);
@@ -39,7 +54,105 @@ export default function ProfilePage() {
     const [uploadingCover, setUploadingCover] = useState(false);
     const [toast, setToast] = useState<{ type: 'success' | 'error' | 'info'; msg: string } | null>(null);
     const [deleteModal, setDeleteModal] = useState(false);
-    const [identityTab, setIdentityTab] = useState<'identity' | 'prs' | 'competitions' | 'stats' | 'settings'>('identity');
+    const [identityTab, setIdentityTab] = useState<'activity' | 'gallery' | 'prs' | 'competitions' | 'affiliations' | 'settings'>('activity');
+    const [isEditingIdModal, setIsEditingIdModal] = useState(false);
+    const [showQrModal, setShowQrModal] = useState(false);
+    const [editingModalities, setEditingModalities] = useState<string[]>([]);
+    const [editingLevel, setEditingLevel] = useState<string>('Rx');
+    const [editingDiscipline, setEditingDiscipline] = useState<string>('Functional Fitness');
+    const [savingId, setSavingId] = useState(false);
+
+    const handleOpenEditId = () => {
+        const currentUserId = profile?.id;
+        let localSaved: any = null;
+        if (typeof window !== 'undefined' && currentUserId) {
+            const raw = localStorage.getItem(`rivalfit_id_${currentUserId}`);
+            if (raw) {
+                try { localSaved = JSON.parse(raw); } catch (e) {}
+            }
+        }
+
+        const currentModalities = (profile?.sports_modalities && profile.sports_modalities.length > 0)
+            ? profile.sports_modalities
+            : (localSaved?.sports_modalities && localSaved.sports_modalities.length > 0)
+                ? localSaved.sports_modalities
+                : identityData.profileData?.sports_modalities || ['Hyrox', 'CrossFit', 'Running'];
+
+        const currentLevel = profile?.athlete_level || localSaved?.athlete_level || identityData.profileData?.athlete_level || 'Rx';
+        const currentDiscipline = profile?.primary_discipline || profile?.main_sport || localSaved?.primary_discipline || formData.main_sport || identityData.profileData?.primary_discipline || 'Functional Fitness';
+
+        setEditingModalities(currentModalities);
+        setEditingLevel(currentLevel);
+        setEditingDiscipline(currentDiscipline);
+        setIsEditingIdModal(true);
+    };
+
+    const toggleEditModality = (sport: string) => {
+        if (editingModalities.includes(sport)) {
+            if (editingModalities.length === 1) return;
+            setEditingModalities(editingModalities.filter(s => s !== sport));
+        } else {
+            if (editingModalities.length >= 5) return;
+            setEditingModalities([...editingModalities, sport]);
+        }
+    };
+
+    const handleSaveIdCredentials = async () => {
+        setSavingId(true);
+        try {
+            const { data: authData } = await supabase.auth.getUser();
+            const currentUserId = authData?.user?.id || profile?.id;
+
+            // 1. Immediately persist locally
+            if (currentUserId && typeof window !== 'undefined') {
+                localStorage.setItem(`rivalfit_id_${currentUserId}`, JSON.stringify({
+                    sports_modalities: editingModalities,
+                    athlete_level: editingLevel,
+                    primary_discipline: editingDiscipline
+                }));
+            }
+
+            // 2. Persist to server
+            await updateSportsModalitiesAndLevel({
+                sports_modalities: editingModalities,
+                athlete_level: editingLevel,
+                primary_discipline: editingDiscipline
+            });
+
+            // 3. Update React states synchronously
+            setProfile((prev: any) => ({
+                ...(prev || {}),
+                sports_modalities: [...editingModalities],
+                athlete_level: editingLevel,
+                primary_discipline: editingDiscipline,
+                main_sport: editingDiscipline
+            }));
+            setFormData((prev: any) => ({
+                ...(prev || {}),
+                main_sport: editingDiscipline
+            }));
+            setIdentityData(prev => ({
+                ...prev,
+                profileData: {
+                    ...(prev.profileData || {}),
+                    sports_modalities: [...editingModalities],
+                    athlete_level: editingLevel,
+                    primary_discipline: editingDiscipline
+                }
+            }));
+
+            setIsEditingIdModal(false);
+            showToast('success', 'RivalFit ID actualizado');
+            window.dispatchEvent(new CustomEvent('profile-updated'));
+            router.refresh();
+        } catch (err) {
+            console.error("Save ID credentials error:", err);
+            showToast('error', 'Error al guardar');
+        } finally {
+            setSavingId(false);
+        }
+    };
+
     const [identityData, setIdentityData] = useState<{
         prs: any[];
         competitions: any[];
@@ -73,6 +186,8 @@ export default function ProfilePage() {
     });
     const [combatStats, setCombatStats] = useState<any>({ wins: 0, losses: 0, draws: 0, total: 0 });
     const [workouts, setWorkouts] = useState<any[]>([]);
+    const [posts, setPosts] = useState<any[]>([]);
+    const [isAdminUser, setIsAdminUser] = useState(false);
     const [showEmojiPicker, setShowEmojiPicker] = useState(false);
     const [hasOrgs, setHasOrgs] = useState(false);
     const [isRepositioning, setIsRepositioning] = useState(false);
@@ -181,12 +296,41 @@ export default function ProfilePage() {
 
             if (!data) { setLoading(false); return; }
 
-            setProfile(data);
+            const savedLocal = typeof window !== 'undefined' ? localStorage.getItem(`rivalfit_id_${user.id}`) : null;
+            let parsedLocal: any = null;
+            if (savedLocal) {
+                try { parsedLocal = JSON.parse(savedLocal); } catch (e) {}
+            }
+
+            const resolvedModalities = (data.sports_modalities && data.sports_modalities.length > 0)
+                ? data.sports_modalities
+                : (parsedLocal?.sports_modalities && parsedLocal.sports_modalities.length > 0)
+                    ? parsedLocal.sports_modalities
+                    : ['Hyrox', 'CrossFit', 'Running'];
+
+            const resolvedLevel = data.athlete_level || parsedLocal?.athlete_level || 'Rx';
+            const resolvedDiscipline = data.primary_discipline || data.main_sport || parsedLocal?.primary_discipline || 'Functional Fitness';
+
+            setProfile({
+                ...data,
+                sports_modalities: resolvedModalities,
+                athlete_level: resolvedLevel,
+                primary_discipline: resolvedDiscipline
+            });
+            setIdentityData(prev => ({
+                ...prev,
+                profileData: {
+                    sports_modalities: resolvedModalities,
+                    athlete_level: resolvedLevel,
+                    primary_discipline: resolvedDiscipline,
+                    gym_home: data.gym_home || prev.profileData?.gym_home || ''
+                }
+            }));
             setFormData({
                 full_name: data.full_name || "",
                 username: data.username || "",
                 bio: data.bio || "",
-                main_sport: data.main_sport || "General",
+                main_sport: resolvedDiscipline,
                 gym_home: data.gym_home || "",
                 location: data.location || "",
                 website: data.website || "",
@@ -211,7 +355,7 @@ export default function ProfilePage() {
             seedDemoGear(data.id).catch((e) => console.warn("Error seeding gear:", e));
             getAthleteIdentityData(data.id).then(setIdentityData).catch((e) => console.warn("Error identity data:", e));
 
-            const [stats, prSetsRes, workoutsRes, orgs, badgesRes, gearRes] = await Promise.all([
+            const [stats, prSetsRes, workoutsRes, postsRes, orgs, badgesRes, gearRes] = await Promise.all([
                 getCombatStats(data.id),
                 supabase
                     .from('workout_sets')
@@ -226,6 +370,17 @@ export default function ProfilePage() {
                     .eq('user_id', data.id)
                     .order('start_time', { ascending: false })
                     .limit(30),
+                supabase
+                    .from('posts')
+                    .select(`
+                        *,
+                        profiles:user_id (id, full_name, avatar_url, username, is_official),
+                        workouts:workout_id (id, title, sport_type, total_volume_kg, workout_sets(*), location_name, metrics),
+                        likes:likes(user_id),
+                        comments:comments(count)
+                    `)
+                    .eq('user_id', data.id)
+                    .order('created_at', { ascending: false }),
                 getUserOrganizations(),
                 getUserBadges(data.id),
                 getUserGear(data.id)
@@ -234,6 +389,8 @@ export default function ProfilePage() {
             setCombatStats(stats);
             setUserBadges(badgesRes);
             setUserGear(gearRes);
+            setPosts(postsRes.data || []);
+            setIsAdminUser(data.role === 'admin' || data.is_admin === true);
 
             const prSets = prSetsRes.data;
             if (prSets && prSets.length > 0) {
@@ -651,20 +808,69 @@ export default function ProfilePage() {
         );
     }
 
+    const userLocal = typeof window !== 'undefined' && profile?.id ? localStorage.getItem(`rivalfit_id_${profile.id}`) : null;
+    let localCredentials: any = null;
+    if (userLocal) {
+        try { localCredentials = JSON.parse(userLocal); } catch (e) {}
+    }
+
+    const athleteSerial = `RF-${(profile?.username || 'ATHL').slice(0, 4).toUpperCase()}-${(profile?.id || '2026').slice(0, 4).toUpperCase()}`;
+    const athleteLevel = profile?.athlete_level || localCredentials?.athlete_level || identityData.profileData?.athlete_level || 'Rx';
+    const primaryDiscipline = profile?.primary_discipline || profile?.main_sport || localCredentials?.primary_discipline || formData.main_sport || identityData.profileData?.primary_discipline || 'Functional Fitness';
+    const sportsModalities: string[] = (profile?.sports_modalities && profile.sports_modalities.length > 0)
+        ? profile.sports_modalities
+        : (localCredentials?.sports_modalities && localCredentials.sports_modalities.length > 0)
+            ? localCredentials.sports_modalities
+            : identityData.profileData?.sports_modalities || ['Hyrox', 'CrossFit', 'Running'];
+    const currentLevelObj = ATHLETE_LEVELS_MAP.find(l => l.level === athleteLevel) || ATHLETE_LEVELS_MAP[2];
+    const activeCoach = identityData.linkedProfessionals?.find((p: any) => p.role === 'coach' || p.role === 'head_coach') || identityData.linkedProfessionals?.[0];
+    const overallRating = Math.min(
+        Math.max(
+            Math.round(
+                (Math.min((profile?.power_stat || 70), 99) * 0.25) +
+                (Math.min((profile?.endurance_stat || 75), 99) * 0.25) +
+                (Math.min((profile?.agility_stat || 68), 99) * 0.2) +
+                (Math.min((profile?.consistency_stat || 80), 99) * 0.15) +
+                (Math.min((athleteStats?.streak || 3) * 3, 99) * 0.15)
+            ),
+            50
+        ),
+        99
+    );
+
     return (
         <div className="max-w-7xl mx-auto pb-20 px-0 md:px-8 space-y-8 animate-fade-in">
 
-            {/* ── Toast notification ── */}
+            {/* ── Toast notification (RivalFit Sport HUD Style) ── */}
             {toast && (
                 <div className={clsx(
-                    "fixed bottom-6 left-1/2 -translate-x-1/2 z-[9999] px-6 py-3.5 rounded-2xl font-black text-sm uppercase tracking-widest flex items-center gap-3 shadow-2xl border backdrop-blur-xl animate-in slide-in-from-bottom-4 duration-300 whitespace-nowrap",
-                    toast.type === 'success' && "bg-green-950/90 border-green-500/40 text-green-400",
-                    toast.type === 'error' && "bg-red-950/90 border-red-500/40 text-red-400",
-                    toast.type === 'info' && "bg-black/90 border-white/20 text-white/80"
+                    "fixed bottom-6 left-1/2 -translate-x-1/2 z-[9999] px-4 py-2.5 rounded-xl font-mono text-[11px] font-black uppercase tracking-wider flex items-center gap-3 shadow-[0_10px_35px_rgba(0,0,0,0.9)] border backdrop-blur-xl animate-in slide-in-from-bottom-3 duration-200 whitespace-nowrap bg-[#090c11]",
+                    toast.type === 'success' && "border-emerald-500/40 text-white shadow-[0_0_25px_rgba(16,185,129,0.15)]",
+                    toast.type === 'error' && "border-red-500/50 text-white shadow-[0_0_25px_rgba(239,68,68,0.2)]",
+                    toast.type === 'info' && "border-white/20 text-gray-200 shadow-[0_0_25px_rgba(255,255,255,0.05)]"
                 )}>
-                    {toast.type === 'success' && <Check className="w-4 h-4 shrink-0" />}
-                    {toast.type === 'error' && <X className="w-4 h-4 shrink-0" />}
-                    {toast.msg}
+                    <div className="flex items-center gap-1.5 pr-2 border-r border-white/10">
+                        <span className={clsx(
+                            "w-2 h-2 rounded-sm",
+                            toast.type === 'success' && "bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.8)] animate-pulse",
+                            toast.type === 'error' && "bg-red-500 shadow-[0_0_8px_rgba(239,68,68,0.8)] animate-pulse",
+                            toast.type === 'info' && "bg-white/70"
+                        )} />
+                        <span className="text-[9px] font-mono font-bold tracking-widest text-gray-400 uppercase">
+                            RF // SYS
+                        </span>
+                    </div>
+
+                    <span className="font-outfit font-black tracking-wide text-xs text-gray-100">
+                        {toast.msg}
+                    </span>
+
+                    {toast.type === 'success' && (
+                        <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0 ml-1" />
+                    )}
+                    {toast.type === 'error' && (
+                        <X className="w-3.5 h-3.5 text-red-400 shrink-0 ml-1" />
+                    )}
                 </div>
             )}
 
@@ -693,10 +899,11 @@ export default function ProfilePage() {
                     </div>
                 </div>
             )}
-            {/* Header / Banner */}
-            <div className={`relative group rounded-none md:rounded-[40px] overflow-hidden border-b md:border border-white/5 shadow-2xl dark-section ${isRepositioning ? 'cursor-ns-resize' : ''}`}>
+            {/* ═════════ OFFICIAL UNIFIED RIVALFIT ID HERO ═════════ */}
+            <div className="relative rounded-2xl md:rounded-[36px] overflow-hidden border border-white/[0.08] shadow-2xl bg-[#0b0d10] mb-4">
+                {/* Cover Backdrop with Reposition / Upload Controls */}
                 <div
-                    className="h-64 bg-gradient-to-r from-brand-red via-brand-red/80 to-brand-gray relative group/cover select-none"
+                    className="h-44 md:h-56 relative group/cover select-none overflow-hidden"
                     onMouseDown={handleMouseDown}
                     onMouseMove={handleMouseMove}
                     onMouseUp={handleMouseUp}
@@ -714,44 +921,44 @@ export default function ProfilePage() {
                                 className="object-cover pointer-events-none"
                                 style={{ objectPosition: `center ${coverPosition}%` }}
                             />
-                            {/* Red transparent overlay */}
-                            <div className="absolute inset-0 bg-brand-red/10 mix-blend-multiply"></div>
-                            <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent"></div>
+                            <div className="absolute inset-0 bg-gradient-to-t from-[#0b0d10] via-[#0b0d10]/40 to-black/30" />
                         </>
                     ) : (
-                        <div className="absolute inset-0 bg-[url('https://images.unsplash.com/photo-1517836357463-d25dfeac3438?q=80&w=2070&auto=format&fit=crop')] bg-cover opacity-20 mix-blend-overlay"></div>
+                        <div className="absolute inset-0 bg-gradient-to-br from-red-950/40 via-zinc-900 to-[#0b0d10]" />
                     )}
 
                     {!isRepositioning ? (
-                        <div className="absolute top-4 right-4 flex gap-2 z-20">
+                        <div className="absolute top-3 right-3 flex items-center gap-1.5 z-20">
                             {profile?.cover_url && (
                                 <button
                                     onClick={startRepositioning}
-                                    className="bg-black/50 text-white p-2 rounded-xl sm:opacity-0 group-hover/cover:opacity-100 transition-all hover:bg-brand-red backdrop-blur-sm flex items-center gap-2 text-[10px] font-bold uppercase"
+                                    className="bg-black/60 hover:bg-brand-red text-white p-2 rounded-xl backdrop-blur-md transition-all text-[10px] font-bold"
+                                    title="Reposicionar Portada"
                                 >
-                                    <Move className="w-4 h-4" /> <span className="hidden sm:inline">Reposicionar</span>
+                                    <Move className="w-3.5 h-3.5" />
                                 </button>
                             )}
                             <button
                                 onClick={() => fileInputCoverRef.current?.click()}
-                                className="bg-black/50 text-white p-2 rounded-xl sm:opacity-0 group-hover/cover:opacity-100 transition-all hover:bg-brand-red backdrop-blur-sm"
+                                className="bg-black/60 hover:bg-brand-red text-white p-2 rounded-xl backdrop-blur-md transition-all"
                                 disabled={uploadingCover}
+                                title="Cambiar Portada"
                             >
-                                {uploadingCover ? <Loader2 className="w-4 h-4 animate-spin" /> : <Camera className="w-4 h-4" />}
+                                {uploadingCover ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Camera className="w-3.5 h-3.5" />}
                             </button>
                             {profile?.cover_url && (
                                 <button
                                     onClick={handleRemoveCover}
-                                    className="bg-black/50 text-white p-2 rounded-xl sm:opacity-0 group-hover/cover:opacity-100 transition-all hover:bg-brand-red backdrop-blur-sm"
+                                    className="bg-black/60 hover:bg-red-600 text-white p-2 rounded-xl backdrop-blur-md transition-all"
                                     title="Eliminar Portada"
                                 >
-                                    <Trash2 className="w-4 h-4" />
+                                    <Trash2 className="w-3.5 h-3.5" />
                                 </button>
                             )}
                         </div>
                     ) : (
-                        <div className="absolute inset-0 flex items-center justify-center bg-black/20 backdrop-blur-[2px] z-20">
-                            <div className="bg-black/80 p-2 rounded-2xl flex gap-2 border border-white/10 shadow-2xl">
+                        <div className="absolute inset-0 flex items-center justify-center bg-black/40 backdrop-blur-sm z-20">
+                            <div className="bg-black/90 p-2 rounded-2xl flex gap-2 border border-white/10 shadow-2xl">
                                 <button
                                     onClick={savePosition}
                                     className="bg-brand-red hover:bg-red-600 text-white px-4 py-2 rounded-xl text-[10px] font-black uppercase flex items-center gap-2"
@@ -765,9 +972,28 @@ export default function ProfilePage() {
                                     <X className="w-4 h-4" /> Cancelar
                                 </button>
                             </div>
-                            <p className="absolute bottom-4 text-xs text-white font-bold uppercase tracking-widest bg-black/40 px-3 py-1 rounded-full">Arrastra para mover la foto</p>
                         </div>
                     )}
+
+                    {/* Official RivalFit ID Tag at Top Left */}
+                    <div
+                        onClick={() => {
+                            if (athleteSerial) {
+                                navigator.clipboard.writeText(athleteSerial);
+                                showToast('info', `Matrícula RivalFit copiada: ${athleteSerial}`);
+                            }
+                        }}
+                        title="Click para copiar RivalFit ID"
+                        className="absolute top-3 left-3 z-20 flex items-center gap-1.5 sm:gap-2 bg-black/75 hover:bg-black/90 backdrop-blur-md px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-full border border-white/15 hover:border-red-500/50 shadow-lg cursor-pointer transition-all active:scale-95"
+                    >
+                        <span className="font-outfit font-black tracking-widest text-[9px] sm:text-[10px] text-white uppercase italic">
+                            Rival<span className="text-[#DC2626]">Fit</span> ID
+                        </span>
+                        <span className="text-gray-500 text-xs">|</span>
+                        <span className="font-mono text-[9px] sm:text-[10px] text-gray-300 tracking-wider">
+                            {athleteSerial}
+                        </span>
+                    </div>
 
                     <input
                         type="file"
@@ -776,105 +1002,174 @@ export default function ProfilePage() {
                         accept="image/*"
                         className="hidden"
                     />
+                </div>
 
-                    {/* Avatar and Profile Info INSIDE cover */}
-                    <div className="absolute bottom-0 left-0 right-0 p-6 flex items-end gap-5 z-10">
-                        <div className="relative group/avatar">
-                            <div
-                                onClick={handleAvatarClick}
-                                className={clsx(
-                                    "w-32 h-32 md:w-40 md:h-40 rounded-full border-4 overflow-hidden relative shadow-glow-red transition-all cursor-pointer bg-black z-10",
-                                    hasActiveStory ? "border-brand-red shadow-[0_0_30px_rgba(239,68,68,0.6)]" : "border-[#020202] group-hover/avatar:scale-[1.02]"
-                                )}
-                            >
-                                {profile?.avatar_url ? (
-                                    <Image src={profile.avatar_url} alt="Profile" fill className="object-cover" />
-                                ) : (
-                                    <div className="w-full h-full flex items-center justify-center bg-gray-800">
-                                        <User className="w-12 h-12 text-gray-600" />
-                                    </div>
-                                )}
+                {/* Main Profile Info Row */}
+                <div className="px-4 sm:px-6 pb-5 -mt-12 sm:-mt-14 relative z-20">
+                    <div className="flex flex-col sm:flex-row items-start sm:items-end justify-between gap-4">
+                        {/* Avatar, Name and Bio */}
+                        <div className="flex items-end gap-3.5 sm:gap-4 w-full sm:w-auto">
+                            <div className="relative group/avatar shrink-0">
+                                <div
+                                    onClick={handleAvatarClick}
+                                    className={clsx(
+                                        "w-20 h-20 sm:w-28 sm:h-28 rounded-2xl sm:rounded-3xl border-4 overflow-hidden relative shadow-2xl transition-all cursor-pointer bg-black",
+                                        hasActiveStory ? "border-brand-red shadow-[0_0_25px_rgba(239,68,68,0.5)]" : "border-[#0b0d10] hover:scale-[1.02]"
+                                    )}
+                                >
+                                    {profile?.avatar_url ? (
+                                        <Image src={profile.avatar_url} alt="Profile" fill className="object-cover" />
+                                    ) : (
+                                        <div className="w-full h-full flex items-center justify-center bg-gray-800 text-white font-black text-xl sm:text-2xl">
+                                            {(profile?.full_name || 'A')[0]}
+                                        </div>
+                                    )}
 
-                                {uploading && (
-                                    <div className="absolute inset-0 bg-black/60 flex items-center justify-center backdrop-blur-sm">
-                                        <Loader2 className="w-6 h-6 text-white animate-spin" />
-                                    </div>
-                                )}
+                                    {uploading && (
+                                        <div className="absolute inset-0 bg-black/60 flex items-center justify-center backdrop-blur-sm">
+                                            <Loader2 className="w-6 h-6 text-white animate-spin" />
+                                        </div>
+                                    )}
+                                </div>
 
-                                {!hasActiveStory && (
-                                    <div className="absolute inset-0 bg-black/20 opacity-0 group-hover/avatar:opacity-100 flex items-center justify-center transition-opacity">
-                                        <Plus className="w-8 h-8 text-white drop-shadow-lg" />
-                                    </div>
-                                )}
+                                <button
+                                    onClick={() => fileInputRef.current?.click()}
+                                    className="absolute -bottom-1 -right-1 sm:-bottom-1.5 sm:-right-1.5 p-1.5 sm:p-2 bg-[#DC2626] text-white rounded-lg sm:rounded-xl shadow-xl hover:bg-red-700 transition-all border-2 border-black z-10"
+                                    title="Cambiar Foto de Perfil"
+                                >
+                                    <Camera className="w-3.5 h-3.5" />
+                                </button>
+
+                                <input
+                                    type="file"
+                                    ref={fileInputRef}
+                                    onChange={handleImageUpload}
+                                    accept="image/*"
+                                    className="hidden"
+                                />
+
+                                <input
+                                    type="file"
+                                    ref={storyInputRef}
+                                    onChange={handleStoryUpload}
+                                    accept="image/*,video/*"
+                                    className="hidden"
+                                />
                             </div>
 
+                            <div className="space-y-1 min-w-0 flex-1">
+                                <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                                    <h1 className="text-xl sm:text-3xl font-outfit font-black text-white italic uppercase tracking-tight leading-tight">
+                                        {profile?.full_name || 'Anonymous Athlete'}
+                                    </h1>
+                                    {/* RivalFit Authentic Level Badge */}
+                                    <span className="inline-flex items-center gap-1 sm:gap-1.5 bg-gradient-to-r from-red-600 to-rose-700 text-white font-black text-[9px] sm:text-[10px] tracking-wider uppercase px-2 sm:px-2.5 py-0.5 rounded-md shadow-[0_0_12px_rgba(220,38,38,0.4)] border border-red-500/30 shrink-0">
+                                        <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
+                                        {athleteLevel}
+                                    </span>
+                                </div>
+
+                                <div className="flex items-center gap-2">
+                                    <p className="text-gray-300 hover:text-brand-red transition-colors font-bold text-xs uppercase tracking-wider">
+                                        @{profile?.username || 'user'}
+                                    </p>
+                                </div>
+
+                                {formData.bio && (
+                                    <p className="text-xs text-gray-300 italic line-clamp-2 max-w-lg pt-0.5">
+                                        &ldquo;{formData.bio}&rdquo;
+                                    </p>
+                                )}
+                            </div>
+                        </div>
+
+                        {/* Top ID Actions & OVR */}
+                        <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-stretch sm:items-center gap-2 w-full sm:w-auto justify-start sm:justify-end pt-2 sm:pt-0">
+                            {/* Overall Rating */}
+                            <div className="bg-black/60 border border-white/[0.08] px-3 py-2 rounded-xl flex items-center justify-center gap-2 shadow-md">
+                                <span className="text-[9px] font-black uppercase tracking-widest text-gray-400">RIVAL OVR</span>
+                                <span className="text-lg sm:text-xl font-outfit font-black italic text-white leading-none">{overallRating}</span>
+                            </div>
+
+                            {/* QR Pass */}
                             <button
-                                onClick={() => fileInputRef.current?.click()}
-                                className="absolute -bottom-2 -right-2 p-2.5 bg-brand-red text-white rounded-xl shadow-xl hover:bg-red-700 transition-all border-2 border-black z-20"
-                                disabled={uploading}
-                                title="Cambiar Foto de Perfil"
+                                onClick={() => setShowQrModal(true)}
+                                className="flex items-center justify-center gap-1.5 bg-[#0f131a] hover:bg-[#161c26] text-gray-200 text-[10px] font-black uppercase tracking-widest px-3 py-2 rounded-xl border border-white/[0.08] hover:border-white/20 transition-all shadow-sm active:scale-95 cursor-pointer"
                             >
-                                <Camera className="w-4 h-4" />
+                                <QrCode className="w-3.5 h-3.5 text-red-500" /> QR PASS
                             </button>
 
-                            <input
-                                type="file"
-                                ref={fileInputRef}
-                                onChange={handleImageUpload}
-                                accept="image/*"
-                                className="hidden"
-                            />
+                            {/* Ver Perfil Público */}
+                            {profile?.username && (
+                                <Link
+                                    href={`/dashboard/profile/${profile.username}`}
+                                    className="flex items-center justify-center gap-1.5 bg-[#0f131a] hover:bg-[#161c26] text-white text-[10px] font-black uppercase tracking-widest px-3 py-2 rounded-xl border border-white/[0.08] hover:border-white/20 transition-all shadow-sm active:scale-95"
+                                >
+                                    VER PERFIL <ExternalLink className="w-3 h-3 text-gray-400" />
+                                </Link>
+                            )}
 
-                            <input
-                                type="file"
-                                ref={storyInputRef}
-                                onChange={handleStoryUpload}
-                                accept="image/*,video/*"
-                                className="hidden"
-                            />
-                        </div>
+                            {/* Editar ID */}
+                            <button
+                                onClick={handleOpenEditId}
+                                className="flex items-center justify-center gap-1.5 bg-[#12161f] hover:bg-[#1a202c] text-red-400 hover:text-red-300 text-[10px] font-black uppercase tracking-widest px-3 py-2 rounded-xl border border-red-500/40 hover:border-red-500/70 transition-all shadow-[0_0_12px_rgba(220,38,38,0.15)] active:scale-95 cursor-pointer"
+                            >
+                                <Edit2 className="w-3 h-3 text-red-500" /> EDITAR ID
+                            </button>
 
-                        <div className="pb-2 flex flex-col sm:flex-row sm:items-end justify-between flex-1 gap-4 ml-2">
-                            <div>
-                                <h1 className="text-3xl md:text-5xl font-outfit font-black text-white italic uppercase tracking-tighter drop-shadow-lg flex items-center gap-2">
-                                    {profile?.full_name || 'Anonymous Athlete'}
-                                </h1>
-                                <p className="text-brand-red font-black tracking-[0.2em] text-[10px] md:text-xs uppercase mt-1 drop-shadow-md">
-                                    @{profile?.username || 'user'}
-                                </p>
-                            </div>
-                            <div className="flex gap-2 mb-2">
-                                {profile?.username && (
-                                    <Link
-                                        href={`/dashboard/profile/${profile.username}`}
-                                        className="flex items-center gap-1.5 bg-white/10 hover:bg-white/20 text-white text-[8px] md:text-[10px] font-black uppercase tracking-widest px-3 py-1.5 md:px-4 md:py-2 rounded-lg md:rounded-xl border border-white/10 backdrop-blur-md transition-all shadow-xl"
-                                    >
-                                        Ver Perfil <ExternalLink className="w-2.5 h-2.5 md:w-3 md:h-3" />
-                                    </Link>
-                                )}
-                                {hasOrgs && (
-                                    <Link
-                                        href="/dashboard/gyms"
-                                        className="flex items-center gap-1.5 bg-brand-red hover:bg-red-700 text-white text-[8px] md:text-[10px] font-black uppercase tracking-widest px-3 py-1.5 md:px-4 md:py-2 rounded-lg md:rounded-xl shadow-xl transition-all"
-                                    >
-                                        <Building2 className="w-2.5 h-2.5 md:w-3 md:h-3" /> Mis Centros
-                                    </Link>
-                                )}
-                            </div>
+                            {hasOrgs && (
+                                <Link
+                                    href="/dashboard/gyms"
+                                    className="col-span-2 sm:col-span-1 flex items-center justify-center gap-1.5 bg-gradient-to-r from-red-600 to-rose-700 hover:from-red-500 hover:to-rose-600 text-white text-[10px] font-black uppercase tracking-widest px-3.5 py-2 rounded-xl border border-red-500/50 shadow-[0_0_15px_rgba(220,38,38,0.35)] transition-all active:scale-95"
+                                >
+                                    <Building2 className="w-3 h-3" /> MIS CENTROS
+                                </Link>
+                            )}
                         </div>
+                    </div>
+
+                    {/* Integrated Discipline, Home Box & Coach (Compact Single Line) */}
+                    <div className="mt-3 pt-2.5 border-t border-white/[0.06] flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar whitespace-nowrap">
+                        {/* 1 Sola Disciplina Principal */}
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[8px] sm:text-[9px] font-black uppercase tracking-wider bg-[#0d1017] text-white border border-red-500/30 hover:border-red-500/60 transition-all shadow-inner shrink-0">
+                            <Zap className="w-2.5 h-2.5 text-red-500" />
+                            {primaryDiscipline}
+                        </span>
+
+                        {/* Home Box */}
+                        {formData.gym_home && (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[8px] sm:text-[9px] font-black uppercase tracking-wider bg-[#0d1017] text-amber-300 border border-amber-500/30 hover:border-amber-500/50 transition-all shadow-inner shrink-0">
+                                <Building2 className="w-2.5 h-2.5 text-amber-400" />
+                                {formData.gym_home}
+                            </span>
+                        )}
+
+                        {/* Coach */}
+                        {activeCoach ? (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[8px] sm:text-[9px] font-black uppercase tracking-wider bg-[#0d1017] text-emerald-300 border border-emerald-500/30 hover:border-emerald-500/50 transition-all shadow-inner shrink-0">
+                                <HeartHandshake className="w-2.5 h-2.5 text-emerald-400" />
+                                COACH: {activeCoach.professional?.full_name}
+                            </span>
+                        ) : (
+                            <button
+                                onClick={() => setIdentityTab('affiliations')}
+                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[8px] sm:text-[9px] font-black uppercase tracking-wider text-red-400 hover:text-white bg-[#14171f] hover:bg-red-600/20 border border-red-500/30 hover:border-red-500/60 transition-all cursor-pointer shadow-sm active:scale-95 shrink-0"
+                            >
+                                <HeartHandshake className="w-2.5 h-2.5 text-red-500" /> + COACH
+                            </button>
+                        )}
                     </div>
                 </div>
             </div>
 
-            {/* ── Unified Tab Navigation ── */}
-            <div className="sticky top-[60px] z-30 -mx-4 md:mx-0 bg-black/90 backdrop-blur-xl border-b border-white/[0.06]">
-                <div className="flex items-center gap-1 overflow-x-auto scrollbar-none py-2.5 px-4 md:px-0">
+            {/* ── UNIFIED TAB NAVIGATION (ICON-ONLY RIVALFIT STYLE) ── */}
+            <div className="sticky top-[60px] z-30 -mx-4 md:mx-0 bg-black/95 backdrop-blur-xl border-b border-white/[0.08]">
+                <div className="grid grid-cols-4 w-full">
                     {[
-                        { id: 'identity', label: 'Identidad', icon: Trophy },
-                        { id: 'prs', label: 'PRs & Marcas', icon: Dumbbell },
-                        { id: 'competitions', label: 'Competencias', icon: Award },
-                        { id: 'stats', label: 'Stats', icon: TrendingUp },
-                        { id: 'settings', label: 'Ajustes', icon: Settings },
+                        { id: 'activity', label: 'Entrenamientos & Actividad', icon: List },
+                        { id: 'gallery', label: 'Galería & Medallas', icon: LayoutGrid },
+                        { id: 'prs', label: 'Récords & Rendimiento', icon: Activity },
+                        { id: 'competitions', label: 'Competencias & Agenda', icon: Calendar },
                     ].map((tab) => {
                         const Icon = tab.icon;
                         const isActive = identityTab === tab.id;
@@ -882,14 +1177,19 @@ export default function ProfilePage() {
                             <button
                                 key={tab.id}
                                 onClick={() => setIdentityTab(tab.id as any)}
-                                className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-[10px] font-black font-outfit uppercase tracking-widest whitespace-nowrap transition-all shrink-0 ${
-                                    isActive
-                                        ? 'bg-[#DC2626] text-white shadow-[0_0_18px_rgba(220,38,38,0.35)]'
-                                        : 'text-gray-500 hover:text-white hover:bg-white/[0.06]'
+                                className={`relative flex items-center justify-center py-4 transition-colors cursor-pointer group ${
+                                    isActive ? 'text-white' : 'text-gray-500 hover:text-gray-300'
                                 }`}
+                                title={tab.label}
                             >
-                                <Icon className="w-3.5 h-3.5" />
-                                {tab.label}
+                                <Icon className="w-5 h-5 transition-transform group-active:scale-90" />
+                                {isActive && (
+                                    <motion.div
+                                        layoutId="profileTabIndicator"
+                                        className="absolute bottom-0 left-0 right-0 h-[2px] bg-[#DC2626]"
+                                        transition={{ type: "spring", stiffness: 500, damping: 35 }}
+                                    />
+                                )}
                             </button>
                         );
                     })}
@@ -898,7 +1198,7 @@ export default function ProfilePage() {
 
             {/* ── Trial Banner ── */}
             {upcomingTrial && (
-                <div className="bg-gradient-to-r from-[#DC2626]/20 to-black border border-[#DC2626]/50 rounded-3xl p-6 relative overflow-hidden flex flex-col md:flex-row items-center justify-between gap-6 animate-in slide-in-from-top-4 fade-in duration-500">
+                <div className="bg-gradient-to-r from-[#DC2626]/20 to-black border border-[#DC2626]/50 rounded-3xl p-6 relative overflow-hidden flex flex-col md:flex-row items-center justify-between gap-6 animate-in slide-in-from-top-4 fade-in duration-500 my-4">
                     <div className="relative z-10 flex-1">
                         <div className="flex items-center gap-3 mb-2">
                             <span className="bg-[#DC2626] text-white text-[10px] font-black uppercase tracking-widest px-2 py-1 rounded shadow-[0_0_10px_rgba(220,38,38,0.5)] animate-pulse">Clase de Prueba Confirmada</span>
@@ -923,85 +1223,100 @@ export default function ProfilePage() {
                 </div>
             )}
 
-            {/* ── TAB: IDENTIDAD ── */}
-            {identityTab === 'identity' && (
-                <div className="space-y-4 px-4 md:px-0">
-                    {/* Fitness Passport — modalidades + nivel */}
-                    {profile && (
-                        <FitnessPassportHeader
-                            profile={profile}
-                            isOwner={true}
-                            sportsModalities={identityData.profileData?.sports_modalities || ['Hyrox', 'CrossFit', 'Running']}
-                            athleteLevel={identityData.profileData?.athlete_level || 'Rx'}
-                            primaryDiscipline={identityData.profileData?.primary_discipline || 'Functional Training'}
-                            homeBox={formData.gym_home}
-                            linkedProfessionals={identityData.linkedProfessionals || []}
-                            onUpdateHeader={(newModalities, newLevel, newDiscipline) => {
-                                setIdentityData(prev => ({
-                                    ...prev,
-                                    profileData: {
-                                        ...prev.profileData,
-                                        sports_modalities: newModalities,
-                                        athlete_level: newLevel,
-                                        primary_discipline: newDiscipline
-                                    }
-                                }));
-                            }}
-                        />
-                    )}
+            {/* ── TAB: EQUIPO & BOX ── */}
+            {identityTab === 'affiliations' && (
+                <div className="space-y-4 px-4 md:px-0 py-2">
+                    <LinkedProfessionalsCard
+                        linkedProfessionals={identityData.linkedProfessionals}
+                        isOwner={true}
+                        onProfessionalsUpdated={(updated) => setIdentityData(prev => ({ ...prev, linkedProfessionals: updated }))}
+                    />
 
-                    {/* Quick Stats Grid */}
-                    <div className="grid grid-cols-4 gap-2">
-                        {[
-                            { label: 'Entrenos', value: workouts.length, color: 'text-white' },
-                            { label: 'PRs', value: autoRecords.length, color: 'text-[#DC2626]' },
-                            { label: 'Victorias', value: combatStats.wins, color: 'text-green-400' },
-                            { label: 'XP', value: (profile?.xp_points || 0).toLocaleString(), color: 'text-yellow-400' },
-                        ].map((stat) => (
-                            <div key={stat.label} className="bg-[#0a0a0a] border border-white/[0.06] rounded-2xl p-3 text-center">
-                                <p className={`text-lg font-black font-outfit italic ${stat.color}`}>{stat.value}</p>
-                                <p className="text-[9px] text-gray-600 font-black uppercase tracking-widest mt-0.5">{stat.label}</p>
+                    <GymPassportStamps
+                        stamps={identityData.gymStamps}
+                        isOwner={true}
+                        onStampsUpdated={(updated) => setIdentityData(prev => ({ ...prev, gymStamps: updated }))}
+                    />
+                </div>
+            )}
+
+            {/* ── TAB 1: MURO DE PUBLICACIONES & WODs (FEED SOCIAL) ── */}
+            {identityTab === 'activity' && (
+                <div className="space-y-6 px-4 md:px-0 py-2">
+                    <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2">
+                            <List className="w-4 h-4 text-[#DC2626]" />
+                            <span className="text-[10px] font-black font-outfit uppercase tracking-[0.25em] text-white">
+                                Muro de Publicaciones & WODs
+                            </span>
+                        </div>
+                        {posts.length > 0 && (
+                            <span className="text-[9px] font-black font-outfit uppercase tracking-wider text-[#DC2626] bg-[#DC2626]/10 px-2.5 py-0.5 rounded-full border border-[#DC2626]/20">
+                                {posts.length} {posts.length === 1 ? 'WOD / Post' : 'WODs / Posts'}
+                            </span>
+                        )}
+                    </div>
+
+                    {posts.length > 0 ? (
+                        <div className="space-y-6">
+                            {posts.map((post: any) => (
+                                <FeedPost
+                                    key={post.id}
+                                    postId={post.id}
+                                    username={post.profiles?.username || profile?.username}
+                                    user={post.profiles?.full_name || profile?.full_name || post.profiles?.username || profile?.username || 'Atleta'}
+                                    action={post.workouts ? `completó ${post.workouts.title}` : "publicó una actualización"}
+                                    time={new Date(post.created_at).toLocaleDateString('es-ES', {
+                                        weekday: 'short',
+                                        day: 'numeric',
+                                        month: 'short'
+                                    })}
+                                    avatar={post.profiles?.avatar_url || profile?.avatar_url || `https://ui-avatars.com/api/?name=${encodeURIComponent(post.profiles?.full_name || profile?.full_name || 'User')}&background=random`}
+                                    image={post.media_url}
+                                    mediaType={post.media_type}
+                                    initialLikes={post.likes ? post.likes.length : 0}
+                                    hasLikedInitial={!!(profile && post.likes && post.likes.some((l: any) => l.user_id === profile.id))}
+                                    comments={post.comments?.[0]?.count || 0}
+                                    caption={post.caption}
+                                    workoutData={post.workouts}
+                                    music_url={post.music_url}
+                                    thumbnail_url={post.thumbnail_url}
+                                    cover_url={post.cover_url}
+                                    isAdminUser={isAdminUser}
+                                    currentUserId={profile?.id}
+                                    authorId={post.user_id}
+                                    viewCount={post.view_count || 0}
+                                    post_type={post.post_type}
+                                    wod_data={post.wod_data}
+                                />
+                            ))}
+                        </div>
+                    ) : (
+                        <div className="bg-[#0b0d10] border border-white/[0.08] p-12 rounded-3xl text-center space-y-3">
+                            <div className="w-12 h-12 bg-white/[0.04] border border-white/[0.08] rounded-2xl flex items-center justify-center mx-auto text-gray-500">
+                                <List className="w-6 h-6" />
                             </div>
-                        ))}
-                    </div>
-
-                    {/* Athlete Card */}
-                    {profile && !hasOrgs && (
-                        <AthleteCard
-                            profile={{
-                                full_name: athleteStats?.full_name || profile.full_name || 'Athlete',
-                                username: athleteStats?.username || profile.username || 'user',
-                                avatar_url: athleteStats?.avatar_url || profile.avatar_url,
-                                level: athleteStats?.level || profile.level,
-                                xp: athleteStats?.xp_points || profile.xp_points,
-                                sport: athleteStats?.main_sport || profile.main_sport || 'crossfit',
-                                power_stat: athleteStats?.power_stat ?? 0,
-                                endurance_stat: athleteStats?.endurance_stat ?? 0,
-                                agility_stat: athleteStats?.agility_stat ?? 0,
-                                consistency_stat: athleteStats?.consistency_stat ?? 0,
-                            }}
-                            stats={{
-                                totalWorkouts: athleteStats?.totalWorkouts ?? workouts.length,
-                                totalVolume: athleteStats?.totalVolume ?? 0,
-                                streak: athleteStats?.streak ?? 0,
-                                prCount: athleteStats?.prCount ?? 0,
-                                wins: combatStats.wins,
-                            }}
-                        />
+                            <h4 className="text-xs font-black font-outfit text-white uppercase tracking-widest">
+                                Sin publicaciones ni WODs todavía
+                            </h4>
+                            <p className="text-[11px] text-gray-500 max-w-sm mx-auto">
+                                Tus entrenamientos completados, WODs registrados y publicaciones aparecerán aquí en tu muro de atleta.
+                            </p>
+                            <Link
+                                href="/dashboard/training"
+                                className="inline-flex items-center gap-2 px-4 py-2 bg-[#DC2626] hover:bg-red-600 text-white rounded-xl text-[10px] font-black uppercase tracking-widest transition-all shadow-lg shadow-red-950/40 mt-2"
+                            >
+                                <Dumbbell className="w-3.5 h-3.5" /> Registrar Entrenamiento
+                            </Link>
+                        </div>
                     )}
+                </div>
+            )}
 
-                    {/* Galería rápida */}
-                    <div className="bg-[#0a0a0a] border border-white/[0.06] rounded-2xl overflow-hidden">
-                        <div className="flex items-center gap-2 px-4 py-3 border-b border-white/[0.06]">
-                            <LayoutGrid className="w-3.5 h-3.5 text-[#DC2626]" />
-                            <span className="text-[10px] font-black font-outfit uppercase tracking-widest text-white">Galería</span>
-                        </div>
-                        <div className="p-3">
-                            {profile?.id && <UserMediaGallery userId={profile.id} />}
-                        </div>
-                    </div>
-
-                    {/* Badges & Logros */}
+            {/* ── TAB: GALERÍA & MEDALLAS ── */}
+            {identityTab === 'gallery' && (
+                <div className="space-y-4 px-4 md:px-0 py-2">
+                    {/* Badges & Logros Desbloqueados */}
                     <div className="bg-[#0a0a0a] border border-white/[0.06] rounded-2xl p-4">
                         <div className="flex items-center justify-between mb-3">
                             <div className="flex items-center gap-2">
@@ -1013,7 +1328,7 @@ export default function ProfilePage() {
                             </span>
                         </div>
                         {userBadges.length > 0 ? (
-                            <div className="grid grid-cols-1 gap-2">
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
                                 {userBadges.map((ub: any) => (
                                     <div key={ub.id} className="flex items-center gap-3 bg-black/40 border border-white/[0.06] rounded-xl p-3">
                                         <div className="w-8 h-8 rounded-lg bg-yellow-500/10 border border-yellow-500/20 flex items-center justify-center shrink-0">
@@ -1033,60 +1348,34 @@ export default function ProfilePage() {
                             </div>
                         )}
                     </div>
+
+                    {/* Galería de momentos */}
+                    <div className="bg-[#0a0a0a] border border-white/[0.06] rounded-2xl overflow-hidden">
+                        <div className="flex items-center gap-2 px-4 py-3 border-b border-white/[0.06]">
+                            <LayoutGrid className="w-3.5 h-3.5 text-[#DC2626]" />
+                            <span className="text-[10px] font-black font-outfit uppercase tracking-widest text-white">Galería de Momentos</span>
+                        </div>
+                        <div className="p-3">
+                            {profile?.id && <UserMediaGallery userId={profile.id} />}
+                        </div>
+                    </div>
                 </div>
             )}
 
-            {/* ── TAB: PRs & MARCAS ── */}
+            {/* ── TAB 3: RÉCORDS PERSONALES & RENDIMIENTO (ACTIVITY PULSE ICON) ── */}
             {identityTab === 'prs' && (
-                <div className="space-y-4 px-4 md:px-0 py-2">
-                    {autoRecords.length > 0 && (
-                        <div className="bg-[#0a0a0a] border border-[#DC2626]/20 rounded-2xl p-4">
-                            <div className="flex items-center justify-between mb-3">
-                                <div className="flex items-center gap-2">
-                                    <Trophy className="w-3.5 h-3.5 text-[#DC2626]" />
-                                    <span className="text-[10px] font-black font-outfit uppercase tracking-widest text-white">Récords de Entrenos</span>
-                                </div>
-                                <span className="text-[9px] font-black text-[#DC2626] bg-[#DC2626]/10 px-2 py-0.5 rounded-full border border-[#DC2626]/20">
-                                    {autoRecords.length} ejercicios
-                                </span>
-                            </div>
-                            <div className="grid grid-cols-2 gap-2">
-                                {autoRecords.map((rec, i) => (
-                                    <div key={i} className="flex items-center gap-2 bg-black/30 border border-white/[0.06] rounded-xl p-2.5">
-                                        <div className="w-8 h-8 bg-[#DC2626]/10 rounded-lg flex items-center justify-center shrink-0">
-                                            <Trophy className="w-3.5 h-3.5 text-[#DC2626]" />
-                                        </div>
-                                        <div className="flex-1 min-w-0">
-                                            <p className="text-[10px] font-black text-white uppercase truncate">{rec.exercise}</p>
-                                            <p className="text-sm font-black text-[#DC2626] italic leading-tight">{rec.weight} <span className="text-[9px] text-gray-500 not-italic">kg</span></p>
-                                        </div>
-                                    </div>
-                                ))}
-                            </div>
-                        </div>
-                    )}
+                <div className="space-y-6 px-4 md:px-0 py-2">
+                    {/* Récords Personales Destacados */}
                     <PersonalRecordsGrid
                         prs={identityData.prs}
+                        autoRecords={autoRecords}
+                        featuredRms={featuredRms}
                         isOwner={true}
+                        onFeaturedRmsUpdated={setFeaturedRms}
                         onPRsUpdated={(updated) => setIdentityData(prev => ({ ...prev, prs: updated }))}
                     />
-                </div>
-            )}
 
-            {/* ── TAB: COMPETENCIAS ── */}
-            {identityTab === 'competitions' && (
-                <div className="px-4 md:px-0 py-2">
-                    <CompetitionsTimeline
-                        competitions={identityData.competitions}
-                        isOwner={true}
-                        onCompetitionsUpdated={(updated) => setIdentityData(prev => ({ ...prev, competitions: updated }))}
-                    />
-                </div>
-            )}
-
-            {/* ── TAB: STATS ── */}
-            {identityTab === 'stats' && (
-                <div className="space-y-4 px-4 md:px-0 py-2">
+                    {/* Rendimiento & Stats */}
                     {!hasOrgs && (
                         <>
                             <SkillTree stats={{
@@ -1163,15 +1452,18 @@ export default function ProfilePage() {
                             </div>
                         </div>
                     </div>
+                </div>
+            )}
 
-                    {/* Staff & Pros */}
-                    <LinkedProfessionalsCard
-                        linkedProfessionals={identityData.linkedProfessionals}
+            {/* ── TAB 4: COMPETENCIAS & AGENDA (CALENDAR ICON) ── */}
+            {identityTab === 'competitions' && (
+                <div className="space-y-6 px-4 md:px-0 py-2">
+                    <CompetitionsTimeline
+                        competitions={identityData.competitions}
                         isOwner={true}
-                        onProfessionalsUpdated={(updated) => setIdentityData(prev => ({ ...prev, linkedProfessionals: updated }))}
+                        onCompetitionsUpdated={(updated) => setIdentityData(prev => ({ ...prev, competitions: updated }))}
                     />
 
-                    {/* Boxes & Gimnasios */}
                     <GymPassportStamps
                         stamps={identityData.gymStamps}
                         isOwner={true}
@@ -1183,6 +1475,12 @@ export default function ProfilePage() {
             {/* ── TAB: AJUSTES ── */}
             {identityTab === 'settings' && (
                 <div className="space-y-5 px-4 md:px-0 py-2">
+                    <button
+                        onClick={() => setIdentityTab('prs')}
+                        className="inline-flex items-center gap-2 text-xs font-bold text-gray-400 hover:text-white bg-black/40 border border-white/[0.08] px-3.5 py-2 rounded-xl transition-colors cursor-pointer"
+                    >
+                        <X className="w-3.5 h-3.5 text-[#DC2626]" /> Volver al Perfil
+                    </button>
                     {/* Settings Form */}
                     <div className="bg-[#0a0a0a] border border-white/[0.06] rounded-2xl p-4 md:p-8">
                         <form onSubmit={handleSave} className="space-y-6">
@@ -1444,6 +1742,234 @@ export default function ProfilePage() {
                                 <p className="text-[9px] text-gray-600 font-bold uppercase tracking-wider mt-1">Añade tus zapatillas o cinturón Rogue</p>
                             </div>
                         )}
+                    </div>
+                </div>
+            )}
+
+            {/* ── MODAL: EDITAR RIVALFIT ID ── */}
+            {isEditingIdModal && (
+                <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/90 backdrop-blur-md animate-in fade-in duration-200">
+                    <div className="bg-[#090c10] border border-white/10 rounded-2xl md:rounded-3xl p-6 w-full max-w-lg shadow-[0_0_50px_rgba(0,0,0,0.8)] relative max-h-[90vh] overflow-y-auto custom-scrollbar">
+                        {/* Top Sport Accent Bar */}
+                        <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-red-600 via-rose-500 to-amber-500 rounded-t-3xl" />
+
+                        {/* Modal Header */}
+                        <div className="flex items-center justify-between pb-4 border-b border-white/[0.08] mt-1">
+                            <div className="flex items-center gap-3">
+                                <div className="w-9 h-9 rounded-xl bg-red-600/15 border border-red-500/30 text-red-500 flex items-center justify-center font-bold shadow-inner">
+                                    <Edit2 className="w-4 h-4" />
+                                </div>
+                                <div>
+                                    <div className="flex items-center gap-2">
+                                        <h3 className="text-base font-outfit font-black uppercase text-white tracking-wide">
+                                            EDITAR RIVALFIT ID
+                                        </h3>
+                                        <span className="text-[9px] font-mono font-bold bg-red-500/10 text-red-400 border border-red-500/20 px-1.5 py-0.5 rounded">
+                                            PASSPORT
+                                        </span>
+                                    </div>
+                                    <p className="text-[10px] text-gray-400 font-medium">
+                                        Personaliza tu disciplina principal, categoría y modalidades de competición
+                                    </p>
+                                </div>
+                            </div>
+                            <button
+                                type="button"
+                                onClick={() => setIsEditingIdModal(false)}
+                                className="p-1.5 text-gray-400 hover:text-white rounded-lg hover:bg-white/10 transition-colors"
+                            >
+                                <X className="w-5 h-5" />
+                            </button>
+                        </div>
+
+                        {/* Modal Body */}
+                        <div className="space-y-5 py-5">
+                            {/* Disciplina Principal */}
+                            <div>
+                                <label className="flex items-center justify-between text-[11px] font-black uppercase tracking-wider text-gray-300 mb-2">
+                                    <span className="flex items-center gap-1.5">
+                                        <Zap className="w-3.5 h-3.5 text-red-500" />
+                                        DISCIPLINA PRINCIPAL
+                                    </span>
+                                    <span className="text-[9px] text-gray-500 font-mono">EJ: FUNCTIONAL FITNESS, HYROX</span>
+                                </label>
+                                <div className="relative">
+                                    <input
+                                        type="text"
+                                        value={editingDiscipline}
+                                        onChange={(e) => setEditingDiscipline(e.target.value)}
+                                        placeholder="Ej: Functional Fitness, Hyrox, CrossFit, Powerlifting..."
+                                        className="w-full bg-[#11141a] border border-white/10 rounded-xl px-4 py-3 text-sm text-white placeholder:text-gray-600 focus:outline-none focus:border-red-500/80 focus:ring-1 focus:ring-red-500/50 transition-all font-medium"
+                                    />
+                                </div>
+                            </div>
+
+                            {/* Nivel / Categoría */}
+                            <div>
+                                <label className="flex items-center justify-between text-[11px] font-black uppercase tracking-wider text-gray-300 mb-2">
+                                    <span className="flex items-center gap-1.5">
+                                        <Award className="w-3.5 h-3.5 text-amber-500" />
+                                        NIVEL / CATEGORÍA OFICIAL
+                                    </span>
+                                    <span className="text-[9px] text-gray-500 font-mono">SELECCIONA 1</span>
+                                </label>
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                    {ATHLETE_LEVELS_MAP.map((lvl) => {
+                                        const isSelected = editingLevel === lvl.level;
+                                        return (
+                                            <button
+                                                type="button"
+                                                key={lvl.level}
+                                                onClick={() => setEditingLevel(lvl.level)}
+                                                className={clsx(
+                                                    "flex items-center justify-between p-3 rounded-xl border text-left transition-all active:scale-[0.98]",
+                                                    isSelected
+                                                        ? "bg-red-950/30 border-red-500/80 text-white shadow-[0_0_15px_rgba(220,38,38,0.2)]"
+                                                        : "bg-[#11141a] border-white/[0.06] text-gray-400 hover:border-white/20 hover:text-gray-200"
+                                                )}
+                                            >
+                                                <div className="flex items-center gap-2.5">
+                                                    <span className={`w-2.5 h-2.5 rounded-full bg-gradient-to-r ${lvl.color} shadow-sm`} />
+                                                    <span className="text-xs font-black uppercase tracking-wide">{lvl.label}</span>
+                                                </div>
+                                                {isSelected && <Check className="w-4 h-4 text-red-500 shrink-0" />}
+                                            </button>
+                                        );
+                                    })}
+                                </div>
+                            </div>
+
+                            {/* Modalidades Deportivas */}
+                            <div>
+                                <div className="flex items-center justify-between mb-2">
+                                    <label className="flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider text-gray-300">
+                                        <Flame className="w-3.5 h-3.5 text-red-500" />
+                                        MODALIDADES ACTIVAS
+                                    </label>
+                                    <span className="text-[10px] font-mono text-gray-400">
+                                        {editingModalities.length}/5 SELECCIONADAS
+                                    </span>
+                                </div>
+                                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                                    {AVAILABLE_SPORTS_LIST.map((sport) => {
+                                        const isSelected = editingModalities.includes(sport);
+                                        return (
+                                            <button
+                                                type="button"
+                                                key={sport}
+                                                onClick={() => toggleEditModality(sport)}
+                                                className={clsx(
+                                                    "px-3 py-2 rounded-xl text-xs font-black uppercase tracking-wider transition-all flex items-center gap-2 border active:scale-95 text-left",
+                                                    isSelected
+                                                        ? "bg-gradient-to-r from-red-600 to-rose-700 text-white border-red-500/60 shadow-[0_0_12px_rgba(220,38,38,0.3)]"
+                                                        : "bg-[#11141a] text-gray-400 border-white/[0.06] hover:border-white/20 hover:text-gray-200"
+                                                )}
+                                            >
+                                                <Flame className={clsx("w-3.5 h-3.5 shrink-0", isSelected ? "text-amber-300" : "text-gray-600")} />
+                                                <span className="truncate">{sport}</span>
+                                            </button>
+                                        );
+                                    })}
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Modal Footer */}
+                        <div className="flex gap-3 pt-4 border-t border-white/[0.08]">
+                            <button
+                                type="button"
+                                onClick={() => setIsEditingIdModal(false)}
+                                className="flex-1 py-3 bg-white/[0.04] hover:bg-white/[0.08] text-gray-300 rounded-xl text-xs font-black uppercase tracking-widest transition-all border border-white/[0.06] active:scale-95"
+                            >
+                                CANCELAR
+                            </button>
+                            <button
+                                type="button"
+                                onClick={handleSaveIdCredentials}
+                                disabled={savingId}
+                                className="flex-1 py-3 bg-gradient-to-r from-red-600 to-rose-700 hover:from-red-500 hover:to-rose-600 text-white rounded-xl text-xs font-black uppercase tracking-widest transition-all shadow-[0_0_20px_rgba(220,38,38,0.4)] border border-red-500/50 disabled:opacity-50 flex items-center justify-center gap-2 active:scale-95 cursor-pointer"
+                            >
+                                {savingId ? (
+                                    <>
+                                        <Loader2 className="w-4 h-4 animate-spin" /> GUARDANDO...
+                                    </>
+                                ) : (
+                                    <>
+                                        <Check className="w-4 h-4" /> GUARDAR CAMBIOS
+                                    </>
+                                )}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {/* ── MODAL: QR ATHLETE PASS ── */}
+            {showQrModal && (
+                <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/85 backdrop-blur-md" onClick={() => setShowQrModal(false)}>
+                    <div className="bg-[#0e1013] border border-white/10 rounded-3xl p-6 w-full max-w-sm shadow-2xl relative text-center" onClick={e => e.stopPropagation()}>
+                        <div className="flex items-center justify-between pb-3 border-b border-white/[0.08] mb-4">
+                            <span className="font-outfit font-black tracking-widest text-xs text-white uppercase italic">
+                                Rival<span className="text-[#DC2626]">Fit</span> QR Pass
+                            </span>
+                            <button
+                                type="button"
+                                onClick={() => setShowQrModal(false)}
+                                className="p-1 text-gray-400 hover:text-white rounded-lg"
+                            >
+                                <X className="w-4 h-4" />
+                            </button>
+                        </div>
+
+                        <div className="p-3 bg-zinc-950 rounded-2xl border border-white/10 shadow-2xl mx-auto inline-block relative">
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img
+                                src={`https://api.qrserver.com/v1/create-qr-code/?data=${encodeURIComponent(
+                                    typeof window !== 'undefined' ? `${window.location.origin}/dashboard/profile/${profile?.username}` : `https://rivalfit.app/dashboard/profile/${profile?.username}`
+                                )}&size=220x220&color=ffffff&bgcolor=09090b`}
+                                alt="QR Pass"
+                                className="w-48 h-48 rounded-xl"
+                            />
+                            <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                                <div className="w-8 h-8 rounded-lg bg-[#DC2626] border-2 border-black flex items-center justify-center text-white font-black text-[10px]">
+                                    RF
+                                </div>
+                            </div>
+                        </div>
+
+                        <div className="mt-4 space-y-1">
+                            <p className="font-mono text-xs tracking-widest text-gray-200 uppercase font-bold">
+                                {athleteSerial}
+                            </p>
+                            <p className="text-[10px] text-gray-400">
+                                Escanear para check-in de atletas, acceso a eventos o abrir perfil público
+                            </p>
+                        </div>
+
+                        <div className="flex gap-2 mt-5">
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    const url = `${window.location.origin}/dashboard/profile/${profile?.username}`;
+                                    if (navigator.share) {
+                                        navigator.share({ title: `RivalFit ID · ${profile?.full_name}`, url });
+                                    } else {
+                                        navigator.clipboard.writeText(url);
+                                        showToast('success', 'Enlace copiado al portapapeles');
+                                    }
+                                }}
+                                className="flex-1 py-2.5 bg-[#DC2626] hover:bg-red-700 text-white rounded-xl text-xs font-black uppercase tracking-wider transition-all"
+                            >
+                                Compartir Enlace
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setShowQrModal(false)}
+                                className="px-4 py-2.5 bg-white/10 hover:bg-white/20 text-white rounded-xl text-xs font-black uppercase tracking-wider transition-all"
+                            >
+                                Cerrar
+                            </button>
+                        </div>
                     </div>
                 </div>
             )}

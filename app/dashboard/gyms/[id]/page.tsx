@@ -285,8 +285,17 @@ export default function CenterDashboardHome() {
                                 <QuickAction
                                     icon={Building2}
                                     label="Registrar Sede"
-                                    description="Añadir nueva ubicación"
-                                    onClick={() => setShowAddCenter(true)}
+                                    description={centerDetails?.plan === 'elite' ? "Añadir nueva ubicación" : "Exclusivo Plan Elite"}
+                                    onClick={() => {
+                                        if (centerDetails?.plan !== 'elite') {
+                                            window.dispatchEvent(new CustomEvent('center-toast', { 
+                                                detail: { message: "La gestión multi-sede requiere el Plan Elite. Actualiza tu membresía.", type: 'info' } 
+                                            }));
+                                            window.location.href = `/dashboard/gyms/${id}/settings/billing`;
+                                        } else {
+                                            setShowAddCenter(true);
+                                        }
+                                    }}
                                 />
                             )}
                         </div>

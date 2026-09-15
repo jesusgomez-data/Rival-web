@@ -45,7 +45,7 @@ export default function HeroPhonesMockup() {
               <div className="w-5 h-5 rounded-md bg-brand-red flex items-center justify-center font-black text-[10px] text-white italic shadow-glow">
                 R
               </div>
-              <span className="font-heading font-black text-xs text-white uppercase italic tracking-tight">RIVAL</span>
+              <span className="font-outfit font-black text-xs text-white uppercase tracking-wider">RIVAL</span>
               <span className="text-[7.5px] px-1.5 py-0.5 rounded-md bg-brand-red/15 text-brand-red font-black border border-brand-red/30">
                 CENTER
               </span>
@@ -79,7 +79,7 @@ export default function HeroPhonesMockup() {
                     ✓ Verificado
                   </span>
                 </div>
-                <h4 className="text-[11px] font-heading font-black italic uppercase text-white truncate tracking-tight mt-0.5">
+                <h4 className="text-[11px] font-outfit font-extrabold uppercase text-white truncate tracking-wide mt-0.5">
                   Rival Madrid Central
                 </h4>
                 <p className="text-[7px] text-zinc-400 font-medium">📍 Madrid, ES</p>

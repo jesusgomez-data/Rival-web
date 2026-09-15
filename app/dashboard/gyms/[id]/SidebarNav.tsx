@@ -6,10 +6,12 @@ import {
     LayoutDashboard, Calendar, Users, Shield, Dumbbell,
     Zap, ShoppingBag, Edit, CreditCard, BarChart2,
     ScanLine, Megaphone, Star, HelpCircle, ChevronRight,
-    Briefcase, BookOpen, MessageSquareText
+    Briefcase, BookOpen, MessageSquareText, Lock, Sparkles,
+    Tv, Activity, Building2
 } from "lucide-react";
 import SupportModal from "../SupportModal";
 import clsx from "clsx";
+import { getCenterPlanConfig, hasPlanFeature, CenterPlanId } from "@/lib/plan-permissions";
 
 interface NavItem {
     name: string;
@@ -17,29 +19,34 @@ interface NavItem {
     icon: any;
     adminOnly?: boolean;
     badge?: number | null;
+    requiredTier?: 'starter' | 'pro' | 'elite';
 }
 
 interface NavSection { label: string; items: NavItem[] }
 
 export default function SidebarNav({
-    id, isAdmin, centerType, pendingTrials
+    id, isAdmin, centerType, pendingTrials, plan = 'free'
 }: {
     id: string;
     isAdmin: boolean;
     centerType?: string;
     pendingTrials?: number;
+    plan?: string;
 }) {
     const params   = useParams();
     const pathname = usePathname();
     const sedeId   = params.sedeId as string;
     const query    = sedeId ? `?centerId=${sedeId}` : "";
+    
+    const planConfig = getCenterPlanConfig(plan);
+
     const INDIVIDUAL_PRO_TYPES = [
         'personal_trainer','physiotherapist','nutritionist','psychologist',
         'doctor','osteopath','massage_therapist','yoga_instructor','pilates_instructor',
         'coach','dietitian','chiropractor','swimming_coach','boxing_coach',
         'running_coach','cycling_coach','personal_shopper',
-    ]
-    const isProfessional = centerType ? INDIVIDUAL_PRO_TYPES.includes(centerType) : false
+    ];
+    const isProfessional = centerType ? INDIVIDUAL_PRO_TYPES.includes(centerType) : false;
 
     const sections: NavSection[] = isProfessional ? [
         {
@@ -73,19 +80,20 @@ export default function SidebarNav({
             ]
         },
         {
-            label: 'Negocio',
+            label: 'Negocio & IA',
             items: [
                 { name: 'Membresías',    href: `/dashboard/gyms/${id}/memberships${query}`,    icon: Star,       adminOnly: true },
-                { name: 'Tienda',        href: `/dashboard/gyms/${id}/store${query}`,          icon: ShoppingBag },
+                { name: 'Tienda',        href: `/dashboard/gyms/${id}/store${query}`,          icon: ShoppingBag, requiredTier: 'starter' },
+                { name: 'Pantalla Box TV', href: `/dashboard/gyms/${id}/tv`,                    icon: Tv,          requiredTier: 'pro' },
                 { name: 'Muro Social',   href: `/dashboard/gyms/${id}/feed${query}`,           icon: Zap },
-                { name: 'Comunicados',   href: `/dashboard/gyms/${id}/communications${query}`, icon: Megaphone,  adminOnly: true },
+                { name: 'Comunicados',   href: `/dashboard/gyms/${id}/communications${query}`, icon: Megaphone,  adminOnly: true, requiredTier: 'starter' },
             ]
         },
         {
-            label: 'Admin',
+            label: 'Admin & Suite Pro',
             items: [
                 { name: 'Equipo',        href: `/dashboard/gyms/${id}/team${query}`,           icon: Shield,     adminOnly: true },
-                { name: 'Analytics',     href: `/dashboard/gyms/${id}/analytics`,              icon: BarChart2,  adminOnly: true },
+                { name: 'Radar & Métricas', href: `/dashboard/gyms/${id}/analytics`,           icon: BarChart2,  adminOnly: true, requiredTier: 'pro' },
                 { name: 'Facturación',   href: `/dashboard/gyms/${id}/settings/billing`,       icon: CreditCard, adminOnly: true },
                 { name: 'Editar',        href: `/center-owner/centers/${id}/edit`,             icon: Edit,       adminOnly: true },
             ]
@@ -98,10 +106,46 @@ export default function SidebarNav({
         return !!pathname?.startsWith(base);
     }
 
-    // ── Desktop ──────────────────────────────────────────────────────────────
+    function isTierLocked(requiredTier?: 'starter' | 'pro' | 'elite') {
+        if (!requiredTier) return false;
+        const currentTier = planConfig.id;
+        const tierHierarchy: Record<CenterPlanId, number> = {
+            free: 1,
+            starter: 2,
+            pro: 3,
+            elite: 4
+        };
+        return tierHierarchy[currentTier] < tierHierarchy[requiredTier];
+    }
+
     return (
         <>
-            <nav className="flex-1 px-2.5 py-3 overflow-y-auto custom-scrollbar hidden lg:block space-y-3 min-h-0">
+            {/* Plan Status HUD (Top of Sidebar) */}
+            <div className="px-3 pt-3 pb-1 hidden lg:block">
+                <Link 
+                    href={`/dashboard/gyms/${id}/settings/billing`}
+                    className="group block bg-black/40 hover:bg-black/60 border border-white/10 hover:border-brand-orange/40 rounded-xl p-2.5 transition-all"
+                >
+                    <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-1.5">
+                            <span className="w-2 h-2 rounded-full bg-brand-orange animate-pulse" />
+                            <span className="text-[10px] font-mono font-black uppercase text-white tracking-wider">
+                                {planConfig.code}
+                            </span>
+                        </div>
+                        <span className="text-[8px] font-mono font-black text-brand-orange bg-brand-orange/10 px-1.5 py-0.5 rounded border border-brand-orange/20 uppercase">
+                            {planConfig.maxMembers < Infinity ? `${planConfig.maxMembers} MÁX` : 'ILIMITADO'}
+                        </span>
+                    </div>
+                    {planConfig.id === 'free' && (
+                        <p className="text-[9px] font-bold text-amber-400 mt-1.5 group-hover:underline flex items-center gap-1">
+                            <Sparkles className="w-2.5 h-2.5" /> Mejorar Plan →
+                        </p>
+                    )}
+                </Link>
+            </div>
+
+            <nav className="flex-1 px-2.5 py-2 overflow-y-auto custom-scrollbar hidden lg:block space-y-3 min-h-0">
                 {sections.map(section => {
                     const visible = section.items.filter(i => !i.adminOnly || isAdmin);
                     if (!visible.length) return null;
@@ -113,22 +157,33 @@ export default function SidebarNav({
                             <div className="space-y-px">
                                 {visible.map(item => {
                                     const active = isActive(item.href);
+                                    const locked = isTierLocked(item.requiredTier);
+
                                     return (
-                                        <Link key={item.name} href={item.href}
+                                        <Link key={item.name} href={locked ? `/dashboard/gyms/${id}/settings/billing` : item.href}
                                             className={clsx(
                                                 "flex items-center gap-2.5 px-2.5 py-2 text-[13px] font-semibold rounded-lg transition-all group relative",
                                                 active
                                                     ? "text-gray-900 dark:text-white bg-brand-red/10 border border-brand-red/20"
+                                                    : locked
+                                                    ? "text-gray-400 dark:text-white/20 hover:text-gray-600 dark:hover:text-white/50 hover:bg-white/[0.02]"
                                                     : "text-gray-500 dark:text-white/40 hover:text-gray-800 dark:hover:text-white/80 hover:bg-gray-100 dark:hover:bg-white/[0.04] border border-transparent"
                                             )}
                                         >
                                             {active && <div className="absolute left-0 top-1.5 bottom-1.5 w-0.5 bg-brand-red rounded-full" />}
                                             <item.icon className={clsx(
                                                 "w-3.5 h-3.5 shrink-0 transition-colors",
-                                                active ? "text-brand-red" : "text-gray-400 dark:text-white/25 group-hover:text-gray-600 dark:group-hover:text-white/60"
+                                                active ? "text-brand-red" : locked ? "text-gray-500/40 dark:text-white/20" : "text-gray-400 dark:text-white/25 group-hover:text-gray-600 dark:group-hover:text-white/60"
                                             )} />
                                             <span className="flex-1 truncate leading-none">{item.name}</span>
-                                            {item.badge && item.badge > 0 ? (
+                                            
+                                            {/* Locked Badge */}
+                                            {locked ? (
+                                                <span className="shrink-0 flex items-center gap-1 text-[8px] font-mono font-black uppercase text-amber-400 bg-amber-400/10 px-1.5 py-0.5 rounded border border-amber-400/20">
+                                                    <Lock className="w-2.5 h-2.5" />
+                                                    {item.requiredTier}
+                                                </span>
+                                            ) : item.badge && item.badge > 0 ? (
                                                 <span className="shrink-0 min-w-[16px] h-4 bg-brand-red text-white text-[8px] font-black rounded-full flex items-center justify-center px-1 shadow-[0_0_6px_rgba(220,38,38,0.5)]">
                                                     {item.badge > 9 ? '9+' : item.badge}
                                                 </span>
@@ -154,18 +209,25 @@ export default function SidebarNav({
                 <div className="flex px-2 py-1.5 gap-1 min-w-max">
                     {sections.flatMap(s => s.items).filter(i => !i.adminOnly || isAdmin).map(item => {
                         const active = isActive(item.href);
+                        const locked = isTierLocked(item.requiredTier);
+
                         return (
-                            <Link key={item.name} href={item.href}
+                            <Link key={item.name} href={locked ? `/dashboard/gyms/${id}/settings/billing` : item.href}
                                 className={clsx(
                                     "relative flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all border whitespace-nowrap",
                                     active
                                         ? "text-white bg-brand-red border-brand-red"
+                                        : locked
+                                        ? "text-gray-400 dark:text-white/20 border-transparent"
                                         : "text-gray-500 dark:text-white/35 border-transparent hover:text-gray-900 dark:hover:text-white hover:border-gray-200 dark:hover:border-white/10"
                                 )}
                             >
                                 <item.icon className="w-3.5 h-3.5 shrink-0" />
                                 <span>{item.name}</span>
-                                {item.badge && item.badge > 0 && (
+                                {locked && (
+                                    <Lock className="w-2.5 h-2.5 text-amber-400 shrink-0" />
+                                )}
+                                {item.badge && item.badge > 0 && !locked && (
                                     <span className="absolute -top-1 -right-1 w-3.5 h-3.5 bg-white text-brand-red text-[7px] font-black rounded-full flex items-center justify-center">
                                         {item.badge > 9 ? '9+' : item.badge}
                                     </span>

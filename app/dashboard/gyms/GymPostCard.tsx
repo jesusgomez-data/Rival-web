@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from "react";
 import clsx from "clsx";
-import { MessageCircle, Share2, MoreHorizontal, Send, Trash2, X, Building2, Dumbbell, Zap, Flame, TrendingUp, ChevronDown, Plus, Play, Clock, ArrowRight } from "lucide-react";
+import { MessageCircle, Share2, MoreHorizontal, Send, Trash2, X, Building2, Dumbbell, Zap, Flame, TrendingUp, ChevronDown, Plus, Play, Clock, ArrowRight, Volume2, VolumeX } from "lucide-react";
 import LikeFist from "@/components/LikeFist";
 import { toggleCenterPostLike, addCenterPostComment, getCenterPostComments, deletePost, deleteCenterPostComment } from "./feed-actions";
 import Link from "next/link";
@@ -27,6 +27,7 @@ export default function GymPostCard({ post, centerId, isAdmin = false, currentUs
     const [expandedBlocks, setExpandedBlocks] = useState<Record<string, boolean>>({});
     const [isLightboxOpen, setIsLightboxOpen] = useState(false);
     const [isVisible, setIsVisible] = useState(false);
+    const [isMuted, setIsMuted] = useState(true);
     const postRef = useRef<HTMLDivElement>(null);
     const videoRef = useRef<HTMLVideoElement>(null);
 
@@ -291,16 +292,30 @@ export default function GymPostCard({ post, centerId, isAdmin = false, currentUs
                                     src={post.image_urls[0]}
                                     className="w-full max-h-[600px] object-contain bg-black"
                                     autoPlay
-                                    muted={!isVisible || (typeof document !== 'undefined' && document.hidden)}
+                                    muted={isMuted || !isVisible || (typeof document !== 'undefined' && document.hidden)}
                                     loop
                                     playsInline
                                     preload="auto"
                                 />
-                                <div className="absolute inset-0 flex items-center justify-center bg-black/10 group-hover:bg-transparent transition-colors">
+                                <div className="absolute inset-0 flex items-center justify-center bg-black/10 group-hover:bg-transparent transition-colors pointer-events-none">
                                     <div className="w-12 h-12 rounded-full bg-white/20 backdrop-blur-sm flex items-center justify-center shadow-glow keep-all">
                                         <Play className="w-5 h-5 text-white fill-white ml-1 opacity-50 keep-white" />
                                     </div>
                                 </div>
+                                <button
+                                    type="button"
+                                    onClick={(e) => {
+                                        e.stopPropagation();
+                                        setIsMuted(!isMuted);
+                                        if (videoRef.current) {
+                                            videoRef.current.muted = !isMuted;
+                                        }
+                                    }}
+                                    className="absolute bottom-3 right-3 p-2 rounded-full bg-black/70 hover:bg-black/90 text-white border border-white/10 backdrop-blur-md transition-all active:scale-95 shadow-lg z-10"
+                                    title={isMuted ? "Activar sonido" : "Silenciar"}
+                                >
+                                    {isMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4 text-brand-red" />}
+                                </button>
                             </div>
                         ) : (
                             <img

@@ -267,32 +267,41 @@ export async function getMyDuels() {
 export async function getPublicProfile(username: string) {
     const supabase = createAdminClient();
 
-    const target = decodeURIComponent(username).trim().toLowerCase();
+    const rawTarget = decodeURIComponent(username).trim();
+    const cleanTarget = rawTarget.replace(/^#/, '').toLowerCase();
+    const isIdQuery = cleanTarget.startsWith('rf-') || cleanTarget.startsWith('rf');
 
-    const { data, error } = await supabase
+    // 1. Direct username check
+    const { data } = await supabase
         .from('profiles')
         .select(`
             *,
             followers_count:follows!following_id(count),
             following_count:follows!follower_id(count)
         `)
-        .eq('username', target)
+        .eq('username', cleanTarget)
         .maybeSingle();
 
-    if (!data) {
-        // Fallback to case-insensitive match on username ONLY
-        const { data: insensitiveData, error: insensitiveError } = await supabase
-            .from('profiles')
-            .select(`
+    if (data) {
+        return {
+            ...data,
+            followers_count: data.followers_count?.[0]?.count || 0,
+            following_count: data.following_count?.[0]?.count || 0
+        };
+    }
+
+    // 2. Fallback to case-insensitive match on username
+    const { data: insensitiveData } = await supabase
+        .from('profiles')
+        .select(`
             *,
             followers_count:follows!following_id(count),
             following_count:follows!follower_id(count)
         `)
-            .ilike('username', target)
-            .maybeSingle(); // Changed from .single() to avoid throws
+        .ilike('username', cleanTarget)
+        .maybeSingle();
 
-        if (insensitiveError || !insensitiveData) return null;
-
+    if (insensitiveData) {
         return {
             ...insensitiveData,
             followers_count: insensitiveData.followers_count?.[0]?.count || 0,
@@ -300,12 +309,36 @@ export async function getPublicProfile(username: string) {
         };
     }
 
-    // Flatten count results
-    return {
-        ...data,
-        followers_count: data.followers_count?.[0]?.count || 0,
-        following_count: data.following_count?.[0]?.count || 0
-    };
+    // 3. Fallback to RivalFit ID matching: e.g. RF-JESU-0CA3 -> username starts with JESU & id starts with 0CA3
+    if (isIdQuery) {
+        const parts = cleanTarget.toUpperCase().split('-').filter(Boolean);
+        const namePart = parts[1] || '';
+        const uuidPart = parts[2] || '';
+
+        let idQuery = supabase.from('profiles').select(`
+            *,
+            followers_count:follows!following_id(count),
+            following_count:follows!follower_id(count)
+        `);
+
+        if (namePart) {
+            idQuery = idQuery.ilike('username', `${namePart.toLowerCase()}%`);
+        }
+        if (uuidPart) {
+            idQuery = idQuery.ilike('id', `${uuidPart.toLowerCase()}%`);
+        }
+
+        const { data: matchedById } = await idQuery.limit(1).maybeSingle();
+        if (matchedById) {
+            return {
+                ...matchedById,
+                followers_count: matchedById.followers_count?.[0]?.count || 0,
+                following_count: matchedById.following_count?.[0]?.count || 0
+            };
+        }
+    }
+
+    return null;
 }
 
 export async function getCombatStats(userId: string) {
@@ -373,4 +406,58 @@ export async function getActiveDuel(userId1: string, userId2: string) {
 
     if (error) return null;
     return data;
+}
+
+export async function searchAthletesAction(query: string) {
+    if (!query) return [];
+    const cleanQuery = query.trim().replace(/^#/, '');
+    const isIdSearch = cleanQuery.toUpperCase().startsWith('RF-') || cleanQuery.toUpperCase().startsWith('RF');
+
+    const admin = createAdminClient();
+
+    if (isIdSearch) {
+        const parts = cleanQuery.toUpperCase().split('-').filter(Boolean);
+        const namePart = parts[1] || '';
+        const uuidPart = parts[2] || '';
+
+        // Fetch candidates matching name prefix
+        let queryBuilder = admin
+            .from('profiles')
+            .select('*')
+            .neq('username', 'rivalfit');
+
+        if (namePart) {
+            queryBuilder = queryBuilder.ilike('username', `${namePart.toLowerCase()}%`);
+        }
+
+        const { data: candidates } = await queryBuilder.limit(30);
+
+        if (candidates && candidates.length > 0) {
+            if (uuidPart) {
+                // Filter by UUID starting with uuidPart
+                const filtered = candidates.filter((c: any) => 
+                    (c.id || '').toLowerCase().startsWith(uuidPart.toLowerCase())
+                );
+                if (filtered.length > 0) return filtered;
+            }
+            return candidates;
+        }
+    }
+
+    // Standard username or full name search
+    const { data: profiles } = await admin
+        .from('profiles')
+        .select('*')
+        .or(`username.ilike.%${cleanQuery}%,full_name.ilike.%${cleanQuery}%`)
+        .neq('username', 'rivalfit')
+        .limit(50);
+
+    return (profiles || []).sort((a: any, b: any) => {
+        const q = cleanQuery.toLowerCase();
+        const aStarts = (a.full_name || '').toLowerCase().startsWith(q) || (a.username || '').toLowerCase().startsWith(q);
+        const bStarts = (b.full_name || '').toLowerCase().startsWith(q) || (b.username || '').toLowerCase().startsWith(q);
+        if (aStarts && !bStarts) return -1;
+        if (!aStarts && bStarts) return 1;
+        return 0;
+    }).slice(0, 10);
 }

@@ -61,6 +61,12 @@ export async function sendCenterAnnouncement(
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return { error: 'No autorizado' };
 
+    // Strict Plan Check: Push notifications and communications require Starter or higher
+    const { data: org } = await supabase.from('organizations').select('plan').eq('id', orgId).single();
+    if (org?.plan === 'free') {
+        return { error: 'El envío de comunicados masivos y notificaciones push requiere el Plan Starter o superior. Actualiza tu plan en Facturación.' };
+    }
+
     const admin = createAdminClient();
 
     // Get target members

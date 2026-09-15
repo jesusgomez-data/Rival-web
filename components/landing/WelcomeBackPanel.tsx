@@ -27,7 +27,7 @@ export default function WelcomeBackPanel({ savedAccounts, accountCenters, switch
                     <Sparkles className="w-4 h-4 text-brand-red" />
                     <span className="text-[10px] xs:text-[11px] font-black tracking-[0.25em] uppercase text-slate-600 dark:text-white/80">Bienvenido de nuevo</span>
                 </div>
-                <h1 className="text-3xl xs:text-4xl sm:text-4xl font-heading font-black italic uppercase tracking-tighter leading-none text-gradient-red">
+                <h1 className="text-2xl xs:text-3xl sm:text-4xl font-outfit font-black uppercase tracking-tight leading-none text-gradient-red">
                     {firstName ? `¿Listo, ${firstName}?` : '¿Listo para entrar?'}
                 </h1>
                 <p className="text-xs xs:text-sm text-slate-500 dark:text-white/45 font-medium leading-normal max-w-xs mx-auto">

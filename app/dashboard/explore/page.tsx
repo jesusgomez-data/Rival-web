@@ -6,7 +6,7 @@ import Link from "next/link";
 import { Trophy, UserSearch, Flame, Compass, Users, TrendingUp, Swords } from "lucide-react";
 import DuelButton from "./DuelButton";
 import SearchAthletes from "./SearchAthletes";
-import { getMyDuels } from "./duel-actions";
+import { getMyDuels, searchAthletesAction } from "./duel-actions";
 import { useEffect, useState, Suspense, Fragment } from "react";
 import FeedPost from "../FeedPost";
 import { useLanguage } from "@/app/LanguageContext";
@@ -98,25 +98,8 @@ export default function ExplorePage({
                 const activeDuelUserIds = new Set(duelsData?.filter((d: any) => d.status === 'active' || d.status === 'pending').map((d: any) => d.challenger_id === user.id ? d.opponent_id : d.challenger_id));
 
                 let searchResults: any[] = [];
-                // ... (previous searchResults logic)
-
                 if (query) {
-                    const { data: profiles } = await supabase
-                        .from('profiles')
-                        .select('*')
-                        .or(`username.ilike.%${query}%,full_name.ilike.%${query}%`)
-                        .neq('id', user.id)
-                        .neq('username', 'rivalfit') // Exclude official account from search
-                        .limit(50);
-
-                    searchResults = (profiles || []).sort((a: any, b: any) => {
-                        const q = query.toLowerCase();
-                        const aStarts = (a.full_name || '').toLowerCase().startsWith(q) || (a.username || '').toLowerCase().startsWith(q);
-                        const bStarts = (b.full_name || '').toLowerCase().startsWith(q) || (b.username || '').toLowerCase().startsWith(q);
-                        if (aStarts && !bStarts) return -1;
-                        if (!aStarts && bStarts) return 1;
-                        return 0;
-                    }).slice(0, 10);
+                    searchResults = await searchAthletesAction(query);
                 }
 
                 // officialIds is already declared above from the Promise.all result

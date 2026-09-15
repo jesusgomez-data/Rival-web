@@ -1,14 +1,26 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import {
-    Trophy, Dumbbell, Flame, CheckCircle, Plus, Trash2, ExternalLink,
-    Timer, ShieldCheck, Filter, X, Sparkles
-} from "lucide-react";
-import { addPersonalRecord, deletePersonalRecord } from "./identity-actions";
+import { Dumbbell, Plus, X, Timer, Flame, Sparkles, ShieldCheck, Activity } from "lucide-react";
+import { createClient } from "@/utils/supabase/client";
 
-interface PRItem {
+export interface FeaturedRmItem {
+    id?: string | number;
+    exercise: string;
+    weight: string | number;
+    unit?: string;
+    date?: string;
+    source?: 'featured' | 'workout' | 'manual';
+}
+
+export interface AutoRecordItem {
+    exercise: string;
+    weight: number | string;
+    date?: string;
+}
+
+export interface PRItem {
     id: string;
     category: string;
     exercise_name: string;
@@ -21,290 +33,320 @@ interface PRItem {
 }
 
 interface PersonalRecordsGridProps {
-    prs: PRItem[];
+    prs?: PRItem[];
+    autoRecords?: AutoRecordItem[];
+    featuredRms?: FeaturedRmItem[];
     isOwner: boolean;
-    onPRsUpdated: (updatedPrs: PRItem[]) => void;
+    onFeaturedRmsUpdated?: (updatedRms: FeaturedRmItem[]) => void;
+    onPRsUpdated?: (updatedPrs: PRItem[]) => void;
 }
 
-const CATEGORIES = [
-    { key: 'all', label: 'Todos los PRs', icon: Trophy },
-    { key: 'endurance', label: 'Carrera & Cardio', icon: Timer },
-    { key: 'olympic_lifting', label: 'Halterofilia', icon: Dumbbell },
-    { key: 'powerlifting', label: 'Fuerza Máxima', icon: Flame },
-    { key: 'functional', label: 'Benchmark WODs', icon: ShieldCheck },
-    { key: 'hyrox', label: 'Hyrox / DEKA', icon: Sparkles },
+const PRESET_EXERCISES = [
+    "Snatch",
+    "Clean & Jerk",
+    "Deadlift",
+    "Back Squat",
+    "Front Squat",
+    "Bench Press",
+    "Strict Press",
+    "Overhead Press",
+    "Push Press",
+    "Overhead Squat",
+    "Squat Clean",
+    "Power Clean",
+    "Weighted Pull-up",
+    "Murph",
+    "Fran",
+    "Grace",
+    "Isabel",
+    "5k Run",
+    "10k Run",
+    "21k Run",
+    "42k Run",
+    "Hyrox",
+    "Deka"
 ];
 
-export default function PersonalRecordsGrid({ prs: initialPrs, isOwner, onPRsUpdated }: PersonalRecordsGridProps) {
-    const [prs, setPrs] = useState<PRItem[]>(initialPrs || []);
-    const [activeTab, setActiveTab] = useState<string>('all');
-    const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+function getExerciseCategory(name: string): 'power' | 'lifting' | 'cardio' | 'wod' | 'all' {
+    const lower = (name || '').toLowerCase();
+    if (/snatch|clean|jerk|dos tiempos|arrancada|overhead squat/.test(lower)) return 'lifting';
+    if (/squat|deadlift|peso muerto|bench|banca|press|sentadilla/.test(lower)) return 'power';
+    if (/run|5k|10k|21k|42k|carrera|row|remo|bike|bici|hyrox|deka|cardio/.test(lower)) return 'cardio';
+    if (/fran|murph|grace|isabel|wod|amrap/.test(lower)) return 'wod';
+    return 'power';
+}
+
+export default function PersonalRecordsGrid({
+    prs = [],
+    autoRecords = [],
+    featuredRms: initialFeaturedRms = [],
+    isOwner,
+    onFeaturedRmsUpdated
+}: PersonalRecordsGridProps) {
+    const supabase = createClient();
+    const [rms, setRms] = useState<FeaturedRmItem[]>(initialFeaturedRms || []);
+    const [selectedCategory, setSelectedCategory] = useState<'all' | 'power' | 'lifting' | 'cardio' | 'wod'>('all');
+    const [newRm, setNewRm] = useState({ exercise: 'Snatch', weight: '', unit: 'KG' });
     const [saving, setSaving] = useState(false);
 
-    // Form state
-    const [category, setCategory] = useState('endurance');
-    const [exerciseName, setExerciseName] = useState('5K');
-    const [formattedValue, setFormattedValue] = useState('');
-    const [proofUrl, setProofUrl] = useState('');
+    // Sync state when props change
+    React.useEffect(() => {
+        if (initialFeaturedRms) {
+            setRms(initialFeaturedRms);
+        }
+    }, [initialFeaturedRms]);
 
-    const filteredPrs = activeTab === 'all'
-        ? prs
-        : prs.filter(p => p.category === activeTab);
+    // Merge featured RMs + workout auto records without duplicating
+    const allRecords = useMemo(() => {
+        const list: FeaturedRmItem[] = [];
+        const seenNames = new Set<string>();
 
-    const handleAddPR = async (e: React.FormEvent) => {
-        e.preventDefault();
-        if (!exerciseName || !formattedValue) return;
+        // 1. Featured RMs (from user's profile)
+        (rms || []).forEach((rm) => {
+            const norm = (rm.exercise || '').trim().toLowerCase();
+            if (norm) {
+                seenNames.add(norm);
+                list.push({
+                    ...rm,
+                    id: rm.id || `rm-${norm}`,
+                    unit: (rm.unit || 'KG').toUpperCase(),
+                    source: 'featured'
+                });
+            }
+        });
+
+        // 2. Auto records from workout_sets (if not already in featured)
+        (autoRecords || []).forEach((ar, idx) => {
+            const norm = (ar.exercise || '').trim().toLowerCase();
+            if (norm && !seenNames.has(norm)) {
+                seenNames.add(norm);
+                list.push({
+                    id: `auto-${idx}-${norm}`,
+                    exercise: ar.exercise,
+                    weight: ar.weight,
+                    unit: 'KG',
+                    date: ar.date,
+                    source: 'workout'
+                });
+            }
+        });
+
+        // 3. Manual PRs (if not already present)
+        (prs || []).forEach((p) => {
+            const norm = (p.exercise_name || '').trim().toLowerCase();
+            if (norm && !seenNames.has(norm)) {
+                seenNames.add(norm);
+                list.push({
+                    id: p.id,
+                    exercise: p.exercise_name,
+                    weight: p.formatted_value,
+                    unit: p.unit || '',
+                    date: p.achieved_at,
+                    source: 'manual'
+                });
+            }
+        });
+
+        return list;
+    }, [rms, autoRecords, prs]);
+
+    // Filter by category
+    const filteredRecords = useMemo(() => {
+        if (selectedCategory === 'all') return allRecords;
+        return allRecords.filter(r => getExerciseCategory(r.exercise) === selectedCategory);
+    }, [allRecords, selectedCategory]);
+
+    const handleAddRm = async () => {
+        if (!newRm.weight.trim()) return;
 
         setSaving(true);
-        try {
-            const res = await addPersonalRecord({
-                category,
-                exercise_name: exerciseName,
-                formatted_value: formattedValue,
-                proof_url: proofUrl || undefined
-            });
+        const newItem: FeaturedRmItem = {
+            id: Date.now(),
+            exercise: newRm.exercise,
+            weight: newRm.weight.trim(),
+            unit: newRm.unit.toUpperCase()
+        };
 
-            if (res.success && res.pr) {
-                const newPrs = [res.pr, ...prs];
-                setPrs(newPrs);
-                onPRsUpdated(newPrs);
-                setIsAddModalOpen(false);
-                setFormattedValue('');
-                setProofUrl('');
+        const updated = [...rms, newItem];
+        setRms(updated);
+        setNewRm(prev => ({ ...prev, weight: '' }));
+
+        if (onFeaturedRmsUpdated) {
+            onFeaturedRmsUpdated(updated);
+        }
+
+        try {
+            const { data: { user } } = await supabase.auth.getUser();
+            if (user) {
+                await supabase.from('profiles').update({ featured_rms: updated }).eq('id', user.id);
             }
         } catch (err) {
-            console.error(err);
+            console.error("Error saving featured RM:", err);
         } finally {
             setSaving(false);
         }
     };
 
-    const handleDelete = async (prId: string) => {
-        if (!confirm("¿Seguro que deseas eliminar este Récord Personal?")) return;
+    const handleRemoveRm = async (id: string | number) => {
+        const updated = rms.filter(r => r.id !== id);
+        setRms(updated);
+
+        if (onFeaturedRmsUpdated) {
+            onFeaturedRmsUpdated(updated);
+        }
 
         try {
-            const res = await deletePersonalRecord(prId);
-            if (res.success) {
-                const updated = prs.filter(p => p.id !== prId);
-                setPrs(updated);
-                onPRsUpdated(updated);
+            const { data: { user } } = await supabase.auth.getUser();
+            if (user) {
+                await supabase.from('profiles').update({ featured_rms: updated }).eq('id', user.id);
             }
         } catch (err) {
-            console.error(err);
+            console.error("Error deleting featured RM:", err);
         }
     };
 
     return (
-        <div className="space-y-6">
-            {/* Header + Add button */}
-            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-                <div>
-                    <h3 className="text-xl font-extrabold text-white flex items-center gap-2">
-                        <Trophy className="w-5 h-5 text-amber-400" />
-                        Libro de Récords Personales (PRs / PBs)
-                    </h3>
-                    <p className="text-xs text-slate-400">
-                        Marcas oficiales y de entrenamiento registradas en tu perfil de atleta.
-                    </p>
-                </div>
-
-                {isOwner && (
-                    <button
-                        onClick={() => setIsAddModalOpen(true)}
-                        className="px-4 py-2 rounded-xl bg-gradient-to-r from-red-600 to-amber-600 hover:from-red-500 hover:to-amber-500 text-white font-bold text-xs shadow-lg shadow-red-900/20 flex items-center gap-1.5 transition-all"
-                    >
-                        <Plus className="w-4 h-4" />
-                        Añadir Nuevo PR
-                    </button>
-                )}
+        <div className="space-y-4">
+            {/* Header Title - Exact Match to Screenshot */}
+            <div className="flex items-center justify-between pt-1">
+                <label className="text-[10px] font-black font-outfit uppercase tracking-[0.2em] text-gray-500 ml-1">
+                    RÉCORDS PERSONALES DESTACADOS
+                </label>
+                <span className="text-[9px] font-black font-outfit uppercase tracking-wider text-gray-600">
+                    {filteredRecords.length} {filteredRecords.length === 1 ? 'Marca' : 'Marcas'}
+                </span>
             </div>
 
-            {/* Category Filter Tabs */}
-            <div className="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none">
-                {CATEGORIES.map((cat) => {
-                    const Icon = cat.icon;
-                    const isActive = activeTab === cat.key;
+            {/* Subtle Filter Pills */}
+            <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none">
+                {[
+                    { key: 'all', label: 'Todos' },
+                    { key: 'lifting', label: 'Halterofilia' },
+                    { key: 'power', label: 'Fuerza' },
+                    { key: 'cardio', label: 'Cardio & Hyrox' },
+                    { key: 'wod', label: 'WODs' },
+                ].map(cat => {
+                    const isActive = selectedCategory === cat.key;
                     return (
                         <button
                             key={cat.key}
-                            onClick={() => setActiveTab(cat.key)}
-                            className={`px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all flex items-center gap-1.5 border ${isActive
-                                    ? 'bg-red-500/15 border-red-500/40 text-red-400'
-                                    : 'bg-slate-900 border-slate-800 text-slate-400 hover:bg-slate-800 hover:text-slate-200'
-                                }`}
+                            onClick={() => setSelectedCategory(cat.key as any)}
+                            className={`px-3 py-1.5 rounded-xl text-[10px] font-bold font-outfit uppercase tracking-wider whitespace-nowrap transition-all border ${
+                                isActive
+                                    ? 'bg-[#DC2626] border-red-500 text-white shadow-[0_0_12px_rgba(220,38,38,0.3)]'
+                                    : 'bg-black/40 border-white/[0.06] text-gray-400 hover:text-white hover:bg-white/[0.04]'
+                            }`}
                         >
-                            <Icon className="w-3.5 h-3.5" />
                             {cat.label}
                         </button>
                     );
                 })}
             </div>
 
-            {/* Grid of PR Cards */}
-            {filteredPrs.length > 0 ? (
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                    {filteredPrs.map((pr) => (
-                        <motion.div
-                            key={pr.id}
-                            initial={{ opacity: 0, y: 10 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            className="relative group bg-slate-900/90 border border-slate-800/90 hover:border-red-500/40 rounded-2xl p-4 shadow-lg transition-all"
-                        >
-                            <div className="flex items-start justify-between">
-                                <div>
-                                    <div className="text-xs uppercase tracking-wider font-semibold text-slate-400 mb-1">
-                                        {pr.category.replace('_', ' ')}
+            {/* List of Records - Exact Row Design from Screenshot */}
+            <div className="space-y-2">
+                <AnimatePresence initial={false}>
+                    {filteredRecords.map((rm) => {
+                        const cat = getExerciseCategory(rm.exercise);
+                        const isCardio = cat === 'cardio';
+
+                        return (
+                            <motion.div
+                                key={rm.id}
+                                layout
+                                initial={{ opacity: 0, y: 4 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                exit={{ opacity: 0, scale: 0.98 }}
+                                className="flex items-center justify-between bg-black/40 p-3.5 rounded-2xl border border-white/[0.06] hover:border-white/10 transition-colors group"
+                            >
+                                <div className="flex items-center gap-3 min-w-0">
+                                    <div className="w-9 h-9 bg-[#DC2626]/10 rounded-xl flex items-center justify-center text-[#DC2626] shrink-0">
+                                        {isCardio ? (
+                                            <Timer className="w-4 h-4" />
+                                        ) : (
+                                            <Dumbbell className="w-4 h-4" />
+                                        )}
                                     </div>
-                                    <h4 className="text-base font-bold text-white group-hover:text-red-400 transition-colors">
-                                        {pr.exercise_name}
-                                    </h4>
-                                </div>
-
-                                {pr.is_verified ? (
-                                    <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                                        <CheckCircle className="w-3 h-3" /> Verificado
-                                    </span>
-                                ) : (
-                                    <span className="text-[10px] text-slate-500 font-mono">
-                                        Personal
-                                    </span>
-                                )}
-                            </div>
-
-                            <div className="mt-3 flex items-baseline justify-between border-t border-slate-800/80 pt-3">
-                                <div className="text-2xl font-black text-amber-400 font-mono tracking-tight">
-                                    {pr.formatted_value}
+                                    <div className="min-w-0">
+                                        <p className="text-sm font-bold text-white font-outfit truncate leading-tight">
+                                            {rm.exercise}
+                                        </p>
+                                        <p className="text-[10px] text-gray-500 font-bold uppercase tracking-wider mt-0.5">
+                                            {rm.weight} {rm.unit || 'KG'}
+                                        </p>
+                                    </div>
                                 </div>
 
                                 {isOwner && (
                                     <button
-                                        onClick={() => handleDelete(pr.id)}
-                                        className="opacity-0 group-hover:opacity-100 p-1 text-slate-500 hover:text-red-400 transition-opacity"
-                                        title="Eliminar PR"
+                                        type="button"
+                                        onClick={() => handleRemoveRm(rm.id!)}
+                                        className="p-2 text-gray-600 hover:text-[#DC2626] transition-colors shrink-0"
+                                        title="Eliminar marca"
                                     >
-                                        <Trash2 className="w-4 h-4" />
+                                        <X className="w-4 h-4" />
                                     </button>
                                 )}
-                            </div>
+                            </motion.div>
+                        );
+                    })}
+                </AnimatePresence>
 
-                            {pr.proof_url && (
-                                <a
-                                    href={pr.proof_url}
-                                    target="_blank"
-                                    rel="noreferrer"
-                                    className="inline-flex items-center gap-1 text-[11px] text-slate-400 hover:text-red-400 mt-2 transition-colors"
-                                >
-                                    Ver prueba / Strava <ExternalLink className="w-3 h-3" />
-                                </a>
-                            )}
-                        </motion.div>
-                    ))}
-                </div>
-            ) : (
-                <div className="text-center py-12 bg-slate-900/50 rounded-2xl border border-slate-800 text-slate-500 text-sm">
-                    No hay récords guardados en esta categoría aún.
-                </div>
-            )}
-
-            {/* Add PR Modal */}
-            <AnimatePresence>
-                {isAddModalOpen && (
-                    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
-                        <motion.div
-                            initial={{ opacity: 0, scale: 0.95 }}
-                            animate={{ opacity: 1, scale: 1 }}
-                            exit={{ opacity: 0, scale: 0.95 }}
-                            className="w-full max-w-md bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl text-slate-100 space-y-4"
-                        >
-                            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-                                <h3 className="text-base font-bold flex items-center gap-2">
-                                    <Trophy className="w-4 h-4 text-amber-400" /> Registrar Nuevo PR
-                                </h3>
-                                <button onClick={() => setIsAddModalOpen(false)} className="text-slate-400 hover:text-white">
-                                    <X className="w-5 h-5" />
-                                </button>
-                            </div>
-
-                            <form onSubmit={handleAddPR} className="space-y-4">
-                                <div>
-                                    <label className="text-xs font-semibold text-slate-400 uppercase tracking-wider block mb-1">
-                                        Categoría
-                                    </label>
-                                    <select
-                                        value={category}
-                                        onChange={(e) => setCategory(e.target.value)}
-                                        className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-red-500"
-                                    >
-                                        <option value="endurance">Carrera & Cardio (5K, 10K, 21K, 1K Row...)</option>
-                                        <option value="olympic_lifting">Halterofilia (Snatch, Clean & Jerk...)</option>
-                                        <option value="powerlifting">Fuerza Máxima (Squat, Deadlift, Bench...)</option>
-                                        <option value="functional">Benchmark WODs (Fran, Grace, Murph...)</option>
-                                        <option value="hyrox">Hyrox / DEKA (Open Time, Pro Time...)</option>
-                                    </select>
-                                </div>
-
-                                <div>
-                                    <label className="text-xs font-semibold text-slate-400 uppercase tracking-wider block mb-1">
-                                        Ejercicio / Prueba
-                                    </label>
-                                    <input
-                                        type="text"
-                                        value={exerciseName}
-                                        onChange={(e) => setExerciseName(e.target.value)}
-                                        placeholder="Ej. Snatch, 5K, Clean & Jerk, Hyrox Pro"
-                                        required
-                                        className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-red-500"
-                                    />
-                                </div>
-
-                                <div>
-                                    <label className="text-xs font-semibold text-slate-400 uppercase tracking-wider block mb-1">
-                                        Marca / Tiempo / Peso
-                                    </label>
-                                    <input
-                                        type="text"
-                                        value={formattedValue}
-                                        onChange={(e) => setFormattedValue(e.target.value)}
-                                        placeholder="Ej. 19:45 (tiempo) o 105 kg (peso)"
-                                        required
-                                        className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-red-500"
-                                    />
-                                </div>
-
-                                <div>
-                                    <label className="text-xs font-semibold text-slate-400 uppercase tracking-wider block mb-1">
-                                        Enlace de prueba / Strava (Opcional)
-                                    </label>
-                                    <input
-                                        type="url"
-                                        value={proofUrl}
-                                        onChange={(e) => setProofUrl(e.target.value)}
-                                        placeholder="https://strava.com/activities/..."
-                                        className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-red-500"
-                                    />
-                                </div>
-
-                                <div className="flex justify-end gap-2 pt-3 border-t border-slate-800">
-                                    <button
-                                        type="button"
-                                        onClick={() => setIsAddModalOpen(false)}
-                                        className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-400 hover:bg-slate-800"
-                                    >
-                                        Cancelar
-                                    </button>
-                                    <button
-                                        type="submit"
-                                        disabled={saving}
-                                        className="px-4 py-2 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-red-600 to-amber-600 hover:from-red-500 hover:to-amber-500 shadow-md"
-                                    >
-                                        {saving ? 'Guardando...' : 'Guardar Récord'}
-                                    </button>
-                                </div>
-                            </form>
-                        </motion.div>
+                {filteredRecords.length === 0 && (
+                    <div className="text-center py-8 bg-black/30 rounded-2xl border border-white/[0.06] text-gray-500 text-xs font-outfit">
+                        No hay marcas registradas en esta categoría aún.
                     </div>
                 )}
-            </AnimatePresence>
+            </div>
+
+            {/* Inline Add Record Row - Exact Match to Settings Layout */}
+            {isOwner && (
+                <div className="pt-2">
+                    <div className="flex gap-2">
+                        <select
+                            value={newRm.exercise}
+                            onChange={(e) => setNewRm({ ...newRm, exercise: e.target.value })}
+                            className="flex-1 bg-black/40 border border-white/10 rounded-xl p-3 text-white text-xs font-bold outline-none focus:border-[#DC2626]/50 min-w-0 transition-colors"
+                        >
+                            {PRESET_EXERCISES.map(ex => (
+                                <option key={ex} value={ex} className="bg-black text-white">{ex}</option>
+                            ))}
+                        </select>
+                        <input
+                            type="text"
+                            placeholder="0"
+                            value={newRm.weight}
+                            onChange={(e) => setNewRm({ ...newRm, weight: e.target.value })}
+                            onKeyDown={(e) => {
+                                if (e.key === 'Enter') {
+                                    e.preventDefault();
+                                    handleAddRm();
+                                }
+                            }}
+                            className="w-16 md:w-20 bg-black/40 border border-white/10 rounded-xl p-3 text-white text-center text-xs font-bold outline-none focus:border-[#DC2626]/50 transition-colors"
+                        />
+                        <select
+                            value={newRm.unit}
+                            onChange={(e) => setNewRm({ ...newRm, unit: e.target.value })}
+                            className="w-16 md:w-20 bg-black/40 border border-white/10 rounded-xl p-3 text-white text-xs font-bold outline-none focus:border-[#DC2626]/50 transition-colors"
+                        >
+                            <option value="KG" className="bg-black text-white">KG</option>
+                            <option value="LB" className="bg-black text-white">LB</option>
+                            <option value="MIN" className="bg-black text-white">MIN</option>
+                            <option value="TIME" className="bg-black text-white">TIME</option>
+                        </select>
+                        <button
+                            type="button"
+                            onClick={handleAddRm}
+                            disabled={saving || !newRm.weight}
+                            className="p-3 bg-[#DC2626] hover:bg-red-700 disabled:opacity-40 text-white rounded-xl transition-all shrink-0 shadow-[0_0_15px_rgba(220,38,38,0.3)] active:scale-95 flex items-center justify-center"
+                            title="Añadir marca"
+                        >
+                            <Plus className="w-4 h-4" />
+                        </button>
+                    </div>
+                </div>
+            )}
         </div>
     );
 }

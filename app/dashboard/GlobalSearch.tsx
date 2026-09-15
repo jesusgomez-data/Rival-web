@@ -69,7 +69,7 @@ export default function GlobalSearch() {
                     onFocus={() => { if (results.length > 0) setIsOpen(true); }}
                     onKeyDown={(e) => {
                         if (e.key === 'Enter' && query) {
-                            handleSelect(`/dashboard/community?q=${encodeURIComponent(query)}`);
+                            handleSelect(`/dashboard/explore?q=${encodeURIComponent(query)}`);
                         }
                     }}
                     placeholder="Buscar atletas, gimnasios..."
@@ -128,7 +128,7 @@ export default function GlobalSearch() {
                         {results.length > 0 && (
                             <div className="p-2 border-t border-border">
                                 <button
-                                    onClick={() => handleSelect(`/dashboard/community?q=${encodeURIComponent(query)}`)}
+                                    onClick={() => handleSelect(`/dashboard/explore?q=${encodeURIComponent(query)}`)}
                                     className="w-full py-2 px-4 rounded-xl text-[10px] font-black uppercase tracking-widest text-brand-red bg-brand-red/10 hover:bg-brand-red hover:text-white transition-all text-center"
                                 >
                                     Ver todos los resultados para "{query}"

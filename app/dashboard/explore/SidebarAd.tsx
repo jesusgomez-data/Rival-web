@@ -103,7 +103,7 @@ export default function SidebarAd({ tier }: { tier: string }) {
                         ref={videoRef}
                         src={ad.image_url}
                         autoPlay
-                        muted={!isVisible || (typeof document !== 'undefined' && document.hidden)}
+                        muted
                         loop
                         playsInline
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"

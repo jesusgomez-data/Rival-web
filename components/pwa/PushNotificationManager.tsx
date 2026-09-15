@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Bell, X } from "lucide-react";
-import { savePushSubscription } from "@/app/dashboard/subscription-actions";
+import { savePushSubscription, removePushSubscription } from "@/app/dashboard/subscription-actions";
 
 function urlBase64ToUint8Array(base64String: string) {
     const padding = '='.repeat((4 - base64String.length % 4) % 4);
@@ -13,8 +13,8 @@ function urlBase64ToUint8Array(base64String: string) {
     return outputArray;
 }
 
-async function registerPushSubscription() {
-    if (!('serviceWorker' in navigator) || !('PushManager' in window)) return;
+export async function registerPushSubscription() {
+    if (typeof window === 'undefined' || !('serviceWorker' in navigator) || !('PushManager' in window)) return;
     try {
         const registration = await navigator.serviceWorker.ready;
         let subscription = await registration.pushManager.getSubscription();
@@ -34,6 +34,19 @@ async function registerPushSubscription() {
         }
     } catch (err) {
         console.error("Push registration failed:", err);
+    }
+}
+
+export async function unregisterPushSubscription() {
+    if (typeof window === 'undefined' || !('serviceWorker' in navigator) || !('PushManager' in window)) return;
+    try {
+        const registration = await navigator.serviceWorker.ready;
+        const subscription = await registration.pushManager.getSubscription();
+        if (subscription) {
+            await removePushSubscription(subscription.endpoint);
+        }
+    } catch (err) {
+        console.warn("Push unregistration failed:", err);
     }
 }
 

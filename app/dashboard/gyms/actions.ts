@@ -242,6 +242,12 @@ export async function createCenter(orgId: string, formData: FormData) {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return { error: "Not authenticated" };
 
+    // Strict Plan Gating: Multi-sede requires Elite plan
+    const { data: org } = await supabase.from('organizations').select('plan, owner_id').eq('id', orgId).single();
+    if (org?.plan !== 'elite') {
+        return { error: "La gestión de sedes múltiples es una función exclusiva del Plan Elite. Actualiza tu membresía para habilitar sedes ilimitadas." };
+    }
+
     const name = formData.get('name') as string;
     const city = formData.get('city') as string;
     const country = formData.get('country') as string;

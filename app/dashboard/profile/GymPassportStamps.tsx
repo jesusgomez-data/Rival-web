@@ -1,11 +1,12 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
-    Building2, MapPin, Plus, Trash2, Shield, Compass, Sparkles, X
+    Building2, MapPin, Plus, Trash2, Shield, Compass, Sparkles, X, Check, Search, ShieldCheck, Loader2
 } from "lucide-react";
-import { addGymStamp, deleteGymStamp } from "./identity-actions";
+import { addGymStamp, deleteGymStamp, searchRegisteredGyms } from "./identity-actions";
+import Image from "next/image";
 
 interface GymStampItem {
     id: string;
@@ -14,6 +15,8 @@ interface GymStampItem {
     stamp_type?: 'home_box' | 'visited' | 'seminar' | 'guest';
     visit_count?: number;
     last_visited_at?: string;
+    gym_id?: string;
+    logo_url?: string;
 }
 
 interface GymPassportStampsProps {
@@ -27,33 +30,131 @@ export default function GymPassportStamps({ stamps: initialStamps, isOwner, onSt
     const [isAddModalOpen, setIsAddModalOpen] = useState(false);
     const [saving, setSaving] = useState(false);
 
+    // Sync with initial props & localStorage
+    useEffect(() => {
+        if (initialStamps && initialStamps.length > 0) {
+            setStamps(initialStamps);
+            if (typeof window !== 'undefined') {
+                try {
+                    localStorage.setItem('rivalfit_gym_stamps', JSON.stringify(initialStamps));
+                } catch (e) {}
+            }
+        } else if (typeof window !== 'undefined') {
+            try {
+                const cached = localStorage.getItem('rivalfit_gym_stamps');
+                if (cached) {
+                    const parsed = JSON.parse(cached);
+                    if (Array.isArray(parsed) && parsed.length > 0) {
+                        setStamps(parsed);
+                        onStampsUpdated(parsed);
+                    }
+                }
+            } catch (e) {}
+        }
+    }, [initialStamps]);
+
     // Form state
     const [gymName, setGymName] = useState('');
     const [location, setLocation] = useState('');
-    const [stampType, setStampType] = useState<'home_box' | 'visited' | 'seminar' | 'guest'>('visited');
+    const [stampType, setStampType] = useState<'home_box' | 'visited' | 'seminar' | 'guest'>('home_box');
+    const [selectedGymId, setSelectedGymId] = useState<string | null>(null);
+    const [selectedLogoUrl, setSelectedLogoUrl] = useState<string | null>(null);
+
+    // Live search state for registered gyms
+    const [gymQuery, setGymQuery] = useState('');
+    const [gymSuggestions, setGymSuggestions] = useState<any[]>([]);
+    const [isSearchingGym, setIsSearchingGym] = useState(false);
+    const [showDropdown, setShowDropdown] = useState(false);
+    const searchRef = useRef<HTMLDivElement>(null);
+
+    // Debounced search for registered centers
+    useEffect(() => {
+        if (!gymQuery || gymQuery.trim().length < 2) {
+            setGymSuggestions([]);
+            setShowDropdown(false);
+            return;
+        }
+
+        const timer = setTimeout(async () => {
+            setIsSearchingGym(true);
+            try {
+                const results = await searchRegisteredGyms(gymQuery);
+                setGymSuggestions(results || []);
+                setShowDropdown(true);
+            } catch (e) {
+                console.error(e);
+            } finally {
+                setIsSearchingGym(false);
+            }
+        }, 250);
+
+        return () => clearTimeout(timer);
+    }, [gymQuery]);
+
+    // Close dropdown on outside click
+    useEffect(() => {
+        function handleClickOutside(event: MouseEvent) {
+            if (searchRef.current && !searchRef.current.contains(event.target as Node)) {
+                setShowDropdown(false);
+            }
+        }
+        document.addEventListener("mousedown", handleClickOutside);
+        return () => document.removeEventListener("mousedown", handleClickOutside);
+    }, []);
+
+    const handleSelectRegisteredGym = (gym: any) => {
+        setGymName(gym.name);
+        setGymQuery(gym.name);
+        if (gym.location) setLocation(gym.location);
+        setSelectedGymId(gym.id);
+        setSelectedLogoUrl(gym.logo_url || null);
+        setShowDropdown(false);
+    };
+
+    const handleManualGymInput = (val: string) => {
+        setGymQuery(val);
+        setGymName(val);
+        setSelectedGymId(null);
+        setSelectedLogoUrl(null);
+    };
 
     const handleAddStamp = async (e: React.FormEvent) => {
         e.preventDefault();
-        if (!gymName) return;
+        const finalName = gymName.trim() || gymQuery.trim();
+        if (!finalName) return;
 
         setSaving(true);
         try {
             const res = await addGymStamp({
-                gym_name: gymName,
-                location,
-                stamp_type: stampType
+                gym_name: finalName,
+                location: location.trim(),
+                stamp_type: stampType,
+                gym_id: selectedGymId || undefined,
+                logo_url: selectedLogoUrl || undefined
             });
 
             if (res.success && res.stamp) {
-                const updated = [res.stamp, ...stamps];
+                const updated = [res.stamp, ...stamps.filter(s => s.id !== res.stamp.id)];
                 setStamps(updated);
                 onStampsUpdated(updated);
+                if (typeof window !== 'undefined') {
+                    try {
+                        localStorage.setItem('rivalfit_gym_stamps', JSON.stringify(updated));
+                    } catch (e) {}
+                }
                 setIsAddModalOpen(false);
                 setGymName('');
+                setGymQuery('');
                 setLocation('');
+                setSelectedGymId(null);
+                setSelectedLogoUrl(null);
+                window.dispatchEvent(new CustomEvent('profile-updated'));
+            } else {
+                alert(res.error || "No se pudo guardar el sello.");
             }
-        } catch (err) {
-            console.error(err);
+        } catch (err: any) {
+            console.error("Error adding stamp:", err);
+            alert("Error al guardar el sello: " + (err?.message || "Inténtalo de nuevo"));
         } finally {
             setSaving(false);
         }
@@ -68,6 +169,11 @@ export default function GymPassportStamps({ stamps: initialStamps, isOwner, onSt
                 const updated = stamps.filter(s => s.id !== stampId);
                 setStamps(updated);
                 onStampsUpdated(updated);
+                if (typeof window !== 'undefined') {
+                    try {
+                        localStorage.setItem('rivalfit_gym_stamps', JSON.stringify(updated));
+                    } catch (e) {}
+                }
             }
         } catch (err) {
             console.error(err);
@@ -76,24 +182,32 @@ export default function GymPassportStamps({ stamps: initialStamps, isOwner, onSt
 
     return (
         <div className="space-y-6">
+            {/* Header */}
             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                 <div>
-                    <h3 className="text-xl font-extrabold text-white flex items-center gap-2">
-                        <Compass className="w-5 h-5 text-amber-400" />
-                        Pasaporte de Gimnasios & Centros Visitados
+                    <h3 className="text-xl font-outfit font-black text-white italic uppercase tracking-tight flex items-center gap-2">
+                        <Compass className="w-5 h-5 text-red-500" />
+                        Pasaporte de Gimnasios & Boxes
                     </h3>
-                    <p className="text-xs text-slate-400">
-                        Historial de boxes, gimnasios y centros de entrenamiento donde has entrenado.
+                    <p className="text-xs text-gray-400 mt-0.5">
+                        Centros oficiales y boxes donde has forjado tu entrenamiento.
                     </p>
                 </div>
 
                 {isOwner && (
                     <button
-                        onClick={() => setIsAddModalOpen(true)}
-                        className="px-4 py-2 rounded-xl bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-500 hover:to-orange-500 text-white font-bold text-xs shadow-lg shadow-amber-900/20 flex items-center gap-1.5 transition-all"
+                        onClick={() => {
+                            setGymName('');
+                            setGymQuery('');
+                            setLocation('');
+                            setSelectedGymId(null);
+                            setSelectedLogoUrl(null);
+                            setIsAddModalOpen(true);
+                        }}
+                        className="px-4 py-2 rounded-xl bg-gradient-to-r from-red-600 to-rose-700 hover:from-red-500 hover:to-rose-600 text-white font-black text-xs uppercase tracking-wider shadow-[0_0_20px_rgba(220,38,38,0.3)] flex items-center gap-2 transition-all cursor-pointer border border-red-500/30 active:scale-95"
                     >
                         <Plus className="w-4 h-4" />
-                        Añadir Sello de Centro
+                        Añadir Sello
                     </button>
                 )}
             </div>
@@ -106,34 +220,45 @@ export default function GymPassportStamps({ stamps: initialStamps, isOwner, onSt
                         return (
                             <motion.div
                                 key={stamp.id}
-                                initial={{ opacity: 0, y: 10 }}
+                                initial={{ opacity: 0, y: 8 }}
                                 animate={{ opacity: 1, y: 0 }}
-                                className={`relative group bg-slate-900/90 border rounded-2xl p-5 shadow-lg transition-all ${isHomeBox
-                                        ? 'border-amber-500/50 bg-gradient-to-br from-amber-950/20 to-slate-900'
-                                        : 'border-slate-800/90 hover:border-amber-500/30'
+                                className={`relative group bg-[#0c0f14] border rounded-2xl p-4 shadow-lg transition-all ${isHomeBox
+                                        ? 'border-amber-500/40 bg-gradient-to-b from-amber-500/[0.08] to-[#0c0f14]'
+                                        : 'border-white/[0.07] hover:border-red-500/40'
                                     }`}
                             >
-                                <div className="flex items-start justify-between">
-                                    <div className="flex items-center gap-3">
-                                        <div className={`w-10 h-10 rounded-xl flex items-center justify-center border ${isHomeBox
-                                                ? 'bg-amber-500/20 border-amber-500/40 text-amber-400'
-                                                : 'bg-slate-800 border-slate-700 text-slate-400'
+                                <div className="flex items-start justify-between gap-3">
+                                    <div className="flex items-center gap-3 min-w-0">
+                                        <div className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 border overflow-hidden ${isHomeBox
+                                                ? 'bg-amber-500/10 border-amber-500/30 text-amber-400'
+                                                : 'bg-white/[0.04] border-white/10 text-gray-400'
                                             }`}>
-                                            <Building2 className="w-5 h-5" />
+                                            {stamp.logo_url ? (
+                                                <img src={stamp.logo_url} alt="" className="w-full h-full object-cover" />
+                                            ) : (
+                                                <Building2 className="w-5 h-5" />
+                                            )}
                                         </div>
 
-                                        <div>
-                                            {isHomeBox && (
-                                                <span className="text-[10px] font-extrabold text-amber-400 uppercase tracking-wider block">
-                                                    ⭐ Home Box Principal
-                                                </span>
-                                            )}
-                                            <h4 className="text-base font-bold text-white group-hover:text-amber-400 transition-colors">
+                                        <div className="min-w-0">
+                                            <div className="flex items-center gap-1.5 flex-wrap">
+                                                {isHomeBox && (
+                                                    <span className="text-[9px] font-black text-amber-400 uppercase tracking-widest flex items-center gap-1 bg-amber-500/10 px-1.5 py-0.5 rounded border border-amber-500/20">
+                                                        ★ Home Box
+                                                    </span>
+                                                )}
+                                                {stamp.gym_id && (
+                                                    <span className="text-[9px] font-black text-emerald-400 uppercase tracking-widest flex items-center gap-0.5 bg-emerald-500/10 px-1.5 py-0.5 rounded border border-emerald-500/20">
+                                                        <ShieldCheck className="w-2.5 h-2.5" /> Oficial
+                                                    </span>
+                                                )}
+                                            </div>
+                                            <h4 className="text-sm font-bold text-white group-hover:text-red-400 transition-colors truncate mt-0.5">
                                                 {stamp.gym_name}
                                             </h4>
                                             {stamp.location && (
-                                                <p className="text-xs text-slate-400 flex items-center gap-1 mt-0.5">
-                                                    <MapPin className="w-3 h-3 text-slate-500" />
+                                                <p className="text-[11px] text-gray-400 flex items-center gap-1 mt-0.5 truncate">
+                                                    <MapPin className="w-3 h-3 text-gray-500 shrink-0" />
                                                     {stamp.location}
                                                 </p>
                                             )}
@@ -143,7 +268,7 @@ export default function GymPassportStamps({ stamps: initialStamps, isOwner, onSt
                                     {isOwner && (
                                         <button
                                             onClick={() => handleDelete(stamp.id)}
-                                            className="opacity-0 group-hover:opacity-100 p-1 text-slate-500 hover:text-red-400 transition-opacity"
+                                            className="opacity-0 group-hover:opacity-100 p-1.5 rounded-lg hover:bg-red-500/10 text-gray-500 hover:text-red-400 transition-all cursor-pointer"
                                             title="Eliminar sello"
                                         >
                                             <Trash2 className="w-4 h-4" />
@@ -151,72 +276,170 @@ export default function GymPassportStamps({ stamps: initialStamps, isOwner, onSt
                                     )}
                                 </div>
 
-                                <div className="mt-4 flex items-center justify-between border-t border-slate-800/80 pt-3 text-xs text-slate-500 font-mono">
-                                    <span>Sello #{stamp.id.slice(0, 6)}</span>
-                                    <span className="text-amber-400 font-semibold">{stamp.visit_count || 1} Visita(s)</span>
+                                <div className="mt-3.5 flex items-center justify-between border-t border-white/[0.05] pt-2.5 text-[10px] text-gray-400 font-mono">
+                                    <span className="text-gray-400">SELLO #RF-{stamp.id.slice(0, 4).toUpperCase()}</span>
+                                    <span className="text-white font-bold bg-white/[0.04] px-2 py-0.5 rounded border border-white/5">
+                                        {stamp.visit_count || 1} Visita(s)
+                                    </span>
                                 </div>
                             </motion.div>
                         );
                     })}
                 </div>
             ) : (
-                <div className="text-center py-12 bg-slate-900/50 rounded-2xl border border-slate-800 text-slate-500 text-sm">
+                <div className="text-center py-12 bg-[#0c0f14] rounded-2xl border border-white/[0.06] text-gray-400 text-xs font-medium">
                     No has registrado sellos de gimnasios o boxes aún.
                 </div>
             )}
 
-            {/* Add Gym Stamp Modal */}
+            {/* Add Gym Stamp Modal (RivalFit Modernized) */}
             <AnimatePresence>
                 {isAddModalOpen && (
                     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
                         <motion.div
-                            initial={{ opacity: 0, scale: 0.95 }}
-                            animate={{ opacity: 1, scale: 1 }}
-                            exit={{ opacity: 0, scale: 0.95 }}
-                            className="w-full max-w-md bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl text-slate-100 space-y-4"
+                            initial={{ opacity: 0, scale: 0.96, y: 10 }}
+                            animate={{ opacity: 1, scale: 1, y: 0 }}
+                            exit={{ opacity: 0, scale: 0.96, y: 10 }}
+                            className="w-full max-w-md bg-[#0c0f14] border border-white/10 rounded-3xl p-6 shadow-2xl text-white space-y-5 relative overflow-hidden"
                         >
-                            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-                                <h3 className="text-base font-bold flex items-center gap-2">
-                                    <Compass className="w-4 h-4 text-amber-400" /> Añadir Sello de Gimnasio
-                                </h3>
-                                <button onClick={() => setIsAddModalOpen(false)} className="text-slate-400 hover:text-white">
+                            {/* Accent Glow Header */}
+                            <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-red-600 via-rose-500 to-amber-500" />
+
+                            <div className="flex items-center justify-between border-b border-white/[0.08] pb-3">
+                                <div className="flex items-center gap-2.5">
+                                    <div className="w-8 h-8 rounded-xl bg-red-500/10 border border-red-500/20 flex items-center justify-center text-red-400">
+                                        <Compass className="w-4 h-4" />
+                                    </div>
+                                    <div>
+                                        <h3 className="text-base font-outfit font-black italic uppercase tracking-tight text-white">
+                                            Añadir Sello de Centro
+                                        </h3>
+                                        <p className="text-[10px] text-gray-400 uppercase tracking-widest font-mono">
+                                            RivalFit Athlete Passport
+                                        </p>
+                                    </div>
+                                </div>
+                                <button
+                                    onClick={() => setIsAddModalOpen(false)}
+                                    className="p-1.5 rounded-lg text-gray-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+                                >
                                     <X className="w-5 h-5" />
                                 </button>
                             </div>
 
                             <form onSubmit={handleAddStamp} className="space-y-4">
+                                {/* Stamp Type */}
                                 <div>
-                                    <label className="text-xs font-semibold text-slate-400 uppercase tracking-wider block mb-1">
+                                    <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest block mb-1.5">
                                         Tipo de Sello
                                     </label>
-                                    <select
-                                        value={stampType}
-                                        onChange={(e: any) => setStampType(e.target.value)}
-                                        className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-500"
-                                    >
-                                        <option value="visited">Gimnasio / Box Visitado</option>
-                                        <option value="home_box">Home Box / Gimnasio Principal</option>
-                                        <option value="seminar">Seminario / Stage de Entrenamiento</option>
-                                        <option value="guest">Atleta Invitado / Drop-in</option>
-                                    </select>
+                                    <div className="relative">
+                                        <select
+                                            value={stampType}
+                                            onChange={(e: any) => setStampType(e.target.value)}
+                                            className="w-full bg-[#12161f] border border-white/10 rounded-xl px-3.5 py-2.5 text-xs font-semibold text-white focus:outline-none focus:border-red-500/60 transition-colors cursor-pointer appearance-none"
+                                        >
+                                            <option value="home_box">⭐ Home Box / Gimnasio Principal</option>
+                                            <option value="visited">📍 Gimnasio / Box Visitado</option>
+                                            <option value="guest">⚡ Atleta Invitado / Drop-in</option>
+                                            <option value="seminar">🏆 Seminario / Stage de Entrenamiento</option>
+                                        </select>
+                                    </div>
                                 </div>
 
-                                <div>
-                                    <label className="text-xs font-semibold text-slate-400 uppercase tracking-wider block mb-1">
-                                        Nombre del Centro / Box
-                                    </label>
-                                    <input
-                                        type="text"
-                                        value={gymName}
-                                        onChange={(e) => setGymName(e.target.value)}
-                                        placeholder="Ej. CrossFit Madrid Central, Gymkhana Fitness"
-                                        required
-                                        className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-500"
-                                    />
+                                {/* Gym Name with Dual Live Search / Manual Input */}
+                                <div ref={searchRef} className="relative">
+                                    <div className="flex items-center justify-between mb-1.5">
+                                        <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest">
+                                            Nombre del Centro / Box
+                                        </label>
+                                        {selectedGymId && (
+                                            <span className="text-[9px] font-black text-emerald-400 flex items-center gap-1 uppercase tracking-wider">
+                                                <Check className="w-3 h-3" /> Centro Oficial
+                                            </span>
+                                        )}
+                                    </div>
+
+                                    <div className="relative">
+                                        <input
+                                            type="text"
+                                            value={gymQuery}
+                                            onChange={(e) => handleManualGymInput(e.target.value)}
+                                            onFocus={() => {
+                                                if (gymSuggestions.length > 0) setShowDropdown(true);
+                                            }}
+                                            placeholder="Busca centro en RivalFit o escríbelo libremente..."
+                                            required
+                                            className="w-full bg-[#12161f] border border-white/10 rounded-xl pl-9 pr-8 py-2.5 text-xs font-semibold text-white placeholder-gray-500 focus:outline-none focus:border-red-500/60 transition-colors"
+                                        />
+                                        <Search className="w-4 h-4 text-gray-500 absolute left-3 top-1/2 -translate-y-1/2" />
+                                        {isSearchingGym && (
+                                            <Loader2 className="w-4 h-4 text-red-500 animate-spin absolute right-3 top-1/2 -translate-y-1/2" />
+                                        )}
+                                    </div>
+
+                                    {/* Dropdown with Registered Centers and Manual Selection */}
+                                    {showDropdown && (
+                                        <div className="absolute top-full left-0 right-0 mt-1.5 bg-[#12161f] border border-white/10 rounded-2xl shadow-2xl z-50 max-h-56 overflow-y-auto p-1.5 space-y-1 backdrop-blur-xl">
+                                            <div className="px-2.5 py-1 text-[9px] font-black uppercase tracking-wider text-gray-400">
+                                                Centros Registrados en RivalFit
+                                            </div>
+
+                                            {gymSuggestions.map((gym) => (
+                                                <button
+                                                    key={gym.id}
+                                                    type="button"
+                                                    onClick={() => handleSelectRegisteredGym(gym)}
+                                                    className="w-full text-left flex items-center justify-between px-3 py-2 rounded-xl hover:bg-white/[0.06] transition-colors group/item cursor-pointer"
+                                                >
+                                                    <div className="flex items-center gap-2.5 min-w-0">
+                                                        <div className="w-8 h-8 rounded-lg bg-red-500/10 border border-red-500/20 flex items-center justify-center shrink-0 overflow-hidden text-red-400">
+                                                            {gym.logo_url ? (
+                                                                <img src={gym.logo_url} alt="" className="w-full h-full object-cover" />
+                                                            ) : (
+                                                                <Building2 className="w-4 h-4" />
+                                                            )}
+                                                        </div>
+                                                        <div className="min-w-0">
+                                                            <div className="text-xs font-bold text-white group-hover/item:text-red-400 truncate">
+                                                                {gym.name}
+                                                            </div>
+                                                            {gym.location && (
+                                                                <div className="text-[10px] text-gray-400 truncate">
+                                                                    {gym.location}
+                                                                </div>
+                                                            )}
+                                                        </div>
+                                                    </div>
+                                                    <span className="text-[9px] font-black uppercase text-emerald-400 bg-emerald-500/10 px-1.5 py-0.5 rounded border border-emerald-500/20 shrink-0 ml-2">
+                                                        Registrado
+                                                    </span>
+                                                </button>
+                                            ))}
+
+                                            {/* Manual Entry Option inside dropdown */}
+                                            <div className="border-t border-white/5 pt-1 mt-1">
+                                                <button
+                                                    type="button"
+                                                    onClick={() => {
+                                                        setGymName(gymQuery);
+                                                        setSelectedGymId(null);
+                                                        setSelectedLogoUrl(null);
+                                                        setShowDropdown(false);
+                                                    }}
+                                                    className="w-full text-left px-3 py-2 rounded-xl hover:bg-white/[0.04] text-[11px] text-gray-300 flex items-center justify-between cursor-pointer"
+                                                >
+                                                    <span>Usar centro manual: <strong className="text-white font-bold">&ldquo;{gymQuery}&rdquo;</strong></span>
+                                                    <span className="text-[9px] font-black uppercase text-gray-500">Manual</span>
+                                                </button>
+                                            </div>
+                                        </div>
+                                    )}
                                 </div>
 
+                                {/* Location */}
                                 <div>
-                                    <label className="text-xs font-semibold text-slate-400 uppercase tracking-wider block mb-1">
+                                    <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest block mb-1.5">
                                         Ubicación / Ciudad
                                     </label>
                                     <input
@@ -224,24 +447,33 @@ export default function GymPassportStamps({ stamps: initialStamps, isOwner, onSt
                                         value={location}
                                         onChange={(e) => setLocation(e.target.value)}
                                         placeholder="Ej. Madrid, España"
-                                        className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-500"
+                                        className="w-full bg-[#12161f] border border-white/10 rounded-xl px-3.5 py-2.5 text-xs font-semibold text-white placeholder-gray-500 focus:outline-none focus:border-red-500/60 transition-colors"
                                     />
                                 </div>
 
-                                <div className="flex justify-end gap-2 pt-3 border-t border-slate-800">
+                                {/* Actions */}
+                                <div className="flex items-center justify-end gap-3 pt-4 border-t border-white/[0.08]">
                                     <button
                                         type="button"
                                         onClick={() => setIsAddModalOpen(false)}
-                                        className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-400 hover:bg-slate-800"
+                                        className="px-4 py-2.5 rounded-xl text-xs font-black uppercase tracking-widest text-gray-300 bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 transition-all cursor-pointer active:scale-95"
                                     >
-                                        Cancelar
+                                        CANCELAR
                                     </button>
                                     <button
                                         type="submit"
-                                        disabled={saving}
-                                        className="px-4 py-2 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-500 hover:to-orange-500 shadow-md"
+                                        disabled={saving || !gymQuery.trim()}
+                                        className="px-6 py-2.5 rounded-xl text-xs font-black uppercase tracking-widest text-white bg-gradient-to-r from-red-600 via-rose-600 to-red-700 hover:from-red-500 hover:to-rose-500 shadow-[0_0_20px_rgba(220,38,38,0.4)] border border-red-500/50 flex items-center justify-center gap-2 transition-all cursor-pointer active:scale-95 disabled:opacity-50"
                                     >
-                                        {saving ? 'Guardando...' : 'Guardar Sello'}
+                                        {saving ? (
+                                            <>
+                                                <Loader2 className="w-3.5 h-3.5 animate-spin" /> GUARDANDO...
+                                            </>
+                                        ) : (
+                                            <>
+                                                <Check className="w-3.5 h-3.5" /> GUARDAR SELLO
+                                            </>
+                                        )}
                                     </button>
                                 </div>
                             </form>

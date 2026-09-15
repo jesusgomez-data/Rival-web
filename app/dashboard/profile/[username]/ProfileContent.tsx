@@ -71,8 +71,7 @@ export default function ProfileContent({
     // Sync server-side value on navigation (handles Next.js page cache)
     useEffect(() => { setFollowing(isFollowingProp); }, [isFollowingProp]);
 
-    const [mobileTab, setMobileTab] = useState<'activity' | 'gallery' | 'stats' | 'calendar'>('activity');
-    const [publicTab, setPublicTab] = useState<'identity' | 'prs' | 'competitions' | 'pros' | 'gyms' | 'feed'>('identity');
+    const [activeTab, setActiveTab] = useState<'feed' | 'gallery' | 'prs' | 'competitions'>('feed');
     const [currentIdentity, setCurrentIdentity] = useState<any>(identityData || {
         prs: [],
         competitions: [],
@@ -164,8 +163,8 @@ export default function ProfileContent({
         followers: profile.followers_count
     };
 
-    const scrollToSection = (id: string, tab?: 'activity' | 'gallery' | 'stats') => {
-        if (tab) setMobileTab(tab);
+    const scrollToSection = (id: string, tab?: 'prs' | 'feed' | 'stats') => {
+        if (tab) setActiveTab(tab);
         setTimeout(() => {
             const element = document.getElementById(id);
             if (element) {
@@ -281,28 +280,57 @@ export default function ProfileContent({
                                     {profile.full_name}
                                 </h1>
                                 {!profile.is_official && (
-                                    <span className="glass px-3 py-1 rounded-full text-[9px] md:text-[10px] font-black tracking-widest text-brand-red uppercase border-brand-red/30 shadow-glow-red">
-                                        Pro
-                                    </span>
+                                    <div className="flex items-center gap-2">
+                                        {/* Athlete Level Badge */}
+                                        <span className="inline-flex items-center gap-1.5 bg-gradient-to-r from-red-600 to-rose-700 text-white font-black text-[10px] tracking-wider uppercase px-2.5 py-0.5 rounded-md shadow-[0_0_12px_rgba(220,38,38,0.4)] border border-red-500/30">
+                                            <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
+                                            {currentIdentity?.profileData?.athlete_level || 'Rx'}
+                                        </span>
+
+                                        {/* RivalFit ID Serial Pill with click to copy */}
+                                        <div 
+                                            onClick={() => {
+                                                const idCode = `#RF-${(profile.username || 'ATHL').slice(0, 4).toUpperCase()}-${(profile.id || '2026').slice(0, 4).toUpperCase()}`;
+                                                navigator.clipboard.writeText(idCode);
+                                                alert(`Matrícula RivalFit copiada: ${idCode}`);
+                                            }}
+                                            title="Click para copiar RivalFit ID"
+                                            className="group/rfid flex items-center gap-1.5 bg-[#0e1217] hover:bg-black text-gray-300 hover:text-white px-2.5 py-0.5 rounded-md border border-white/10 hover:border-red-500/40 font-mono text-[9px] tracking-wider cursor-pointer transition-all shadow-inner"
+                                        >
+                                            <span className="text-red-500 font-black">ID</span>
+                                            <span className="text-gray-400 group-hover/rfid:text-gray-200">
+                                                #RF-{(profile.username || 'ATHL').slice(0, 4).toUpperCase()}-{(profile.id || '2026').slice(0, 4).toUpperCase()}
+                                            </span>
+                                        </div>
+                                    </div>
                                 )}
                             </div>
                         </div>
-                        <div className="flex items-center justify-center md:justify-start gap-2 text-brand-red font-black tracking-[0.2em] text-[9px] md:text-[10px] uppercase flex-wrap">
-                            @{profile.username}
+                        <div className="flex items-center justify-center md:justify-start gap-2 text-brand-red font-black tracking-[0.15em] text-[10px] uppercase flex-wrap">
+                            <span className="text-white hover:text-brand-red transition-colors">@{profile.username}</span>
                             {!profile.is_official && (
                                 <>
-                                    <span className="text-gray-600">•</span>
-                                    <span className="text-white/70 flex items-center gap-1 border border-white/10 bg-white/5 px-2 py-0.5 rounded-md">
-                                        <Activity className="w-3 h-3 text-brand-red" />
-                                        {profile.main_sport || 'CROSS TRAINING'}
+                                    <span className="text-white/20">•</span>
+                                    <span className="inline-flex items-center gap-1.5 bg-black/60 border border-white/[0.08] hover:border-white/20 text-gray-200 px-2.5 py-1 rounded-md text-[9px] font-bold tracking-wider transition-all">
+                                        <Activity className="w-3 h-3 text-red-500" />
+                                        <span>{currentIdentity?.profileData?.primary_discipline || profile.main_sport || 'Functional Fitness'}</span>
                                     </span>
+                                    {profile.gym_home && (
+                                        <>
+                                            <span className="text-white/20">•</span>
+                                            <span className="inline-flex items-center gap-1.5 bg-black/60 border border-amber-500/25 hover:border-amber-500/40 text-amber-300 px-2.5 py-1 rounded-md text-[9px] font-bold tracking-wider transition-all">
+                                                <Building2 className="w-3 h-3 text-amber-400" />
+                                                <span>{profile.gym_home}</span>
+                                            </span>
+                                        </>
+                                    )}
                                 </>
                             )}
                             {profile.location && (
                                 <>
-                                    <span className="text-gray-600">•</span>
-                                    <span className="text-white/50 flex items-center gap-1">
-                                        <MapPin className="w-3 h-3" />
+                                    <span className="text-white/20">•</span>
+                                    <span className="inline-flex items-center gap-1 text-gray-400 hover:text-gray-300 text-[9px] font-semibold tracking-normal normal-case">
+                                        <MapPin className="w-3 h-3 text-gray-500" />
                                         {profile.location}
                                     </span>
                                 </>
@@ -317,42 +345,42 @@ export default function ProfileContent({
                          )}
                     </div>
 
-                    {/* Integrated Stats */}
-                    <div className="flex flex-wrap justify-center md:justify-start gap-3 md:gap-4">
+                    {/* Integrated Stats (Compact Single Row) */}
+                    <div className="grid grid-cols-4 gap-1.5 sm:gap-2.5 md:flex md:flex-wrap justify-center md:justify-start w-full md:w-auto">
                         {profile.is_official ? (
                             /* Official profile: show content stats, no follower/following counts */
                             <>
-                                <button onClick={() => scrollToSection('activity-feed', 'activity')} className="glass px-4 md:px-6 py-2 md:py-3 rounded-xl md:rounded-2xl border-blue-500/10 text-center flex-1 md:flex-none min-w-[80px] hover:border-blue-500/30 transition-colors cursor-pointer">
-                                    <div className="text-xl md:text-2xl font-black italic text-white">{stats.wods}</div>
-                                    <div className="text-[8px] md:text-[9px] font-black uppercase tracking-widest text-blue-400/60">WODs</div>
+                                <button onClick={() => scrollToSection('activity-feed', 'feed')} className="glass px-2.5 sm:px-4 md:px-6 py-2 md:py-3 rounded-xl md:rounded-2xl border-blue-500/10 text-center flex-1 md:flex-none min-w-0 hover:border-blue-500/30 transition-colors cursor-pointer">
+                                    <div className="text-lg sm:text-xl md:text-2xl font-black italic text-white">{stats.wods}</div>
+                                    <div className="text-[7.5px] sm:text-[8.5px] md:text-[9px] font-black uppercase tracking-wider text-blue-400/60 truncate">WODs</div>
                                 </button>
-                                <button onClick={() => scrollToSection('activity-feed', 'activity')} className="glass px-4 md:px-6 py-2 md:py-3 rounded-xl md:rounded-2xl border-blue-500/10 text-center flex-1 md:flex-none min-w-[80px] hover:border-blue-500/30 transition-colors cursor-pointer">
-                                    <div className="text-xl md:text-2xl font-black italic text-brand-red">{stats.prs}</div>
-                                    <div className="text-[8px] md:text-[9px] font-black uppercase tracking-widest text-blue-400/60">Publicaciones</div>
+                                <button onClick={() => scrollToSection('activity-feed', 'feed')} className="glass px-2.5 sm:px-4 md:px-6 py-2 md:py-3 rounded-xl md:rounded-2xl border-blue-500/10 text-center flex-1 md:flex-none min-w-0 hover:border-blue-500/30 transition-colors cursor-pointer">
+                                    <div className="text-lg sm:text-xl md:text-2xl font-black italic text-brand-red">{stats.prs}</div>
+                                    <div className="text-[7.5px] sm:text-[8.5px] md:text-[9px] font-black uppercase tracking-wider text-blue-400/60 truncate">Posts</div>
                                 </button>
-                                <div className="glass px-4 md:px-6 py-2 md:py-3 rounded-xl md:rounded-2xl border-blue-500/10 text-center flex-1 md:flex-none min-w-[80px]">
-                                    <div className="text-xl md:text-2xl font-black italic text-blue-400">∞</div>
-                                    <div className="text-[8px] md:text-[9px] font-black uppercase tracking-widest text-blue-400/60">Miembros</div>
+                                <div className="glass px-2.5 sm:px-4 md:px-6 py-2 md:py-3 rounded-xl md:rounded-2xl border-blue-500/10 text-center flex-1 md:flex-none min-w-0">
+                                    <div className="text-lg sm:text-xl md:text-2xl font-black italic text-blue-400">∞</div>
+                                    <div className="text-[7.5px] sm:text-[8.5px] md:text-[9px] font-black uppercase tracking-wider text-blue-400/60 truncate">Miembros</div>
                                 </div>
                             </>
                         ) : (
                             /* Regular profile */
                             <>
-                                <button onClick={() => scrollToSection('activity-feed', 'activity')} className="glass px-4 md:px-6 py-2 md:py-3 rounded-xl md:rounded-2xl border-white/5 text-center flex-1 md:flex-none min-w-[80px] hover:border-brand-red/30 transition-colors cursor-pointer">
-                                    <div className="text-xl md:text-2xl font-black italic text-white">{stats.wods}</div>
-                                    <div className="text-[8px] md:text-[9px] font-black uppercase tracking-widest text-white/40">WODs</div>
+                                <button onClick={() => scrollToSection('activity-feed', 'feed')} className="glass px-2 sm:px-3.5 md:px-6 py-1.5 sm:py-2 md:py-3 rounded-xl md:rounded-2xl border-white/5 text-center flex-1 md:flex-none min-w-0 hover:border-brand-red/30 transition-colors cursor-pointer">
+                                    <div className="text-base sm:text-xl md:text-2xl font-black italic text-white">{stats.wods}</div>
+                                    <div className="text-[7.5px] sm:text-[8.5px] md:text-[9px] font-black uppercase tracking-wider text-white/40 truncate">WODs</div>
                                 </button>
-                                <button onClick={() => scrollToSection('personal-records', 'stats')} className="glass px-4 md:px-6 py-2 md:py-3 rounded-xl md:rounded-2xl border-white/5 text-center flex-1 md:flex-none min-w-[80px] hover:border-brand-red/30 transition-colors cursor-pointer">
-                                    <div className="text-xl md:text-2xl font-black italic text-brand-red">{stats.prs}</div>
-                                    <div className="text-[8px] md:text-[9px] font-black uppercase tracking-widest text-white/40">PRs</div>
+                                <button onClick={() => scrollToSection('personal-records', 'prs')} className="glass px-2 sm:px-3.5 md:px-6 py-1.5 sm:py-2 md:py-3 rounded-xl md:rounded-2xl border-white/5 text-center flex-1 md:flex-none min-w-0 hover:border-brand-red/30 transition-colors cursor-pointer">
+                                    <div className="text-base sm:text-xl md:text-2xl font-black italic text-brand-red">{stats.prs}</div>
+                                    <div className="text-[7.5px] sm:text-[8.5px] md:text-[9px] font-black uppercase tracking-wider text-white/40 truncate">PRs</div>
                                 </button>
-                                <button onClick={() => handleOpenModal('followers')} className="glass px-4 md:px-6 py-2 md:py-3 rounded-xl md:rounded-2xl border-white/5 text-center flex-1 md:flex-none min-w-[80px] hover:border-brand-red/30 transition-colors cursor-pointer">
-                                    <div className="text-xl md:text-2xl font-black italic text-brand-orange">{stats.followers}</div>
-                                    <div className="text-[8px] md:text-[9px] font-black uppercase tracking-widest text-white/40">Seguidores</div>
+                                <button onClick={() => handleOpenModal('followers')} className="glass px-2 sm:px-3.5 md:px-6 py-1.5 sm:py-2 md:py-3 rounded-xl md:rounded-2xl border-white/5 text-center flex-1 md:flex-none min-w-0 hover:border-brand-red/30 transition-colors cursor-pointer">
+                                    <div className="text-base sm:text-xl md:text-2xl font-black italic text-brand-orange">{stats.followers}</div>
+                                    <div className="text-[7.5px] sm:text-[8.5px] md:text-[9px] font-black uppercase tracking-wider text-white/40 truncate">Seguidores</div>
                                 </button>
-                                <button onClick={() => handleOpenModal('following')} className="glass px-4 md:px-6 py-2 md:py-3 rounded-xl md:rounded-2xl border-white/5 text-center flex-1 md:flex-none min-w-[80px] hover:border-brand-red/30 transition-colors cursor-pointer">
-                                    <div className="text-xl md:text-2xl font-black italic text-white/80">{profile.following_count || 0}</div>
-                                    <div className="text-[8px] md:text-[9px] font-black uppercase tracking-widest text-white/40">Siguiendo</div>
+                                <button onClick={() => handleOpenModal('following')} className="glass px-2 sm:px-3.5 md:px-6 py-1.5 sm:py-2 md:py-3 rounded-xl md:rounded-2xl border-white/5 text-center flex-1 md:flex-none min-w-0 hover:border-brand-red/30 transition-colors cursor-pointer">
+                                    <div className="text-base sm:text-xl md:text-2xl font-black italic text-white/80">{profile.following_count || 0}</div>
+                                    <div className="text-[7.5px] sm:text-[8.5px] md:text-[9px] font-black uppercase tracking-wider text-white/40 truncate">Siguiendo</div>
                                 </button>
                             </>
                         )}
@@ -412,102 +440,43 @@ export default function ProfileContent({
             </div>
             </section>
 
-            {/* ── RIVAL ID Fitness Passport Header ── */}
-            <FitnessPassportHeader
-                profile={profile}
-                isOwner={user?.id === profile.id}
-                sportsModalities={currentIdentity?.profileData?.sports_modalities || ['Hyrox', 'CrossFit', 'Running']}
-                athleteLevel={currentIdentity?.profileData?.athlete_level || 'Rx'}
-                primaryDiscipline={currentIdentity?.profileData?.primary_discipline || 'Functional Training'}
-                homeBox={profile.gym_home}
-                linkedProfessionals={currentIdentity?.linkedProfessionals || []}
-                onUpdateHeader={(newModalities, newLevel, newDiscipline) => {
-                    setCurrentIdentity((prev: any) => ({
-                        ...prev,
-                        profileData: {
-                            ...prev.profileData,
-                            sports_modalities: newModalities,
-                            athlete_level: newLevel,
-                            primary_discipline: newDiscipline
-                        }
-                    }));
-                }}
-            />
-
-            {/* ── RIVAL ID Tab Navigation Bar ── */}
-            <div className="flex items-center gap-2 overflow-x-auto pb-2 border-b border-slate-800 my-4 scrollbar-none">
-                {[
-                    { id: 'identity', label: '⚡ RIVAL ID', icon: Trophy },
-                    { id: 'prs', label: '🏆 PRs & Marcas', icon: Dumbbell },
-                    { id: 'competitions', label: '🥇 Competencias', icon: Award },
-                    { id: 'pros', label: '🤝 Staff Técnico', icon: HeartHandshake },
-                    { id: 'gyms', label: '📍 Gimnasios', icon: Building2 },
-                    { id: 'feed', label: '📸 WODs & Publicaciones', icon: LayoutGrid },
-                ].map((tab) => {
-                    const Icon = tab.icon;
-                    const isActive = publicTab === tab.id;
-                    return (
-                        <button
-                            key={tab.id}
-                            onClick={() => setPublicTab(tab.id as any)}
-                            className={`px-4 py-2.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all flex items-center gap-2 border ${
-                                isActive
-                                    ? 'bg-red-600 text-white border-red-500 shadow-lg shadow-red-900/30'
-                                    : 'bg-slate-900/80 text-slate-400 border-slate-800 hover:bg-slate-800 hover:text-slate-200'
-                            }`}
-                        >
-                            <Icon className="w-4 h-4" />
-                            {tab.label}
-                        </button>
-                    );
-                })}
+            {/* ── UNIFIED RIVALFIT PROFILE NAVIGATION (ICON-ONLY STYLE) ── */}
+            <div className="sticky top-16 md:top-20 z-30 -mx-4 md:mx-0 bg-black/95 backdrop-blur-xl border-b border-white/[0.08] my-4">
+                <div className="grid grid-cols-4 w-full">
+                    {[
+                        { id: 'feed', label: 'WODs & Actividad', icon: List },
+                        { id: 'gallery', label: 'Galería de Momentos', icon: LayoutGrid },
+                        { id: 'prs', label: 'Récords & Rendimiento', icon: Activity },
+                        { id: 'calendar', label: 'Agenda & Competencias', icon: Calendar },
+                    ].map((tab) => {
+                        const Icon = tab.icon;
+                        const isActive = activeTab === tab.id;
+                        return (
+                            <button
+                                key={tab.id}
+                                onClick={() => setActiveTab(tab.id as any)}
+                                className={`relative flex items-center justify-center py-4 transition-colors cursor-pointer group ${
+                                    isActive ? 'text-white' : 'text-gray-500 hover:text-gray-300'
+                                }`}
+                                title={tab.label}
+                            >
+                                <Icon className="w-5 h-5 transition-transform group-active:scale-90" />
+                                {isActive && (
+                                    <motion.div
+                                        layoutId="publicProfileTabIndicator"
+                                        className="absolute bottom-0 left-0 right-0 h-[2px] bg-[#DC2626]"
+                                        transition={{ type: "spring", stiffness: 500, damping: 35 }}
+                                    />
+                                )}
+                            </button>
+                        );
+                    })}
+                </div>
             </div>
 
-            {/* ── RIVAL ID Specific Views ── */}
-            {publicTab === 'prs' && (
-                <div className="py-4">
-                    <PersonalRecordsGrid
-                        prs={currentIdentity?.prs || []}
-                        isOwner={user?.id === profile.id}
-                        onPRsUpdated={(updated) => setCurrentIdentity((prev: any) => ({ ...prev, prs: updated }))}
-                    />
-                </div>
-            )}
-
-            {publicTab === 'competitions' && (
-                <div className="py-4">
-                    <CompetitionsTimeline
-                        competitions={currentIdentity?.competitions || []}
-                        isOwner={user?.id === profile.id}
-                        onCompetitionsUpdated={(updated) => setCurrentIdentity((prev: any) => ({ ...prev, competitions: updated }))}
-                    />
-                </div>
-            )}
-
-            {publicTab === 'pros' && (
-                <div className="py-4">
-                    <LinkedProfessionalsCard
-                        linkedProfessionals={currentIdentity?.linkedProfessionals || []}
-                        isOwner={user?.id === profile.id}
-                        onProfessionalsUpdated={(updated) => setCurrentIdentity((prev: any) => ({ ...prev, linkedProfessionals: updated }))}
-                    />
-                </div>
-            )}
-
-            {publicTab === 'gyms' && (
-                <div className="py-4">
-                    <GymPassportStamps
-                        stamps={currentIdentity?.gymStamps || []}
-                        isOwner={user?.id === profile.id}
-                        onStampsUpdated={(updated) => setCurrentIdentity((prev: any) => ({ ...prev, gymStamps: updated }))}
-                    />
-                </div>
-            )}
-
             {/* Bio / Manifiesto — OFFICIAL ONLY */}
-            {profile.is_official ? (
-                <div className="relative rounded-2xl overflow-hidden border border-white/10 bg-[#050608] font-mono">
-                    {/* Terminal title bar */}
+            {profile.is_official && (
+                <div className="relative rounded-2xl overflow-hidden border border-white/10 bg-[#050608] font-mono mb-6">
                     <div className="flex items-center gap-2 px-5 py-3 border-b border-white/10 bg-white/[0.02]">
                         <div className="flex gap-1.5">
                             <div className="w-2.5 h-2.5 rounded-full bg-white/10" />
@@ -533,535 +502,407 @@ export default function ProfileContent({
                         </div>
                     </div>
                 </div>
-            ) : null}
-
-
-            {/* Medal Shelf — mobile */}
-            {medals && medals.length > 0 && (
-                <div className="px-1 pt-1">
-                    <MedalShelf medals={medals} />
-                </div>
             )}
 
-            {/* Mobile Tabs */}
-            <div className="flex md:hidden border-b border-white/10 mb-4 sticky top-20 bg-black/80 backdrop-blur-xl z-40">
-                <button
-                    onClick={() => setMobileTab('activity')}
-                    className={clsx(
-                        "flex-1 py-4 flex justify-center items-center border-b-2 transition-all",
-                        mobileTab === 'activity' ? "border-brand-red text-white" : "border-transparent text-gray-500"
+            {!canViewContent ? (
+                <div className="bg-brand-gray/30 border border-white/5 p-12 rounded-[40px] backdrop-blur-xl text-center flex flex-col items-center justify-center space-y-4 min-h-[360px] my-6">
+                    <div className="w-20 h-20 bg-white/5 rounded-full flex items-center justify-center mb-4">
+                        <Lock className="w-8 h-8 text-gray-400" />
+                    </div>
+                    <h3 className="text-xl font-black text-white italic uppercase font-outfit">Esta Cuenta es Privada</h3>
+                    <p className="text-gray-400 max-w-sm mx-auto text-xs">Sigue a este atleta para ver sus fotos, videos e historial de entrenamiento.</p>
+                    {user?.id !== profile.id && (
+                        <div className="pt-4">
+                            <FollowButton targetId={profile.id} isFollowingInitial={following} onToggle={setFollowing} variant="large" />
+                        </div>
                     )}
-                >
-                    <List className="w-5 h-5" />
-                </button>
-                <button
-                    onClick={() => setMobileTab('gallery')}
-                    className={clsx(
-                        "flex-1 py-4 flex justify-center items-center border-b-2 transition-all",
-                        mobileTab === 'gallery' ? "border-brand-red text-white" : "border-transparent text-gray-500"
-                    )}
-                >
-                    <LayoutGrid className="w-5 h-5" />
-                </button>
-                <button
-                    onClick={() => setMobileTab('stats')}
-                    className={clsx(
-                        "flex-1 py-4 flex justify-center items-center border-b-2 transition-all",
-                        mobileTab === 'stats' ? "border-brand-red text-white" : "border-transparent text-gray-500"
-                    )}
-                >
-                    <Activity className="w-5 h-5" />
-                </button>
-                <button
-                    onClick={() => setMobileTab('calendar')}
-                    className={clsx(
-                        "flex-1 py-4 flex justify-center items-center border-b-2 transition-all",
-                        mobileTab === 'calendar' ? "border-brand-red text-white" : "border-transparent text-gray-500"
-                    )}
-                >
-                    <Calendar className="w-5 h-5" />
-                </button>
-            </div>
+                </div>
+            ) : (
+                <div className="space-y-6">
+                    {/* ── TAB 1: FEED DE ACTIVIDAD & WODs (LIST) ── */}
+                    {activeTab === 'feed' && (
+                        <div className="space-y-6 py-2">
+                            <div id="activity-feed">
+                                <h3 className="text-xs font-black font-outfit text-gray-500 uppercase tracking-[0.4em] mb-6 ml-2 flex items-center gap-2">
+                                    <List className="w-4 h-4 text-brand-red" /> Publicaciones & WODs
+                                </h3>
 
-            <div className={clsx("grid lg:grid-cols-12 gap-10", publicTab !== 'identity' && publicTab !== 'feed' && "hidden")}>
-                <div className="lg:col-span-8 space-y-10">
-                    {!canViewContent ? (
-                        <div className="bg-brand-gray/30 border border-white/5 p-12 rounded-[40px] backdrop-blur-xl text-center flex flex-col items-center justify-center space-y-4 min-h-[400px]">
-                            <div className="w-20 h-20 bg-white/5 rounded-full flex items-center justify-center mb-4">
-                                <Lock className="w-8 h-8 text-gray-400" />
+                                {posts.length > 0 ? (
+                                    <div className="space-y-6">
+                                        {posts.map((post: any) => (
+                                            <FeedPost
+                                                key={post.id}
+                                                postId={post.id}
+                                                username={post.profiles?.username}
+                                                user={post.profiles?.full_name || post.profiles?.username || 'Atleta'}
+                                                action={post.workouts ? `completó ${post.workouts.title}` : "publicó una actualización"}
+                                                time={new Date(post.created_at).toLocaleDateString()}
+                                                avatar={post.profiles?.avatar_url || `https://ui-avatars.com/api/?name=${encodeURIComponent(post.profiles?.full_name || 'User')}&background=random`}
+                                                image={post.media_url}
+                                                mediaType={post.media_type}
+                                                initialLikes={post.likes ? post.likes.length : 0}
+                                                hasLikedInitial={!!(user && post.likes && post.likes.some((l: any) => l.user_id === user.id))}
+                                                comments={post.comments?.[0]?.count || 0}
+                                                caption={post.caption}
+                                                workoutData={post.workouts}
+                                                music_url={post.music_url}
+                                                thumbnail_url={post.thumbnail_url}
+                                                cover_url={post.cover_url}
+                                                isAdminUser={isAdminUser}
+                                                currentUserId={user?.id}
+                                                authorId={post.user_id}
+                                                viewCount={post.view_count || 0}
+                                                post_type={post.post_type}
+                                                wod_data={post.wod_data}
+                                            />
+                                        ))}
+                                    </div>
+                                ) : (
+                                    <div className="bg-[#0b0d10] border border-white/[0.08] p-12 rounded-3xl text-center space-y-3">
+                                        <ImageIcon className="w-8 h-8 text-gray-600 mx-auto" />
+                                        <p className="text-xs font-black font-outfit text-gray-400 uppercase tracking-widest">Sin publicaciones todavía</p>
+                                    </div>
+                                )}
                             </div>
-                            <h3 className="text-xl font-black text-white italic uppercase">Esta Cuenta es Privada</h3>
-                            <p className="text-gray-400 max-w-sm mx-auto">Sigue a este atleta para ver sus fotos, videos e historial de entrenamiento.</p>
-                            {user?.id !== profile.id && (
-                                <div className="pt-4">
-                                    <FollowButton targetId={profile.id} isFollowingInitial={following} onToggle={setFollowing} variant="large" />
+                        </div>
+                    )}
+
+                    {/* ── TAB 2: GALERÍA DE MOMENTOS (LAYOUTGRID) ── */}
+                    {activeTab === 'gallery' && (
+                        <div className="space-y-6 py-2">
+                            <div className="bg-[#0b0d10] border border-white/[0.08] rounded-3xl p-5">
+                                <div className="flex items-center gap-2 mb-4 px-1">
+                                    <LayoutGrid className="w-4 h-4 text-brand-red" />
+                                    <span className="text-[10px] font-black font-outfit uppercase tracking-widest text-white">Galería de Momentos</span>
+                                </div>
+                                <UserMediaGallery userId={profile.id} />
+                            </div>
+                        </div>
+                    )}
+
+                    {/* ── TAB 3: RÉCORDS PERSONALES & RENDIMIENTO (ACTIVITY PULSE ICON) ── */}
+                    {activeTab === 'prs' && (
+                        <div className="space-y-6 py-2">
+                            {/* Récords Personales Destacados */}
+                            <PersonalRecordsGrid
+                                prs={currentIdentity?.prs || []}
+                                featuredRms={profile.featured_rms || []}
+                                isOwner={user?.id === profile.id}
+                                onPRsUpdated={(updated) => setCurrentIdentity((prev: any) => ({ ...prev, prs: updated }))}
+                            />
+
+                            {/* Rendimiento & Salud */}
+                            {!profile.is_official && (
+                                <div id="combat-history" className="bg-[#0b0d10] border border-brand-red/20 rounded-3xl p-6 relative overflow-hidden shadow-2xl">
+                                    <div className="absolute top-0 right-0 p-6 text-brand-red/5 pointer-events-none">
+                                        <Swords className="w-28 h-28 rotate-12" />
+                                    </div>
+                                    <div className="relative z-10">
+                                        <h3 className="font-outfit font-black text-white italic uppercase tracking-wider mb-6 flex items-center gap-3">
+                                            <TrendingUp className="w-5 h-5 text-brand-red" /> Registro de Combate
+                                        </h3>
+                                        <div className="grid grid-cols-3 gap-2">
+                                            <div className="text-center p-3 bg-black/40 rounded-2xl border border-white/[0.04]">
+                                                <p className="text-3xl font-black font-outfit text-white italic">{combatStats.wins}</p>
+                                                <p className="text-[8px] font-black uppercase text-green-500 tracking-widest mt-1">Wins</p>
+                                            </div>
+                                            <div className="text-center p-3 bg-black/40 rounded-2xl border border-white/[0.04]">
+                                                <p className="text-3xl font-black font-outfit text-white italic">{combatStats.losses}</p>
+                                                <p className="text-[8px] font-black uppercase text-brand-red tracking-widest mt-1">Losses</p>
+                                            </div>
+                                            <div className="text-center p-3 bg-black/40 rounded-2xl border border-white/[0.04]">
+                                                <p className="text-3xl font-black font-outfit text-white italic">{combatStats.draws}</p>
+                                                <p className="text-[8px] font-black uppercase text-gray-500 tracking-widest mt-1">Draws</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            )}
+
+                            <div className="bg-[#0b0d10] border border-white/[0.08] p-6 rounded-3xl">
+                                <h3 className="text-xs font-black font-outfit text-gray-400 uppercase tracking-widest mb-4 flex items-center gap-2">
+                                    <Activity className="w-4 h-4 text-brand-red" /> Mapa de Actividad
+                                </h3>
+                                <ActivityHeatmap workouts={workouts} userId={profile.id} />
+                            </div>
+
+                            {badges.length > 0 && (
+                                <div className="bg-[#0b0d10] border border-white/[0.08] p-6 rounded-3xl">
+                                    <div className="flex items-center justify-between mb-4">
+                                        <h3 className="text-xs font-black font-outfit text-gray-400 uppercase tracking-widest flex items-center gap-2">
+                                            <Award className="w-4 h-4 text-brand-red" /> Medallas Desbloqueadas
+                                        </h3>
+                                        <span className="text-[10px] font-black text-brand-red bg-brand-red/10 px-2.5 py-0.5 rounded-full border border-brand-red/20">
+                                            {badges.length} Logros
+                                        </span>
+                                    </div>
+                                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                                        {badges.map((ub: any) => (
+                                            <div key={ub.id} className="bg-black/50 border border-white/[0.06] p-4 rounded-2xl flex flex-col justify-between">
+                                                <div>
+                                                    <div className="w-9 h-9 bg-brand-red/10 rounded-xl flex items-center justify-center text-brand-red mb-2">
+                                                        <Award className="w-4 h-4" />
+                                                    </div>
+                                                    <h4 className="text-[11px] font-black text-white uppercase tracking-wider mb-1 line-clamp-1">{ub.badges.name}</h4>
+                                                    <p className="text-[9px] text-gray-400 font-bold uppercase line-clamp-2">{ub.badges.description}</p>
+                                                </div>
+                                                <div className="mt-3 pt-2 border-t border-white/5 text-[8px] text-brand-red font-black tracking-wider">
+                                                    +{ub.badges.xp_reward} XP
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
+
+                            {profile.is_official && (
+                                <div className="bg-gradient-to-br from-brand-red/10 to-purple-600/10 border border-white/[0.08] rounded-3xl p-6">
+                                    <h3 className="text-xs font-black font-outfit text-white uppercase tracking-[0.4em] mb-4 flex items-center gap-2">
+                                        Explora el Ecosistema RivalFit
+                                    </h3>
+                                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                                        <Link href="/dashboard/explore" className="p-4 bg-black/40 border border-white/[0.06] rounded-2xl flex items-center justify-between group hover:border-brand-red/40 transition-colors">
+                                            <div>
+                                                <p className="text-xs font-black text-white uppercase">WODs del Día</p>
+                                                <p className="text-[9px] text-gray-400">Entrenamientos diarios</p>
+                                            </div>
+                                            <ArrowRight className="w-4 h-4 text-brand-red group-hover:translate-x-1 transition-transform" />
+                                        </Link>
+                                        <Link href="/dashboard/competitions" className="p-4 bg-black/40 border border-white/[0.06] rounded-2xl flex items-center justify-between group hover:border-brand-red/40 transition-colors">
+                                            <div>
+                                                <p className="text-xs font-black text-white uppercase">Retos Globales</p>
+                                                <p className="text-[9px] text-gray-400">Compite con la comunidad</p>
+                                            </div>
+                                            <ArrowRight className="w-4 h-4 text-purple-400 group-hover:translate-x-1 transition-transform" />
+                                        </Link>
+                                        <Link href="/dashboard/leaderboard" className="p-4 bg-black/40 border border-white/[0.06] rounded-2xl flex items-center justify-between group hover:border-brand-red/40 transition-colors">
+                                            <div>
+                                                <p className="text-xs font-black text-white uppercase">Ranking Élite</p>
+                                                <p className="text-[9px] text-gray-400">Top atletas RivalFit</p>
+                                            </div>
+                                            <ArrowRight className="w-4 h-4 text-green-400 group-hover:translate-x-1 transition-transform" />
+                                        </Link>
+                                    </div>
                                 </div>
                             )}
                         </div>
-                    ) : (
-                        <>
-                            {/* Calendario de Entrenamientos — Premium Timeline */}
-                            <div className={clsx(mobileTab !== 'calendar' && "hidden md:block")}>
-                                <div className="mb-10 relative">
-                                    {/* Section Header */}
-                                    <div className="flex items-center justify-between mb-8 px-2">
-                                        <div className="flex items-center gap-3">
-                                            <div className="w-10 h-10 bg-gradient-to-br from-brand-red to-orange-600 rounded-2xl flex items-center justify-center shadow-lg shadow-brand-red/20">
-                                                <Calendar className="w-5 h-5 text-white" />
-                                            </div>
-                                            <div>
-                                                <h3 className="text-sm font-black text-white uppercase tracking-wider">Mi Agenda</h3>
-                                                <p className="text-[9px] font-bold text-gray-500 uppercase tracking-[0.3em]">Entrenamientos Programados</p>
-                                            </div>
-                                        </div>
-                                        {scheduledWorkouts.length > 0 && (
-                                            <div className="flex items-center gap-2 bg-white/5 border border-white/10 px-3.5 py-1.5 rounded-full backdrop-blur-sm">
-                                                <div className="w-1.5 h-1.5 rounded-full bg-brand-red animate-pulse" />
-                                                <span className="text-[9px] font-black text-white/70 uppercase tracking-widest">
-                                                    {scheduledWorkouts.filter((w: any) => !w.is_completed).length} Activo{scheduledWorkouts.filter((w: any) => !w.is_completed).length !== 1 ? 's' : ''}
-                                                </span>
-                                            </div>
-                                        )}
-                                    </div>
-
-                                    {loadingCalendar ? (
-                                        <div className="flex flex-col items-center justify-center py-16 gap-3">
-                                            <Loader2 className="w-6 h-6 text-brand-red animate-spin" />
-                                            <p className="text-[10px] font-black text-gray-600 uppercase tracking-widest">Cargando agenda...</p>
-                                        </div>
-                                    ) : scheduledWorkouts.length > 0 ? (
-                                        <div className="relative pl-6 md:pl-8">
-                                            {/* Timeline vertical line */}
-                                            <div className="absolute left-[11px] md:left-[15px] top-2 bottom-2 w-px bg-gradient-to-b from-brand-red/40 via-white/10 to-transparent" />
-
-                                            <div className="space-y-3">
-                                                {scheduledWorkouts.map((workout: any, wIdx: number) => {
-                                                    const workoutDate = new Date(workout.scheduled_date + 'T00:00:00');
-                                                    const today = new Date();
-                                                    today.setHours(0,0,0,0);
-                                                    const workoutDateZero = new Date(workoutDate);
-                                                    workoutDateZero.setHours(0,0,0,0);
-                                                    
-                                                    const isToday = workoutDateZero.getTime() === today.getTime();
-                                                    const isPast = workoutDateZero.getTime() < today.getTime() && !workout.is_completed;
-                                                    const isFuture = workoutDateZero.getTime() > today.getTime();
-
-                                                    const statusColor = workout.is_completed
-                                                        ? 'emerald' : isToday ? 'red' : isPast ? 'amber' : 'white';
-                                                    
-                                                    const dayName = workoutDate.toLocaleDateString('es-ES', { weekday: 'short' }).toUpperCase();
-                                                    const dayNum = workoutDate.getDate();
-                                                    const monthName = workoutDate.toLocaleDateString('es-ES', { month: 'short' }).toUpperCase();
-
-                                                    return (
-                                                        <motion.div
-                                                            key={workout.id}
-                                                            initial={{ opacity: 0, x: -10 }}
-                                                            animate={{ opacity: 1, x: 0 }}
-                                                            transition={{ delay: wIdx * 0.06, duration: 0.35 }}
-                                                            className="relative group/row"
-                                                        >
-                                                            {/* Timeline node dot */}
-                                                            <div className={clsx(
-                                                                "absolute -left-6 md:-left-8 top-5 w-[9px] h-[9px] rounded-full border-2 z-10 transition-all",
-                                                                workout.is_completed
-                                                                    ? "bg-emerald-500 border-emerald-400 shadow-[0_0_8px_rgba(16,185,129,0.5)]"
-                                                                    : isToday
-                                                                        ? "bg-brand-red border-red-400 shadow-[0_0_10px_rgba(220,38,38,0.6)] scale-125"
-                                                                        : isPast
-                                                                            ? "bg-amber-500 border-amber-400 shadow-[0_0_8px_rgba(245,158,11,0.4)]"
-                                                                            : "bg-white/20 border-white/30"
-                                                            )} />
-
-                                                            {/* Card */}
-                                                            <div className={clsx(
-                                                                "rounded-2xl border transition-all duration-300 overflow-hidden",
-                                                                workout.is_completed
-                                                                    ? "bg-emerald-500/[0.03] border-emerald-500/10 opacity-60 hover:opacity-80"
-                                                                    : isToday
-                                                                        ? "bg-gradient-to-r from-brand-red/[0.08] to-transparent border-brand-red/20 shadow-[0_0_30px_rgba(220,38,38,0.06)]"
-                                                                        : isPast
-                                                                            ? "bg-amber-500/[0.04] border-amber-500/15"
-                                                                            : "bg-white/[0.02] border-white/5 hover:border-white/10 hover:bg-white/[0.04]"
-                                                            )}>
-                                                                <div className="flex items-stretch">
-                                                                    {/* Date Column */}
-                                                                    <div className={clsx(
-                                                                        "w-16 md:w-20 shrink-0 flex flex-col items-center justify-center py-4 border-r",
-                                                                        workout.is_completed ? "border-emerald-500/10" :
-                                                                        isToday ? "border-brand-red/15" :
-                                                                        isPast ? "border-amber-500/10" : "border-white/5"
-                                                                    )}>
-                                                                        <span className={clsx(
-                                                                            "text-[8px] font-black uppercase tracking-[0.2em] mb-0.5",
-                                                                            isToday ? "text-brand-red" : "text-gray-600"
-                                                                        )}>{isToday ? 'HOY' : dayName}</span>
-                                                                        <span className={clsx(
-                                                                            "text-2xl md:text-3xl font-black leading-none",
-                                                                            workout.is_completed ? "text-emerald-500/40" :
-                                                                            isToday ? "text-white" :
-                                                                            isPast ? "text-amber-500/60" : "text-white/20"
-                                                                        )}>{dayNum}</span>
-                                                                        <span className={clsx(
-                                                                            "text-[7px] font-bold uppercase tracking-widest mt-0.5",
-                                                                            isToday ? "text-brand-red/60" : "text-gray-700"
-                                                                        )}>{monthName}</span>
-                                                                    </div>
-
-                                                                    {/* Content Column */}
-                                                                    <div className="flex-1 min-w-0 p-4 md:p-5">
-                                                                        <div className="flex items-start justify-between gap-3 mb-2.5">
-                                                                            <div className="min-w-0">
-                                                                                <h4 className={clsx(
-                                                                                    "text-sm md:text-base font-black uppercase tracking-wide leading-tight truncate",
-                                                                                    workout.is_completed ? "text-emerald-400/60 line-through" : "text-white"
-                                                                                )}>
-                                                                                    {workout.title}
-                                                                                </h4>
-                                                                                {workout.sport_type && (
-                                                                                    <p className="text-[8px] font-bold text-gray-600 uppercase tracking-[0.2em] mt-0.5">
-                                                                                        {workout.sport_type}
-                                                                                    </p>
-                                                                                )}
-                                                                            </div>
-                                                                            {/* Status badge */}
-                                                                            {workout.is_completed ? (
-                                                                                <span className="shrink-0 flex items-center gap-1 bg-emerald-500/10 text-emerald-400 px-2 py-0.5 rounded-md text-[7px] font-black uppercase tracking-wider border border-emerald-500/20">
-                                                                                    <CheckCircle className="w-2.5 h-2.5" /> Hecho
-                                                                                </span>
-                                                                            ) : isPast ? (
-                                                                                <span className="shrink-0 flex items-center gap-1 bg-amber-500/10 text-amber-400 px-2 py-0.5 rounded-md text-[7px] font-black uppercase tracking-wider border border-amber-500/20 animate-pulse">
-                                                                                    <AlertTriangle className="w-2.5 h-2.5" /> Vencido
-                                                                                </span>
-                                                                            ) : isToday ? (
-                                                                                <span className="shrink-0 flex items-center gap-1 bg-brand-red/15 text-brand-red px-2 py-0.5 rounded-md text-[7px] font-black uppercase tracking-wider border border-brand-red/25">
-                                                                                    <Flame className="w-2.5 h-2.5" /> Hoy
-                                                                                </span>
-                                                                            ) : null}
-                                                                        </div>
-
-                                                                        {/* Exercise chips — compact horizontal wrap */}
-                                                                        {workout.exercises && workout.exercises.length > 0 && (
-                                                                            <div className="flex flex-wrap gap-1.5 mb-3">
-                                                                                {workout.exercises.slice(0, 5).map((ex: any, idx: number) => (
-                                                                                    <span
-                                                                                        key={idx}
-                                                                                        className={clsx(
-                                                                                            "inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[9px] font-bold border",
-                                                                                            workout.is_completed
-                                                                                                ? "bg-emerald-500/5 border-emerald-500/10 text-emerald-500/40"
-                                                                                                : "bg-white/[0.04] border-white/[0.06] text-gray-400"
-                                                                                        )}
-                                                                                    >
-                                                                                        <Dumbbell className="w-2.5 h-2.5 opacity-40" />
-                                                                                        {ex.name}
-                                                                                        {ex.reps && <span className="text-gray-600 font-normal">×{ex.reps}</span>}
-                                                                                    </span>
-                                                                                ))}
-                                                                                {workout.exercises.length > 5 && (
-                                                                                    <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[9px] font-bold text-gray-600 bg-white/[0.02] border border-white/[0.04]">
-                                                                                        +{workout.exercises.length - 5}
-                                                                                    </span>
-                                                                                )}
-                                                                            </div>
-                                                                        )}
-
-                                                                        {/* Action row */}
-                                                                        {!workout.is_completed && (
-                                                                            <div className="flex items-center gap-2">
-                                                                                <Link
-                                                                                    href={`/dashboard/training/session?mode=scheduled&scheduledId=${workout.id}&workout=${encodeURIComponent(JSON.stringify({
-                                                                                        title: workout.title,
-                                                                                        exercises: workout.exercises,
-                                                                                        sportType: workout.sport_type
-                                                                                    }))}`}
-                                                                                    className={clsx(
-                                                                                        "flex items-center gap-1.5 px-4 py-1.5 rounded-lg text-[9px] font-black uppercase tracking-wider transition-all active:scale-95",
-                                                                                        isToday
-                                                                                            ? "bg-gradient-to-r from-brand-red to-orange-600 text-white shadow-lg shadow-brand-red/20 hover:shadow-brand-red/40"
-                                                                                            : "bg-white/10 text-white hover:bg-white/15"
-                                                                                    )}
-                                                                                >
-                                                                                    <Play className="w-3 h-3 fill-current" /> Iniciar
-                                                                                </Link>
-
-                                                                                {isPast && (
-                                                                                    <button
-                                                                                        onClick={() => handleSendReminder(workout)}
-                                                                                        className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-[9px] font-black uppercase tracking-wider bg-amber-500/10 text-amber-400 border border-amber-500/15 hover:bg-amber-500/20 transition-all active:scale-95"
-                                                                                    >
-                                                                                        <MessageCircle className="w-3 h-3" /> Recordar
-                                                                                    </button>
-                                                                                )}
-                                                                                {user?.id === profile.id && (
-                                                                                    <button
-                                                                                        onClick={() => handleDiscardWorkout(workout)}
-                                                                                        className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-[9px] font-black uppercase tracking-wider bg-white/5 text-gray-500 border border-white/5 hover:bg-red-500/10 hover:text-red-400 hover:border-red-500/20 transition-all active:scale-95"
-                                                                                    >
-                                                                                        <X className="w-3 h-3" /> Descartar
-                                                                                    </button>
-                                                                                )}
-                                                                            </div>
-                                                                        )}
-                                                                    </div>
-                                                                </div>
-                                                            </div>
-                                                        </motion.div>
-                                                    );
-                                                })}
-                                            </div>
-                                        </div>
-                                    ) : (
-                                        <div className="flex flex-col items-center justify-center py-16 px-6 bg-white/[0.02] border border-dashed border-white/5 rounded-[28px]">
-                                            <div className="w-14 h-14 bg-white/5 rounded-2xl flex items-center justify-center mb-4">
-                                                <Calendar className="w-7 h-7 text-gray-600" />
-                                            </div>
-                                            <p className="text-sm font-bold text-gray-500 mb-1">Sin entrenamientos programados</p>
-                                            <p className="text-[10px] text-gray-600 font-medium">Genera un WOD con IA y agrégalo a tu agenda</p>
-                                        </div>
-                                    )}
-                                </div>
-                            </div>
-
-                            <div className={clsx(mobileTab !== 'gallery' && "hidden md:block")}>
-                                <div className="md:mb-10">
-                                    <UserMediaGallery userId={profile.id} />
-                                </div>
-                            </div>
-
-                            <div className={clsx(mobileTab !== 'activity' && "hidden md:block")}>
-                                {/* Competition Medal Shelf */}
-                                {!profile.is_official && medals && medals.length > 0 && (
-                                    <div className="mb-10 bg-brand-gray/30 border border-white/5 p-6 rounded-[32px] backdrop-blur-xl">
-                                        <MedalShelf medals={medals} />
-                                    </div>
-                                )}
-
-                                {/* Badges Section */}
-                                {!profile.is_official && badges.length > 0 && (
-                                    <div className="mb-10 animate-fade-in">
-                                        <div className="flex items-center justify-between mb-6 ml-4">
-                                            <h3 className="text-xs font-black text-gray-500 uppercase tracking-[0.4em] flex items-center gap-2">
-                                                <Award className="w-4 h-4 text-brand-red" /> Medallas y Logros
-                                            </h3>
-                                            <span className="text-[10px] font-black text-brand-red bg-brand-red/10 px-3 py-1 rounded-full border border-brand-red/20 shadow-glow uppercase tracking-widest leading-none">
-                                                {badges.length} Desbloqueados
-                                            </span>
-                                        </div>
-                                        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 px-2">
-                                            {badges.map((ub: any) => (
-                                                <div key={ub.id} className="bg-brand-gray/30 border border-white/5 p-4 rounded-3xl backdrop-blur-xl relative overflow-hidden group hover:border-brand-red/30 transition-all duration-500 hover:scale-105">
-                                                    <div className="absolute top-0 right-0 w-16 h-16 bg-brand-red/5 blur-2xl -mr-8 -mt-8 group-hover:bg-brand-red/10 transition-colors" />
-                                                    <div className="w-12 h-12 bg-black/40 rounded-2xl flex items-center justify-center mb-3 border border-white/5 group-hover:border-brand-red/50 group-hover:shadow-glow transition-all">
-                                                        {ub.badges.icon_name === 'Sunrise' && <Sunrise className="w-6 h-6 text-brand-red" />}
-                                                        {ub.badges.icon_name === 'Flame' && <Flame className="w-6 h-6 text-orange-500" />}
-                                                        {ub.badges.icon_name === 'Award' && <Award className="w-6 h-6 text-yellow-500" />}
-                                                        {ub.badges.icon_name === 'MessageSquare' && <MessageSquare className="w-6 h-6 text-blue-500" />}
-                                                        {ub.badges.icon_name === 'Trophy' && <Trophy className="w-6 h-6 text-brand-red" />}
-                                                    </div>
-                                                    <h4 className="text-[10px] font-black text-white uppercase tracking-wider mb-1 leading-tight">{ub.badges.name}</h4>
-                                                    <p className="text-[8px] text-gray-400 font-bold uppercase tracking-tight line-clamp-2 leading-tight">{ub.badges.description}</p>
-                                                    <div className="mt-3 pt-3 border-t border-white/5 flex items-center justify-between">
-                                                        <span className="text-[7px] text-brand-red font-black tracking-widest">+{ub.badges.xp_reward} XP</span>
-                                                        <span className="text-[7px] text-gray-500 font-bold uppercase tracking-widest">{new Date(ub.awarded_at).toLocaleDateString()}</span>
-                                                    </div>
-                                                </div>
-                                            ))}
-                                        </div>
-                                    </div>
-                                )}
-
-                                {/* Trophy Cabinet */}
-                                {!profile.is_official && (
-                                    <div className="mb-10">
-                                        <h3 className="font-heading font-black text-white italic tracking-wider mb-6 flex items-center gap-3 ml-4">
-                                            <Trophy className="w-5 h-5 text-yellow-500" /> VITRINA DE TROFEOS
-                                        </h3>
-                                        <TrophyCabinet combatStats={combatStats} profileLevel={profile.level} />
-                                    </div>
-                                )}
-
-                                {/* Feed de Actividad */}
-                                <div id="activity-feed" className="pt-0 md:pt-8">
-                                    <h3 className="text-xs font-black text-gray-500 uppercase tracking-[0.4em] mb-6 ml-4 flex items-center gap-2">
-                                        <ImageIcon className="w-4 h-4" /> Feed de Actividad
-                                    </h3>
-
-                                    {posts.length > 0 ? (
-                                        <div className="space-y-6">
-                                            {posts.map((post: any) => (
-                                                <FeedPost
-                                                    key={post.id}
-                                                    postId={post.id}
-                                                    username={post.profiles?.username}
-                                                    user={post.profiles?.full_name || post.profiles?.username || 'Atleta'}
-                                                    action={post.workouts ? `completó ${post.workouts.title}` : "publicó una actualización"}
-                                                    time={new Date(post.created_at).toLocaleDateString()}
-                                                    avatar={post.profiles?.avatar_url || `https://ui-avatars.com/api/?name=${encodeURIComponent(post.profiles?.full_name || 'User')}&background=random`}
-                                                    image={post.media_url}
-                                                    mediaType={post.media_type}
-                                                    initialLikes={post.likes ? post.likes.length : 0}
-                                                    hasLikedInitial={!!(user && post.likes && post.likes.some((l: any) => l.user_id === user.id))}
-                                                    comments={post.comments?.[0]?.count || 0}
-                                                    caption={post.caption}
-                                                    workoutData={post.workouts}
-                                                    music_url={post.music_url}
-                                                    thumbnail_url={post.thumbnail_url}
-                                                    cover_url={post.cover_url}
-                                                    isAdminUser={isAdminUser}
-                                                    currentUserId={user?.id}
-                                                    authorId={post.user_id}
-                                                    viewCount={post.view_count || 0}
-                                                    post_type={post.post_type}
-                                                    wod_data={post.wod_data}
-                                                />
-                                            ))}
-                                        </div>
-                                    ) : (
-                                        <div className="p-12 text-center border-2 border-dashed border-white/5 rounded-[32px]">
-                                            <p className="text-gray-500 italic">No hay actividad pública aún.</p>
-                                        </div>
-                                    )}
-                                </div>
-                            </div>
-                        </>
                     )}
-                </div>
 
-                <div className={clsx("lg:col-span-4 space-y-8", mobileTab !== 'stats' && "hidden md:block")}>
-                    {canViewContent && (
-                        <>
-                            {!profile.is_official ? (
-                                <>
-                                    <div id="combat-history" className="bg-black/60 border border-brand-red/20 rounded-[40px] p-8 relative overflow-hidden group shadow-2xl shadow-brand-red/5">
-                                        <div className="absolute top-0 right-0 p-8 text-brand-red/5 group-hover:text-brand-red/10 transition-colors">
-                                            <Swords className="w-32 h-32 rotate-12" />
-                                        </div>
-                                        <div className="relative z-10">
-                                            <h3 className="font-heading font-black text-white italic tracking-wider mb-8 flex items-center gap-3">
-                                                <TrendingUp className="w-5 h-5 text-brand-red" /> REGISTRO DE COMBATE
-                                            </h3>
-                                            <div className="grid grid-cols-3 gap-2">
-                                                <div className="text-center">
-                                                    <p className="text-3xl font-black text-white italic">{combatStats.wins}</p>
-                                                    <p className="text-[8px] font-black uppercase text-green-500 tracking-widest mt-1">Wins</p>
-                                                </div>
-                                                <div className="text-center">
-                                                    <p className="text-3xl font-black text-white italic">{combatStats.losses}</p>
-                                                    <p className="text-[8px] font-black uppercase text-brand-red tracking-widest mt-1">Losses</p>
-                                                </div>
-                                                <div className="text-center">
-                                                    <p className="text-3xl font-black text-white italic">{combatStats.draws}</p>
-                                                    <p className="text-[8px] font-black uppercase text-gray-500 tracking-widest mt-1">Draws</p>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <ActivityHeatmap workouts={workouts} userId={profile.id} />
-                                    
-                                    {/* Featured RMs / PRs Section */}
-                                    {profile.featured_rms && profile.featured_rms.length > 0 && (
-                                        <div id="personal-records" className="bg-brand-gray/30 border border-white/10 rounded-[40px] p-8 backdrop-blur-md animate-fade-in">
-                                            <h3 className="text-[10px] font-black text-gray-500 uppercase tracking-[0.3em] mb-6 flex items-center gap-2">
-                                                <Dumbbell className="w-4 h-4 text-brand-red" /> RÉCORDS PERSONALES (PRs)
-                                            </h3>
-                                            <div className="space-y-4">
-                                                {profile.featured_rms.map((rm: any) => {
-                                                    const ex = (rm.exercise || '').toLowerCase();
-                                                    const isEndurance = /run|row|swim|bike|cycling|km|m\b|meter|endur|cardio|corr|natat|cicl/.test(ex);
-                                                    const isTime = /for\s*time|time|min|seg|sec/.test(ex);
-                                                    let displayUnit = rm.unit || 'kg';
-                                                    if (isEndurance && displayUnit === 'kg') displayUnit = 'm';
-                                                    if (isTime && displayUnit === 'kg') displayUnit = 'min';
-                                                    return (
-                                                    <div key={rm.id} className="flex items-center justify-between py-3 border-b border-white/5 last:border-0 hover:bg-white/5 transition-colors rounded-lg px-2 -mx-2 group">
-                                                        <div className="flex items-center gap-3">
-                                                            <div className="w-8 h-8 bg-brand-red/10 rounded-lg flex items-center justify-center text-brand-red shrink-0 group-hover:scale-110 transition-transform">
-                                                                <Dumbbell className="w-4 h-4" />
-                                                            </div>
-                                                            <span className="text-[11px] md:text-xs font-black uppercase text-gray-300 tracking-wide">{rm.exercise}</span>
-                                                        </div>
-                                                        <span className="text-sm md:text-base font-black text-white italic tracking-tighter">{rm.weight} {displayUnit}</span>
-                                                    </div>
-                                                    );
-                                                })}
-                                            </div>
-                                        </div>
-                                    )}
-                                </>
-                            ) : (
-                                <div className="bg-gradient-to-br from-brand-red/10 to-purple-600/10 border border-white/5 rounded-[40px] p-8 backdrop-blur-xl relative overflow-hidden group">
-                                    <div className="absolute -right-8 -top-8 w-32 h-32 text-brand-red opacity-10 group-hover:rotate-12 transition-transform duration-700">
-                                        <Activity className="w-full h-full" />
-                                    </div>
-                                    <h3 className="text-xs font-black text-white uppercase tracking-[0.4em] mb-6 flex items-center gap-2">
-                                        Explora el Ecosistema
-                                    </h3>
-                                    <ul className="space-y-3">
-                                        {/* WODs del Día */}
-                                        <li className="bg-white/5 border border-white/5 rounded-2xl p-4 space-y-3">
-                                            <div className="flex items-center gap-3">
-                                                <div className="p-1.5 bg-brand-red/10 rounded-lg shrink-0">
-                                                    <LayoutGrid className="w-4 h-4 text-brand-red" />
-                                                </div>
-                                                <div className="min-w-0">
-                                                    <span className="text-[10px] font-black text-white uppercase tracking-widest block">WODs del Día</span>
-                                                    <span className="text-[8px] text-gray-600">Publica o explora entrenamientos</span>
-                                                </div>
-                                            </div>
-                                            <div className="flex gap-2">
-                                                <Link href="/dashboard?newPost=wod" className="flex-1 flex items-center justify-center gap-1.5 bg-brand-red text-white py-2 rounded-xl text-[9px] font-black uppercase tracking-widest hover:bg-red-600 transition-colors">
-                                                    <Plus className="w-3 h-3" /> Publicar WOD
-                                                </Link>
-                                                <Link href="/dashboard/explore" className="px-4 py-2 bg-white/5 border border-white/10 text-gray-400 rounded-xl text-[9px] font-black uppercase tracking-widest hover:text-white hover:bg-white/10 transition-colors flex items-center gap-1">
-                                                    Ver <ArrowRight className="w-3 h-3" />
-                                                </Link>
-                                            </div>
-                                        </li>
-
-                                        {/* Retos Globales */}
-                                        <li className="bg-white/5 border border-white/5 rounded-2xl p-4 space-y-3">
-                                            <div className="flex items-center gap-3">
-                                                <div className="p-1.5 bg-purple-500/10 rounded-lg shrink-0">
-                                                    <Trophy className="w-4 h-4 text-purple-500" />
-                                                </div>
-                                                <div className="min-w-0">
-                                                    <span className="text-[10px] font-black text-white uppercase tracking-widest block">Retos Globales</span>
-                                                    <span className="text-[8px] text-gray-600">Crea o únete a competiciones</span>
-                                                </div>
-                                            </div>
-                                            <div className="flex gap-2">
-                                                <Link href="/dashboard/competitions?new=true" className="flex-1 flex items-center justify-center gap-1.5 bg-purple-600 text-white py-2 rounded-xl text-[9px] font-black uppercase tracking-widest hover:bg-purple-700 transition-colors">
-                                                    <Plus className="w-3 h-3" /> Crear Reto
-                                                </Link>
-                                                <Link href="/dashboard/competitions" className="px-4 py-2 bg-white/5 border border-white/10 text-gray-400 rounded-xl text-[9px] font-black uppercase tracking-widest hover:text-white hover:bg-white/10 transition-colors flex items-center gap-1">
-                                                    Ver <ArrowRight className="w-3 h-3" />
-                                                </Link>
-                                            </div>
-                                        </li>
-
-                                        {/* Ranking Élite */}
-                                        <li className="bg-white/5 border border-white/5 rounded-2xl p-4 space-y-3">
-                                            <div className="flex items-center gap-3">
-                                                <div className="p-1.5 bg-green-500/10 rounded-lg shrink-0">
-                                                    <TrendingUp className="w-4 h-4 text-green-500" />
-                                                </div>
-                                                <div className="min-w-0">
-                                                    <span className="text-[10px] font-black text-white uppercase tracking-widest block">Ranking Élite</span>
-                                                    <span className="text-[8px] text-gray-600">Los mejores atletas de la plataforma</span>
-                                                </div>
-                                            </div>
-                                            <Link href="/dashboard/leaderboard" className="flex items-center justify-center gap-1.5 bg-green-600/20 border border-green-500/30 text-green-400 py-2 rounded-xl text-[9px] font-black uppercase tracking-widest hover:bg-green-600/30 transition-colors w-full">
-                                                Ver mi posición <ArrowRight className="w-3 h-3" />
-                                            </Link>
-                                        </li>
-                                    </ul>
+                    {/* ── TAB 4: COMPETENCIAS & AGENDA (CALENDAR) ── */}
+                    {activeTab === 'calendar' && (
+                        <div className="space-y-6 py-2">
+                            {medals && medals.length > 0 && (
+                                <div className="bg-[#0b0d10] border border-white/[0.08] p-6 rounded-3xl backdrop-blur-xl">
+                                    <MedalShelf medals={medals} />
                                 </div>
                             )}
-                        </>
+
+                            <CompetitionsTimeline
+                                competitions={currentIdentity?.competitions || []}
+                                isOwner={user?.id === profile.id}
+                                onCompetitionsUpdated={(updated) => setCurrentIdentity((prev: any) => ({ ...prev, competitions: updated }))}
+                            />
+
+                            <div className="bg-[#0b0d10] border border-white/[0.08] p-6 rounded-3xl">
+                                <div className="flex items-center justify-between mb-8">
+                                    <div className="flex items-center gap-3">
+                                        <div className="w-10 h-10 bg-gradient-to-br from-brand-red to-orange-600 rounded-2xl flex items-center justify-center shadow-lg shadow-brand-red/20">
+                                            <Calendar className="w-5 h-5 text-white" />
+                                        </div>
+                                        <div>
+                                            <h3 className="text-sm font-black font-outfit text-white uppercase tracking-wider">Agenda de Entrenamientos</h3>
+                                            <p className="text-[9px] font-bold text-gray-500 uppercase tracking-[0.3em]">Sesiones y WODs Programados</p>
+                                        </div>
+                                    </div>
+                                    {scheduledWorkouts.length > 0 && (
+                                        <div className="flex items-center gap-2 bg-white/5 border border-white/10 px-3 py-1.5 rounded-full">
+                                            <div className="w-1.5 h-1.5 rounded-full bg-brand-red animate-pulse" />
+                                            <span className="text-[9px] font-black font-outfit text-white/80 uppercase tracking-widest">
+                                                {scheduledWorkouts.filter((w: any) => !w.is_completed).length} Activos
+                                            </span>
+                                        </div>
+                                    )}
+                                </div>
+
+                                {loadingCalendar ? (
+                                    <div className="flex flex-col items-center justify-center py-16 gap-3">
+                                        <Loader2 className="w-6 h-6 text-brand-red animate-spin" />
+                                        <p className="text-[10px] font-black text-gray-500 uppercase tracking-widest">Cargando agenda...</p>
+                                    </div>
+                                ) : scheduledWorkouts.length > 0 ? (
+                                    <div className="relative pl-6 md:pl-8">
+                                        <div className="absolute left-[11px] md:left-[15px] top-2 bottom-2 w-px bg-gradient-to-b from-brand-red/40 via-white/10 to-transparent" />
+                                        <div className="space-y-3">
+                                            {scheduledWorkouts.map((workout: any, wIdx: number) => {
+                                                const workoutDate = new Date(workout.scheduled_date + 'T00:00:00');
+                                                const today = new Date();
+                                                today.setHours(0,0,0,0);
+                                                const workoutDateZero = new Date(workoutDate);
+                                                workoutDateZero.setHours(0,0,0,0);
+
+                                                const isToday = workoutDateZero.getTime() === today.getTime();
+                                                const isPast = workoutDateZero.getTime() < today.getTime() && !workout.is_completed;
+                                                const dayName = workoutDate.toLocaleDateString('es-ES', { weekday: 'short' }).toUpperCase();
+                                                const dayNum = workoutDate.getDate();
+                                                const monthName = workoutDate.toLocaleDateString('es-ES', { month: 'short' }).toUpperCase();
+
+                                                return (
+                                                    <motion.div
+                                                        key={workout.id}
+                                                        initial={{ opacity: 0, x: -10 }}
+                                                        animate={{ opacity: 1, x: 0 }}
+                                                        transition={{ delay: wIdx * 0.05, duration: 0.3 }}
+                                                        className="relative group/row"
+                                                    >
+                                                        <div className={clsx(
+                                                            "absolute -left-6 md:-left-8 top-5 w-[9px] h-[9px] rounded-full border-2 z-10 transition-all",
+                                                            workout.is_completed
+                                                                ? "bg-emerald-500 border-emerald-400"
+                                                                : isToday
+                                                                    ? "bg-brand-red border-red-400 scale-125"
+                                                                    : isPast
+                                                                        ? "bg-amber-500 border-amber-400"
+                                                                        : "bg-white/20 border-white/30"
+                                                        )} />
+
+                                                        <div className={clsx(
+                                                            "rounded-2xl border transition-all duration-300 overflow-hidden",
+                                                            workout.is_completed
+                                                                ? "bg-emerald-500/[0.03] border-emerald-500/10 opacity-60"
+                                                                : isToday
+                                                                    ? "bg-gradient-to-r from-brand-red/[0.08] to-transparent border-brand-red/20 shadow-[0_0_30px_rgba(220,38,38,0.06)]"
+                                                                    : isPast
+                                                                        ? "bg-amber-500/[0.04] border-amber-500/15"
+                                                                        : "bg-black/40 border-white/[0.06] hover:border-white/[0.12]"
+                                                        )}>
+                                                            <div className="flex items-stretch">
+                                                                <div className="w-16 md:w-20 shrink-0 flex flex-col items-center justify-center py-4 border-r border-white/[0.06]">
+                                                                    <span className={clsx("text-[8px] font-black uppercase tracking-[0.2em] mb-0.5", isToday ? "text-brand-red" : "text-gray-600")}>
+                                                                        {isToday ? 'HOY' : dayName}
+                                                                    </span>
+                                                                    <span className={clsx("text-2xl md:text-3xl font-black font-outfit leading-none", workout.is_completed ? "text-emerald-500/40" : isToday ? "text-white" : "text-white/40")}>
+                                                                        {dayNum}
+                                                                    </span>
+                                                                    <span className="text-[7px] font-bold uppercase tracking-widest text-gray-600 mt-0.5">
+                                                                        {monthName}
+                                                                    </span>
+                                                                </div>
+
+                                                                <div className="flex-1 min-w-0 p-4 md:p-5">
+                                                                    <div className="flex items-start justify-between gap-3 mb-2.5">
+                                                                        <div className="min-w-0">
+                                                                            <h4 className={clsx("text-sm md:text-base font-black uppercase tracking-wide leading-tight truncate font-outfit", workout.is_completed ? "text-emerald-400/60 line-through" : "text-white")}>
+                                                                                {workout.title}
+                                                                            </h4>
+                                                                            {workout.sport_type && (
+                                                                                <p className="text-[8px] font-bold text-gray-500 uppercase tracking-[0.2em] mt-0.5">
+                                                                                    {workout.sport_type}
+                                                                                </p>
+                                                                            )}
+                                                                        </div>
+                                                                        {workout.is_completed ? (
+                                                                            <span className="shrink-0 flex items-center gap-1 bg-emerald-500/10 text-emerald-400 px-2 py-0.5 rounded-md text-[7px] font-black uppercase tracking-wider border border-emerald-500/20">
+                                                                                <CheckCircle className="w-2.5 h-2.5" /> Hecho
+                                                                            </span>
+                                                                        ) : isPast ? (
+                                                                            <span className="shrink-0 flex items-center gap-1 bg-amber-500/10 text-amber-400 px-2 py-0.5 rounded-md text-[7px] font-black uppercase tracking-wider border border-amber-500/20">
+                                                                                <AlertTriangle className="w-2.5 h-2.5" /> Vencido
+                                                                            </span>
+                                                                        ) : isToday ? (
+                                                                            <span className="shrink-0 flex items-center gap-1 bg-brand-red/15 text-brand-red px-2 py-0.5 rounded-md text-[7px] font-black uppercase tracking-wider border border-brand-red/25">
+                                                                                <Flame className="w-2.5 h-2.5" /> Hoy
+                                                                            </span>
+                                                                        ) : null}
+                                                                    </div>
+
+                                                                    {workout.exercises && workout.exercises.length > 0 && (
+                                                                        <div className="flex flex-wrap gap-1.5 mb-3">
+                                                                            {workout.exercises.slice(0, 5).map((ex: any, idx: number) => (
+                                                                                <span key={idx} className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[9px] font-bold border bg-white/[0.03] border-white/[0.06] text-gray-300">
+                                                                                    <Dumbbell className="w-2.5 h-2.5 text-brand-red/60" />
+                                                                                    {ex.name}
+                                                                                    {ex.reps && <span className="text-gray-500 font-normal">×{ex.reps}</span>}
+                                                                                </span>
+                                                                            ))}
+                                                                            {workout.exercises.length > 5 && (
+                                                                                <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[9px] font-bold text-gray-500 bg-white/[0.02] border border-white/[0.04]">
+                                                                                    +{workout.exercises.length - 5}
+                                                                                </span>
+                                                                            )}
+                                                                        </div>
+                                                                    )}
+
+                                                                    {!workout.is_completed && (
+                                                                        <div className="flex items-center gap-2">
+                                                                            <Link
+                                                                                href={`/dashboard/training/session?mode=scheduled&scheduledId=${workout.id}&workout=${encodeURIComponent(JSON.stringify({
+                                                                                    title: workout.title,
+                                                                                    exercises: workout.exercises,
+                                                                                    sportType: workout.sport_type
+                                                                                }))}`}
+                                                                                className={clsx(
+                                                                                    "flex items-center gap-1.5 px-4 py-1.5 rounded-lg text-[9px] font-black uppercase tracking-wider transition-all active:scale-95",
+                                                                                    isToday
+                                                                                        ? "bg-gradient-to-r from-brand-red to-orange-600 text-white shadow-lg shadow-brand-red/20"
+                                                                                        : "bg-white/10 text-white hover:bg-white/15"
+                                                                                )}
+                                                                            >
+                                                                                <Play className="w-3 h-3 fill-current" /> Iniciar
+                                                                            </Link>
+                                                                            {isPast && (
+                                                                                <button
+                                                                                    onClick={() => handleSendReminder(workout)}
+                                                                                    className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-[9px] font-black uppercase tracking-wider bg-amber-500/10 text-amber-400 border border-amber-500/15 hover:bg-amber-500/20 transition-all active:scale-95"
+                                                                                >
+                                                                                    <MessageCircle className="w-3 h-3" /> Recordar
+                                                                                </button>
+                                                                            )}
+                                                                            {user?.id === profile.id && (
+                                                                                <button
+                                                                                    onClick={() => handleDiscardWorkout(workout)}
+                                                                                    className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-[9px] font-black uppercase tracking-wider bg-white/5 text-gray-500 border border-white/5 hover:bg-red-500/10 hover:text-red-400 hover:border-red-500/20 transition-all active:scale-95"
+                                                                                >
+                                                                                    <X className="w-3 h-3" /> Descartar
+                                                                                </button>
+                                                                            )}
+                                                                        </div>
+                                                                    )}
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    </motion.div>
+                                                );
+                                            })}
+                                        </div>
+                                    </div>
+                                ) : (
+                                    <div className="flex flex-col items-center justify-center py-14 px-6 bg-white/[0.02] border border-dashed border-white/[0.08] rounded-3xl">
+                                        <Calendar className="w-8 h-8 text-gray-600 mb-2 opacity-60" />
+                                        <p className="text-xs font-black font-outfit uppercase tracking-wider text-gray-400 mb-1">Sin entrenamientos programados</p>
+                                        <p className="text-[10px] text-gray-600 font-medium">No hay sesiones en la agenda de este atleta</p>
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+                    )}
+
+                    {/* ── TAB: EQUIPO & BOX ── */}
+                    {activeTab === 'affiliations' && (
+                        <div className="space-y-6 py-2">
+                            <LinkedProfessionalsCard
+                                linkedProfessionals={currentIdentity?.linkedProfessionals || []}
+                                isOwner={user?.id === profile.id}
+                                onProfessionalsUpdated={(updated) => setCurrentIdentity((prev: any) => ({ ...prev, linkedProfessionals: updated }))}
+                            />
+                            <GymPassportStamps
+                                stamps={currentIdentity?.gymStamps || []}
+                                isOwner={user?.id === profile.id}
+                                onStampsUpdated={(updated) => setCurrentIdentity((prev: any) => ({ ...prev, gymStamps: updated }))}
+                            />
+                        </div>
                     )}
                 </div>
-            </div>
+            )}
 
             {/* Modales */}
             {avatarModalOpen && (

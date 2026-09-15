@@ -19,7 +19,7 @@ export default function SearchAthletes() {
             } else {
                 params.delete("q");
             }
-            router.push(`/dashboard/community?${params.toString()}`);
+            router.push(`/dashboard/explore?${params.toString()}`);
         });
     };
 

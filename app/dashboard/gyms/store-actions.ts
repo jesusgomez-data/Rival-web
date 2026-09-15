@@ -30,6 +30,12 @@ export async function getCenterProducts(id: string, isCenterId: boolean = false)
 export async function createProduct(centerId: string, formData: FormData) {
     const supabase = await createClient();
 
+    // Check Plan: Store requires Starter or higher
+    const { data: org } = await supabase.from('organizations').select('plan').eq('id', centerId).single();
+    if (org?.plan === 'free') {
+        return { error: "La tienda y venta de productos requiere el Plan Starter o superior. Actualiza tu plan en Facturación." };
+    }
+
     const name = formData.get('name') as string;
     const price = parseFloat(formData.get('price') as string);
     const stock = parseInt(formData.get('stock') as string);

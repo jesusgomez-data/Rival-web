@@ -269,6 +269,70 @@ function ShareButton({
 }
 
 
+function RepostVideoPlayer({ src, poster }: { src: string; poster?: string }) {
+    const videoRef = useRef<HTMLVideoElement>(null);
+    const [isPlaying, setIsPlaying] = useState(false);
+    const [isMuted, setIsMuted] = useState(true);
+
+    const togglePlay = (e: React.MouseEvent) => {
+        e.stopPropagation();
+        e.preventDefault();
+        if (!videoRef.current) return;
+        if (videoRef.current.paused) {
+            videoRef.current.play().then(() => setIsPlaying(true)).catch(() => {});
+        } else {
+            videoRef.current.pause();
+            setIsPlaying(false);
+        }
+    };
+
+    const toggleMute = (e: React.MouseEvent) => {
+        e.stopPropagation();
+        e.preventDefault();
+        if (!videoRef.current) return;
+        videoRef.current.muted = !isMuted;
+        setIsMuted(!isMuted);
+    };
+
+    return (
+        <div 
+            onClick={togglePlay}
+            className="relative w-full max-h-[620px] bg-black overflow-hidden flex items-center justify-center group/repost-video cursor-pointer border-t border-white/[0.04]"
+        >
+            <video
+                ref={videoRef}
+                src={src}
+                poster={poster}
+                className="w-full max-h-[620px] h-auto object-contain mx-auto"
+                playsInline
+                loop
+                muted={isMuted}
+                onPlay={() => setIsPlaying(true)}
+                onPause={() => setIsPlaying(false)}
+            />
+
+            {/* Play/Pause Button Overlay */}
+            {!isPlaying && (
+                <div className="absolute inset-0 flex items-center justify-center bg-black/40 backdrop-blur-[2px] transition-opacity">
+                    <div className="w-14 h-14 rounded-full bg-brand-red/90 text-white flex items-center justify-center shadow-[0_0_25px_rgba(239,68,68,0.6)] transform group-hover/repost-video:scale-110 transition-transform">
+                        <Play className="w-6 h-6 fill-white ml-0.5" />
+                    </div>
+                </div>
+            )}
+
+            {/* Audio Toggle Button */}
+            <button
+                type="button"
+                onClick={toggleMute}
+                className="absolute bottom-3 right-3 p-2.5 rounded-full bg-black/70 hover:bg-black/90 text-white border border-white/10 backdrop-blur-md transition-all active:scale-95 shadow-lg z-10"
+                title={isMuted ? "Activar sonido" : "Silenciar"}
+            >
+                {isMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4 text-brand-red" />}
+            </button>
+        </div>
+    );
+}
+
 function RepostCard({ image, caption, prefetchedPost }: { image?: string; caption?: string; prefetchedPost?: any }) {
     const router = useRouter();
     const [originalPost, setOriginalPost] = useState<any>(prefetchedPost || null);
@@ -286,7 +350,7 @@ function RepostCard({ image, caption, prefetchedPost }: { image?: string; captio
         const supabase = createClient();
         supabase
             .from('posts')
-            .select('id, caption, media_url, media_type, profiles:user_id(username, full_name, avatar_url, is_official)')
+            .select('id, caption, media_url, media_type, thumbnail_url, profiles:user_id(username, full_name, avatar_url, is_official)')
             .eq('id', originalPostId)
             .single()
             .then(({ data }: { data: typeof originalPost }) => {
@@ -295,11 +359,18 @@ function RepostCard({ image, caption, prefetchedPost }: { image?: string; captio
             });
     }, [originalPostId, prefetchedPost]);
 
+    const isVideo = originalPost?.media_type === 'video' || 
+        (typeof originalPost?.media_url === 'string' && (
+            originalPost.media_url.endsWith('.mp4') || 
+            originalPost.media_url.endsWith('.mov') || 
+            originalPost.media_url.endsWith('.webm') ||
+            originalPost.media_url.includes('/videos/') ||
+            originalPost.media_url.includes('/video/')
+        ));
+
     return (
         <div className="px-4 pb-4">
-            {/* Embedded original post - Twitter/X Quote Tweet style.
-                Es un div clickable (no <a>) porque contiene enlaces de menciones/hashtags;
-                un <a> dentro de otro <a> es HTML invalido y rompe la hidratacion. */}
+            {/* Embedded original post - Twitter/X Quote Tweet style. */}
             <div
                 role="link"
                 tabIndex={0}
@@ -348,14 +419,14 @@ function RepostCard({ image, caption, prefetchedPost }: { image?: string; captio
                         )}
 
                         {/* Original post media or WOD content */}
-                        {isImageUrl(originalPost.media_url) ? (
-                            <div className="relative aspect-video w-full bg-black overflow-hidden border-t border-white/[0.04]">
-                                {originalPost.media_type === 'video' ? (
-                                    <video src={originalPost.media_url} className="w-full h-full object-cover" muted playsInline />
-                                ) : (
-                                    <Image src={originalPost.media_url} alt="Original Post Media" fill className="object-cover" />
-                                )}
-                                <div className="absolute inset-0 bg-gradient-to-t from-black/25 to-transparent" />
+                        {isVideo && originalPost.media_url ? (
+                            <RepostVideoPlayer 
+                                src={originalPost.media_url} 
+                                poster={originalPost.thumbnail_url} 
+                            />
+                        ) : isImageUrl(originalPost.media_url) ? (
+                            <div className="relative w-full max-h-[620px] bg-black overflow-hidden border-t border-white/[0.04] flex items-center justify-center">
+                                <img src={originalPost.media_url} alt="Original Post Media" className="w-full max-h-[620px] object-contain" />
                             </div>
                         ) : (originalPost.media_type === 'wod' || originalPost.media_type === 'workout') ? (
                             <div className="px-4 pb-4">
@@ -984,7 +1055,7 @@ const FeedPost = memo(function FeedPost({ postId, username, user, action, time, 
         return () => observer.disconnect();
     }, [postId]);
 
-    // Handle audio play/pause states reactively
+    // Handle audio play/pause states reactively (STRICT SILENCE BY DEFAULT)
     useEffect(() => {
         if (!music_url || !audioRef.current) return;
         const audio = audioRef.current;
@@ -993,7 +1064,8 @@ const FeedPost = memo(function FeedPost({ postId, username, user, action, time, 
         audio.muted = isMuted;
 
         const handlePlayState = async () => {
-            if (isMusicVisible && !isManuallyPaused && !document.hidden) {
+            // Only play if not muted, visible, not manually paused, and tab active
+            if (isMusicVisible && !isManuallyPaused && !document.hidden && !isMuted) {
                 try {
                     await audio.play();
                 } catch (e) {
@@ -1013,15 +1085,15 @@ const FeedPost = memo(function FeedPost({ postId, username, user, action, time, 
         const onVisibilityChange = () => {
             const audio = audioRef.current;
             if (!audio) return;
-            if (document.hidden) {
+            if (document.hidden || isMuted) {
                 audio.pause();
-            } else if (isMusicVisible && !isManuallyPaused) {
+            } else if (isMusicVisible && !isManuallyPaused && !isMuted) {
                 audio.play().catch(() => {});
             }
         };
         document.addEventListener('visibilitychange', onVisibilityChange);
         return () => document.removeEventListener('visibilitychange', onVisibilityChange);
-    }, [music_url, isMusicVisible, isManuallyPaused]);
+    }, [music_url, isMusicVisible, isManuallyPaused, isMuted]);
 
     // Parse wod_data if it's a string
     const parsedWodData = useMemo(() => {

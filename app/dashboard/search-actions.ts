@@ -1,6 +1,7 @@
 'use server'
 
 import { createClient } from "@/utils/supabase/server";
+import { createAdminClient } from "@/utils/supabase/admin";
 
 export async function searchGlobal(query: string) {
     if (!query || query.length < 2) return [];
@@ -8,13 +9,46 @@ export async function searchGlobal(query: string) {
     const supabase = await createClient();
     const limit = 5;
 
-    // 1. Search Users
-    const { data: users } = await supabase
-        .from('profiles')
-        .select('id, username, full_name, avatar_url')
-        .or(`username.ilike.%${query}%,full_name.ilike.%${query}%`)
-        .neq('username', 'rivalfit') // Exclude official account
-        .limit(20);
+    const admin = createAdminClient();
+    const cleanQuery = query.trim().replace(/^#/, '');
+    const isIdSearch = cleanQuery.toUpperCase().startsWith('RF-') || cleanQuery.toUpperCase().startsWith('RF');
+
+    let users: any[] | null = null;
+
+    if (isIdSearch) {
+        const parts = cleanQuery.toUpperCase().split('-').filter(Boolean);
+        const namePart = parts[1] || '';
+        const uuidPart = parts[2] || '';
+
+        let queryBuilder = admin
+            .from('profiles')
+            .select('id, username, full_name, avatar_url')
+            .neq('username', 'rivalfit');
+
+        if (namePart) {
+            queryBuilder = queryBuilder.ilike('username', `${namePart.toLowerCase()}%`);
+        }
+
+        const res = await queryBuilder.limit(30);
+        if (res.data && res.data.length > 0) {
+            if (uuidPart) {
+                const filtered = res.data.filter((u: any) => (u.id || '').toLowerCase().startsWith(uuidPart.toLowerCase()));
+                if (filtered.length > 0) users = filtered;
+            }
+            if (!users) users = res.data;
+        }
+    }
+
+    // If not found by ID or standard search
+    if (!users || users.length === 0) {
+        const res = await admin
+            .from('profiles')
+            .select('id, username, full_name, avatar_url')
+            .or(`username.ilike.%${cleanQuery}%,full_name.ilike.%${cleanQuery}%`)
+            .neq('username', 'rivalfit')
+            .limit(20);
+        users = res.data;
+    }
 
     // 2. Search Gyms
     const { data: gyms } = await supabase
@@ -51,7 +85,7 @@ export async function searchGlobal(query: string) {
         type: 'user',
         id: u.id,
         title: u.full_name || u.username,
-        subtitle: `@${u.username}`,
+        subtitle: `@${u.username} • #RF-${(u.username || 'ATHL').slice(0, 4).toUpperCase()}-${(u.id || '2026').slice(0, 4).toUpperCase()}`,
         image: u.avatar_url,
         url: `/dashboard/profile/${u.username}`
     }));

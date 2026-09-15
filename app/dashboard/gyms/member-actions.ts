@@ -132,18 +132,18 @@ export async function removeMember(centerId: string, memberId: string) {
 export async function addMember(centerId: string, fullName: string, plan: string, extraData: any, userId?: string) {
     const admin = createAdminClient();
 
-    // 1. Check Plan Limits
+    // 1. Check Strict Plan Limits (Free: 20, Starter: 80, Pro: 200, Elite: Ilimitado)
     const { data: org } = await admin.from('organizations').select('plan').eq('id', centerId).single();
-    if (org?.plan === 'free') {
-        const { count } = await admin
-            .from('members')
-            .select('id', { count: 'exact', head: true })
-            .eq('center_id', centerId)
-            .in('status', ['active', 'trial', 'pending']); // Count all active-ish members
+    const { count } = await admin
+        .from('members')
+        .select('id', { count: 'exact', head: true })
+        .eq('center_id', centerId)
+        .in('status', ['active', 'trial', 'pending']);
 
-        if ((count || 0) >= 50) {
-            return { error: "Plan Gratuito limitado a 50 miembros. Mejora a Starter para miembros ilimitados." };
-        }
+    const { checkCanAddMember } = await import("@/lib/plan-permissions");
+    const check = checkCanAddMember(count || 0, org?.plan);
+    if (!check.allowed) {
+        return { error: check.error || `Has alcanzado el límite de ${check.limit} miembros de tu plan.` };
     }
 
     const { error } = await admin

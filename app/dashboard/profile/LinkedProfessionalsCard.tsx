@@ -127,10 +127,10 @@ export default function LinkedProfessionalsCard({
                 {isOwner && (
                     <button
                         onClick={() => setIsAddModalOpen(true)}
-                        className="px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold text-xs shadow-lg shadow-emerald-900/20 flex items-center gap-1.5 transition-all"
+                        className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-red-600 to-rose-700 hover:from-red-500 hover:to-rose-600 text-white font-black text-xs uppercase tracking-widest shadow-[0_0_20px_rgba(220,38,38,0.35)] border border-red-500/40 flex items-center gap-2 transition-all cursor-pointer active:scale-95"
                     >
                         <Plus className="w-4 h-4" />
-                        Vincular Profesional
+                        + VINCULAR PROFESIONAL
                     </button>
                 )}
             </div>
@@ -285,9 +285,9 @@ export default function LinkedProfessionalsCard({
                                                 <button
                                                     onClick={() => handleLink(user.id)}
                                                     disabled={linking}
-                                                    className="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs"
+                                                    className="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-red-600 to-rose-700 hover:from-red-500 hover:to-rose-600 text-white font-black text-xs uppercase tracking-wider shadow-[0_0_12px_rgba(220,38,38,0.3)] border border-red-500/40 cursor-pointer active:scale-95 disabled:opacity-50"
                                                 >
-                                                    Vincular
+                                                    {linking ? '...' : 'VINCULAR'}
                                                 </button>
                                             </div>
                                         ))

@@ -226,7 +226,7 @@ export async function createClass(centerId: string, data: any) {
             if (roleData?.role !== 'head_coach') return { error: "Unauthorized: Only Owners and Head Coaches can manage classes." };
         }
 
-        // Check Free Plan Limits (10 classes/week)
+        // Check Free Plan Limits (Strict 5 classes/week in agenda)
         if (org?.plan === 'free') {
             const targetDate = new Date(data.scheduled_time);
             const day = targetDate.getDay(); // 0 (Sun) to 6 (Sat)
@@ -248,8 +248,10 @@ export async function createClass(centerId: string, data: any) {
                 .gte('scheduled_time', startOfWeek.toISOString())
                 .lte('scheduled_time', endOfWeek.toISOString());
 
-            if ((count || 0) >= 10) {
-                return { error: "Plan Gratuito limitado a 10 clases/semana. Mejora a Starter para clases ilimitadas." };
+            const { checkCanAddClass } = await import("@/lib/plan-permissions");
+            const check = checkCanAddClass(count || 0, org?.plan);
+            if (!check.allowed) {
+                return { error: check.error || "Plan Gratuito limitado a 5 clases/semana. Mejora a Starter para clases ilimitadas." };
             }
         }
 

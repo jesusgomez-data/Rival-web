@@ -103,7 +103,7 @@ export default function GymLayoutClient({
                 </div>
 
                 {/* Nav */}
-                <SidebarNav id={org.id} isAdmin={isAdmin} centerType={org.center_type} />
+                <SidebarNav id={org.id} isAdmin={isAdmin} centerType={org.center_type} plan={org.plan || 'free'} />
 
                 {/* Sidebar footer */}
                 <div className="px-3 py-2.5 border-t border-gray-200 dark:border-white/[0.06] shrink-0">

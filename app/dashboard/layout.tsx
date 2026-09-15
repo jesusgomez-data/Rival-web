@@ -508,6 +508,11 @@ function DashboardContent({ children }: { children: React.ReactNode }) {
         setIsSwitcherOpen(false);
         setIsMobileSwitcherOpen(false);
         
+        try {
+            const { unregisterPushSubscription } = await import('@/components/pwa/PushNotificationManager');
+            await unregisterPushSubscription();
+        } catch (e) {}
+
         const { removeAccount } = await import('@/utils/supabase/multi-account');
         if (isCurrent) {
             await supabase.auth.signOut({ scope: 'local' });
@@ -526,6 +531,11 @@ function DashboardContent({ children }: { children: React.ReactNode }) {
         // nuevo" al volver. Solo se borra explícitamente vía
         // handleLogoutAccount (el selector de cuentas), que es la acción de
         // "olvidar esta cuenta".
+        try {
+            const { unregisterPushSubscription } = await import('@/components/pwa/PushNotificationManager');
+            await unregisterPushSubscription();
+        } catch (e) {}
+
         await clearActiveSessionLocally();
         Sentry.setUser(null);
         router.push("/");
