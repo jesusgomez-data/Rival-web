@@ -7,6 +7,7 @@ import { createAdminClient } from '@/utils/supabase/admin'
 import { getClientIp, isRateLimited, recordAttempt } from '@/utils/rate-limit'
 import { verifyTurnstileToken } from '@/utils/turnstile'
 import { createNotification } from '@/app/dashboard/notifications-actions'
+import { registrarLeadJGStudio } from '@/lib/analytics/jgstudio'
 
 // Avisa a la cuenta oficial "rivalfit" (con push si la tiene activada) cada
 // vez que alguien completa el registro. Se busca por username en vez de
@@ -29,6 +30,9 @@ export async function notifyOfficialAccountOfSignup(fullName: string, username: 
             content: `${fullName} (@${username}) se acaba de unir a RIVAL FIT.`,
             link: `/dashboard/profile/${username}`,
         })
+
+        // Registrar lead en JGStudio Analytics
+        registrarLeadJGStudio().catch((e) => console.error('[registrarLeadJGStudio] error:', e))
     } catch (e) {
         console.error('[notifyOfficialAccountOfSignup] error:', e)
     }

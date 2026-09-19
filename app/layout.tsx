@@ -3,8 +3,10 @@ import { Inter, Outfit } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider } from "./ThemeContext";
 import { LanguageProvider } from "./LanguageContext";
+import Script from "next/script";
 import InstallAppPrompt from "@/components/pwa/InstallAppPrompt";
 import VersionChecker from "@/components/VersionChecker";
+import JGStudioTracker from "@/components/analytics/JGStudioTracker";
 
 const inter = Inter({
   variable: "--font-inter",
@@ -133,8 +135,35 @@ export default function RootLayout({
             {children}
             <InstallAppPrompt />
             <VersionChecker />
+            <JGStudioTracker />
           </ThemeProvider>
         </LanguageProvider>
+        <Script id="registrar-visita" strategy="afterInteractive">
+          {`
+            (async function registrarVisita() {
+              const supabaseUrl = 'https://qxgfijtibracrrlhceeo.supabase.co';
+              const supabaseAnonKey = 'sb_publishable_SAujRd5vtbNvHU4pxJj5Kw_iEvTbs8w';
+              const projectId = '0d72a9bb-fa95-418b-9f44-e4684f97ab7e';
+              try {
+                const resGet = await fetch(supabaseUrl + '/rest/v1/proyectos?id=eq.' + projectId + '&select=visitas', {
+                  headers: { 'apikey': supabaseAnonKey, 'Authorization': 'Bearer ' + supabaseAnonKey }
+                });
+                const data = await resGet.json();
+                let visitasActuales = parseInt(data[0].visitas || "0");
+                await fetch(supabaseUrl + '/rest/v1/proyectos?id=eq.' + projectId, {
+                  method: 'PATCH',
+                  headers: { 
+                    'apikey': supabaseAnonKey, 
+                    'Authorization': 'Bearer ' + supabaseAnonKey,
+                    'Content-Type': 'application/json',
+                    'Prefer': 'return=minimal'
+                  },
+                  body: JSON.stringify({ visitas: (visitasActuales + 1).toString() })
+                });
+              } catch(e) {}
+            })();
+          `}
+        </Script>
       </body>
     </html>
   );
