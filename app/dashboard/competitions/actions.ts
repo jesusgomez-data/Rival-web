@@ -1,6 +1,25 @@
 'use server';
 import { createClient } from '@/utils/supabase/server';
 import { revalidatePath } from 'next/cache';
+import { createAdminClient } from '@/utils/supabase/admin';
+import { isUserAdmin } from '@/utils/admin';
+
+// SECURITY: solo el organizador de la competición o un admin de la plataforma
+// puede modificarla, publicar resultados (medallas) o borrarla.
+async function assertCompetitionManager(competitionId: string) {
+    const supabase = await createClient();
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) throw new Error('Not authenticated');
+    if (await isUserAdmin()) return user;
+    const { data: comp } = await createAdminClient().from('competitions').select('organizer_id').eq('id', competitionId).maybeSingle();
+    if (!comp || comp.organizer_id !== user.id) throw new Error('No autorizado');
+    return user;
+}
+
+async function assertPlatformAdmin() {
+    if (!(await isUserAdmin())) throw new Error('No autorizado');
+}
+
 
 export async function getCompetitions() {
     const supabase = await createClient();
@@ -38,6 +57,7 @@ export async function createCompetition(formData: {
 }
 
 export async function updateCompetitionStatus(id: string, status: string) {
+    await assertCompetitionManager(id);
     const supabase = await createClient();
     const { error } = await supabase.from('competitions').update({ status }).eq('id', id);
     if (error) throw error;
@@ -46,6 +66,9 @@ export async function updateCompetitionStatus(id: string, status: string) {
 }
 
 export async function updateCompetition(id: string, formData: any) {
+    await assertCompetitionManager(id);
+    formData = { ...formData };
+    delete formData.id; delete formData.organizer_id; delete formData.created_at;
     const supabase = await createClient();
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) throw new Error('Not authenticated');
@@ -60,6 +83,7 @@ export async function updateCompetition(id: string, formData: any) {
 }
 
 export async function deleteCompetition(id: string) {
+    await assertCompetitionManager(id);
     const supabase = await createClient();
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) throw new Error('Not authenticated');
@@ -106,6 +130,7 @@ export async function getRegistrations(competitionId: string) {
 export async function uploadResults(competitionId: string, results: Array<{
     user_id: string; position: number; score?: string; notes?: string;
 }>) {
+    await assertCompetitionManager(competitionId);
     const supabase = await createClient();
     const withMedals = results.map(r => ({
         ...r,
@@ -206,6 +231,7 @@ export async function requestEventRegistration(formData: FormData) {
 }
 
 export async function getEventRequests() {
+    await assertPlatformAdmin();
     const supabase = await createClient();
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) throw new Error('Not authenticated');
@@ -223,6 +249,7 @@ export async function getEventRequests() {
 }
 
 export async function approveEventRequest(requestId: string) {
+    await assertPlatformAdmin();
     const supabase = await createClient();
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) throw new Error('Not authenticated');
@@ -253,6 +280,7 @@ export async function approveEventRequest(requestId: string) {
 }
 
 export async function rejectEventRequest(requestId: string) {
+    await assertPlatformAdmin();
     const supabase = await createClient();
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) throw new Error('Not authenticated');

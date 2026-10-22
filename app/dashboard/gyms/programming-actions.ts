@@ -2,7 +2,7 @@
 
 import { createClient } from "@/utils/supabase/server";
 import { revalidatePath } from "next/cache";
-import { broadcastNotifications } from "@/app/dashboard/notifications-actions";
+import { broadcastNotifications } from "@/lib/notifications-server";
 
 export async function assignWorkoutToStudent(centerId: string, studentId: string, workoutData: any) {
     const supabase = await createClient();

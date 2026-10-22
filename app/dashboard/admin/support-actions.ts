@@ -4,7 +4,7 @@ import { createClient } from "@/utils/supabase/server";
 import { createAdminClient } from "@/utils/supabase/admin";
 import { revalidatePath } from "next/cache";
 import { isUserAdmin, ADMIN_EMAILS } from "@/utils/admin";
-import { createNotification } from "../notifications-actions";
+import { createNotification } from "@/lib/notifications-server";
 
 export async function createSupportTicket(subject: string, message: string, category: string = 'technical') {
     const supabase = await createClient();

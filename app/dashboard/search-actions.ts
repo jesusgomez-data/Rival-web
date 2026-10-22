@@ -2,11 +2,16 @@
 
 import { createClient } from "@/utils/supabase/server";
 import { createAdminClient } from "@/utils/supabase/admin";
+import { sanitizeSearchTerm } from "@/lib/query-sanitize";
 
 export async function searchGlobal(query: string) {
+    query = sanitizeSearchTerm(query);
     if (!query || query.length < 2) return [];
 
     const supabase = await createClient();
+    // SECURITY: requiere sesión — las búsquedas de perfiles usan el cliente admin.
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return [];
     const limit = 5;
 
     const admin = createAdminClient();

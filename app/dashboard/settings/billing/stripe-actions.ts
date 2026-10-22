@@ -1,4 +1,5 @@
 'use server'
+import { createAdminClient } from "@/utils/supabase/admin";
 
 import { stripe, STRIPE_PRICES } from "@/utils/stripe/config";
 import { createClient } from "@/utils/supabase/server";
@@ -14,7 +15,7 @@ export async function createCheckoutSession(priceId: string) {
         }
 
         // 1. Get user profile
-        const { data: profile } = await supabase
+        const { data: profile } = await createAdminClient()
             .from('profiles')
             .select('id, full_name, email, stripe_customer_id')
             .eq('id', user.id)
@@ -78,7 +79,7 @@ export async function createPortalSession() {
         if (!user) return { error: "Acceso denegado" };
 
         // 1. Get user profile
-        const { data: profile } = await supabase
+        const { data: profile } = await createAdminClient()
             .from('profiles')
             .select('stripe_customer_id')
             .eq('id', user.id)
@@ -146,7 +147,7 @@ export async function verifyStripeSubscription() {
 
     if (!user) throw new Error("Acceso denegado");
 
-    const { data: profile } = await supabase
+    const { data: profile } = await createAdminClient()
         .from('profiles')
         .select('stripe_customer_id')
         .eq('id', user.id)

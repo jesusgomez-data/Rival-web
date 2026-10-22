@@ -5,7 +5,7 @@ import { createAdminClient } from "@/utils/supabase/admin";
 import { revalidatePath } from "next/cache";
 import { PUBLIC_ORG_COLUMNS } from "@/lib/org-columns";
 import { headers } from "next/headers";
-import { broadcastNotifications } from "@/app/dashboard/notifications-actions";
+import { broadcastNotifications } from "@/lib/notifications-server";
 
 export async function getPublicCenter(centerId: string) {
     const supabase = await createClient();
@@ -85,7 +85,7 @@ export async function requestTrial(centerId: string, date?: string, classId?: st
     }
 
     // Validation 2: Evasion check using client IP (double accounts)
-    const { data: duplicateIpRequest } = await supabase
+    const { data: duplicateIpRequest } = await createAdminClient()
         .from('trial_requests')
         .select('id')
         .eq('organization_id', centerId)
@@ -234,7 +234,7 @@ export async function getClassesForDate(centerId: string, date: string) {
     }
 
     if (classIds.length > 0) {
-        const { data: pendingReqs } = await supabase
+        const { data: pendingReqs } = await createAdminClient()
             .from('trial_requests')
             .select('class_id')
             .in('class_id', classIds)

@@ -1,11 +1,15 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/utils/supabase/server'
-import { notifyOfficialAccountOfSignup } from '@/app/login/actions'
+import { notifyOfficialAccountOfSignup } from '@/lib/signup-notify'
 
 export async function GET(request: Request) {
     const { searchParams, origin } = new URL(request.url)
     const code = searchParams.get('code')
-    const next = searchParams.get('next') ?? '/dashboard'
+    // SECURITY: solo rutas internas. Sin esto `next=@evil.com` redirigía a
+    // https://rivalfit.app@evil.com (dominio del atacante) tras el login.
+    const rawNext = searchParams.get('next') ?? '/dashboard'
+    const isInternalPath = rawNext.startsWith('/') && !rawNext.startsWith('//') && !rawNext.startsWith('/\\')
+    const next = isInternalPath ? rawNext : '/dashboard'
 
     if (code) {
         const supabase = await createClient()

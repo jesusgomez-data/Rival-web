@@ -1,4 +1,5 @@
 "use client";
+import { fetchMyPrivateProfile } from "@/lib/profile-columns";
 
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
@@ -61,11 +62,7 @@ export default function OnboardingPage() {
             const { data: { user } } = await supabase.auth.getUser();
             if (user) {
                 // Also check if they already have onboarding completed (not in this component, but good for data)
-                const { data: profile } = await supabase
-                    .from('profiles')
-                    .select('birth_date, phone')
-                    .eq('id', user.id)
-                    .single();
+                const profile = await fetchMyPrivateProfile(supabase, user.id);
 
                 if (profile) {
                     setData(prev => ({

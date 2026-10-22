@@ -1,9 +1,10 @@
 'use server'
+import { requireCenterStaff } from "@/lib/center-auth";
 
 import { createClient } from '@/utils/supabase/server'
 import { createAdminClient } from '@/utils/supabase/admin'
 import { revalidatePath } from 'next/cache'
-import { createNotification } from '../notifications-actions'
+import { createNotification } from "@/lib/notifications-server";
 
 // ─── ATHLETE: request cancellation ───────────────────────────────────────────
 export async function requestCancellation(centerId: string, reason?: string) {
@@ -79,6 +80,8 @@ export async function requestCancellation(centerId: string, reason?: string) {
 
 // ─── ADMIN: accept cancellation ───────────────────────────────────────────────
 export async function acceptCancellation(memberId: string, centerId: string) {
+    const auth = await requireCenterStaff(centerId);
+    if ('error' in auth) return { error: auth.error };
     const supabase = await createClient()
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) return { error: 'No autenticado' }
@@ -125,6 +128,8 @@ export async function acceptCancellation(memberId: string, centerId: string) {
 
 // ─── ADMIN: reject cancellation ───────────────────────────────────────────────
 export async function rejectCancellation(memberId: string, centerId: string, adminMessage?: string) {
+    const auth = await requireCenterStaff(centerId);
+    if ('error' in auth) return { error: auth.error };
     const supabase = await createClient()
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) return { error: 'No autenticado' }
@@ -175,6 +180,8 @@ export async function rejectCancellation(memberId: string, centerId: string, adm
 
 // ─── Get pending cancellation requests for a center ──────────────────────────
 export async function getPendingCancellations(centerId: string) {
+    const auth = await requireCenterStaff(centerId);
+    if ('error' in auth) return [];
     const admin = createAdminClient()
     const { data } = await admin
         .from('members')

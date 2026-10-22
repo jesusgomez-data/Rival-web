@@ -1,4 +1,5 @@
 'use client'
+import { PROFILE_PUBLIC_COLUMNS } from "@/lib/profile-columns";
 
 import { useEffect, useState } from 'react'
 import { useRouter, useParams } from 'next/navigation'
@@ -35,7 +36,7 @@ export default function PostPage() {
                     .from('posts')
                     .select(`
                         *,
-                        profiles:user_id (*),
+                        profiles:user_id (${PROFILE_PUBLIC_COLUMNS}),
                         workouts:workout_id (title),
                         likes (user_id),
                         comments:comments(count)

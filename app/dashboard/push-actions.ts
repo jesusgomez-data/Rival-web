@@ -1,17 +1,10 @@
 'use server';
 
-import { sendPushNotificationImpl } from '@/utils/web-push-service';
+// SECURITY: sendPushNotification se eliminó de aquí. Como server action
+// exportada permitía a cualquiera enviar push arbitrarios a cualquier usuario.
+// El envío vive ahora en lib/notifications-server.ts (solo servidor).
 
-// --- SEND NOTIFICATION ---
-// This file only handles sending notifications and uses the server-only service.
-// It should NOT be imported by client components directly if possible, although 'use server' makes it safe.
-// However, to be extra safe, we moved savePushSubscription to subscription-actions.ts.
-
-export async function sendPushNotification(userId: string, title: string, body: string, url: string = '/', type: string = 'default') {
-    return sendPushNotificationImpl(userId, title, body, url, type);
-}
-
-// Re-export savePushSubscription just in case existing imports rely on it, BUT marked deprecated
+// Re-export savePushSubscription just in case existing imports rely on it.
 // Ideally, update imports to point to subscription-actions.ts
 import { savePushSubscription as savePushSub } from './subscription-actions';
 export const savePushSubscription = savePushSub;

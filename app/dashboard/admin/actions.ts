@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 
 import { isUserAdmin } from "@/utils/admin";
 import { isProfessional } from "@/lib/professional-types";
-import { broadcastNotifications } from "@/app/dashboard/notifications-actions";
+import { broadcastNotifications } from "@/lib/notifications-server";
 
 const supabaseAdmin = createClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,

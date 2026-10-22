@@ -1,8 +1,9 @@
 'use server'
+import { requireCenterStaff } from "@/lib/center-auth";
 
 import { createClient } from "@/utils/supabase/server";
 import { createAdminClient } from "@/utils/supabase/admin";
-import { broadcastNotifications } from "@/app/dashboard/notifications-actions";
+import { broadcastNotifications } from "@/lib/notifications-server";
 import { Resend } from 'resend';
 
 let resend: any = null;
@@ -15,6 +16,8 @@ try {
 }
 
 export async function getCenterMembersForComms(orgId: string) {
+    const auth = await requireCenterStaff(orgId);
+    if ('error' in auth) return { members: [] as any[], stats: { total: 0, active: 0, inactive: 0, trial: 0 } };
     const admin = createAdminClient();
     const { data: members } = await admin
         .from('members')
@@ -57,6 +60,8 @@ export async function sendCenterAnnouncement(
     filter: 'all' | 'active' | 'inactive' | 'trial',
     centerName: string
 ) {
+    const auth = await requireCenterStaff(orgId, 'head_coach');
+    if ('error' in auth) return { error: auth.error };
     const supabase = await createClient();
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return { error: 'No autorizado' };
@@ -160,6 +165,8 @@ export async function sendCenterAnnouncement(
 }
 
 export async function getAnnouncementHistory(orgId: string) {
+    const auth = await requireCenterStaff(orgId);
+    if ('error' in auth) return [];
     const admin = createAdminClient();
 
     // Get announcements sent to members of this org (type = 'announcement', related_id = orgId)

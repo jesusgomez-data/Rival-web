@@ -247,7 +247,7 @@ function CenterListPageContent() {
                 setIsLocating(false);
             },
             (error) => {
-                console.error("❌ Error al obtener ubicación:", error.code, error.message);
+                console.warn("Ubicación no disponible:", error.code, error.message);
                 setIsLocating(false);
                 if (showAlert) {
                     if (error.code === error.PERMISSION_DENIED) {

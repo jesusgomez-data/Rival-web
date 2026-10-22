@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import Stripe from "stripe";
 import { stripe, STRIPE_PRICES } from "@/utils/stripe/config";
 import { createAdminClient } from "@/utils/supabase/admin";
-import { createNotification } from "@/app/dashboard/notifications-actions";
+import { createNotification } from "@/lib/notifications-server";
 import { sendWelcomeEmail } from "@/app/dashboard/gyms/email-actions";
 
 const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
@@ -28,6 +28,20 @@ export async function POST(req: Request) {
 
     const supabase = createAdminClient();
 
+    // Idempotencia: Stripe reintenta eventos. Si ya lo registramos, no repetir
+    // efectos (ventas, stock, posts, notificaciones). Si la tabla aún no existe
+    // (migración pendiente) se continúa como antes.
+    const { error: dedupeError } = await supabase
+        .from('stripe_webhook_events')
+        .insert({ id: event.id, type: event.type });
+    if (dedupeError?.code === '23505') {
+        return NextResponse.json({ received: true, duplicate: true });
+    }
+    if (dedupeError) {
+        console.warn('[stripe webhook] No se pudo registrar el evento para idempotencia:', dedupeError.message);
+    }
+
+    try {
     // Handle the event
     switch (event.type) {
         case "checkout.session.completed": {
@@ -477,6 +491,12 @@ export async function POST(req: Request) {
 
         default:
             console.log(`Unhandled event type ${event.type}`);
+    }
+    } catch (err: any) {
+        // Desmarcar para que el reintento de Stripe vuelva a procesarlo
+        console.error(`[stripe webhook] Error procesando ${event.type} (${event.id}):`, err);
+        await supabase.from('stripe_webhook_events').delete().eq('id', event.id);
+        return new NextResponse('Webhook handler error', { status: 500 });
     }
 
     return NextResponse.json({ received: true });

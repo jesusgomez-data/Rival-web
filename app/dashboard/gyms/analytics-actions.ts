@@ -1,4 +1,5 @@
 'use server'
+import { requireCenterStaff } from "@/lib/center-auth";
 
 import { createClient } from "@/utils/supabase/server";
 import { createAdminClient } from "@/utils/supabase/admin";
@@ -7,6 +8,8 @@ import { createAdminClient } from "@/utils/supabase/admin";
 // So when isCenterId=false, we treat the org ID as center_id directly.
 
 export async function getCenterAnalytics(id: string, isCenterId: boolean = false) {
+    const auth = await requireCenterStaff(id);
+    if ('error' in auth) return [];
     const supabase = createAdminClient();
 
     // Both cases query by center_id = id (org ID in practice)
@@ -79,6 +82,8 @@ export async function getCenterActivity(id: string, isCenterId: boolean = false)
 }
 
 export async function getDashboardMetrics(centerId: string) {
+    const auth = await requireCenterStaff(centerId);
+    if ('error' in auth) return null;
     const admin = createAdminClient();
     const now = new Date();
 
@@ -130,6 +135,8 @@ export async function getDashboardMetrics(centerId: string) {
 }
 
 export async function getAdvancedAnalytics(orgId: string) {
+    const auth = await requireCenterStaff(orgId);
+    if ('error' in auth) return null;
     const admin = createAdminClient();
     const now = new Date();
 

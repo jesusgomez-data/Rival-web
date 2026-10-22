@@ -1,4 +1,5 @@
 "use client";
+import { PROFILE_PUBLIC_COLUMNS, fetchMyPrivateProfile } from "@/lib/profile-columns";
 
 import { useEffect, useState, useRef } from "react";
 import { motion } from "framer-motion";
@@ -292,7 +293,11 @@ export default function ProfilePage() {
             const { data: { user } } = await supabase.auth.getUser();
             if (!user) { setLoading(false); return; }
 
-            const { data } = await supabase.from('profiles').select('*').eq('id', user.id).single();
+            const [{ data: publicData }, privateData] = await Promise.all([
+                supabase.from('profiles').select(PROFILE_PUBLIC_COLUMNS).eq('id', user.id).single(),
+                fetchMyPrivateProfile(supabase, user.id),
+            ]);
+            const data: any = publicData ? { ...(publicData as any), ...(privateData || {}) } : null;
 
             if (!data) { setLoading(false); return; }
 

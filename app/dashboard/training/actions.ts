@@ -1,9 +1,11 @@
 'use server'
+import { PROFILE_PUBLIC_COLUMNS } from "@/lib/profile-columns";
+import { awardXp } from "@/lib/xp";
 
 import { createClient } from '@/utils/supabase/server'
 import { revalidatePath } from 'next/cache'
 import { GoogleGenerativeAI } from "@google/generative-ai";
-import { createNotification } from '../notifications-actions';
+import { createNotification } from "@/lib/notifications-server";
 import { syncFeaturedRm } from '@/lib/pr-sync';
 import { NON_EXERCISE_NAMES, extractWeightKg } from '@/lib/wod-exercise-utils';
 
@@ -210,7 +212,7 @@ export async function getMissions() {
 
     if (xpUpdates.length > 0) {
         const totalXp = xpUpdates.reduce((acc, xp) => acc + xp, 0);
-        await supabase.rpc('increment_xp', { amount: totalXp, profile_id: user.id });
+        await awardXp(user.id, totalXp);
     }
 
     return finalMissions;
@@ -259,7 +261,7 @@ export async function updateMissionProgress(userId: string, type: 'volume_kg' | 
                 .eq('id', existingProgress.id)
 
             if (isCompleted) {
-                await supabase.rpc('increment_xp', { amount: mission.xp_reward, profile_id: userId })
+                await awardXp(userId, mission.xp_reward);
             }
         } else {
             const isCompleted = amount >= mission.goal_value
@@ -275,7 +277,7 @@ export async function updateMissionProgress(userId: string, type: 'volume_kg' | 
                 })
 
             if (isCompleted) {
-                await supabase.rpc('increment_xp', { amount: mission.xp_reward, profile_id: userId })
+                await awardXp(userId, mission.xp_reward);
             }
         }
     }
@@ -494,7 +496,7 @@ export async function saveWorkout(workoutData: any) {
             });
         }
         // Also award extra XP per PR
-        await supabase.rpc('increment_xp', { amount: prAchievements.length * 50, profile_id: user.id });
+        await awardXp(user.id, prAchievements.length * 50);
     }
 
     // 5. Update Missions
@@ -592,7 +594,7 @@ export async function saveWorkout(workoutData: any) {
     }
 
     // 7. Give XP Points for completion
-    await supabase.rpc('increment_xp', { amount: 100, profile_id: user.id });
+    await awardXp(user.id, 100);
 
     revalidatePath('/dashboard')
     revalidatePath('/dashboard/community')
@@ -910,7 +912,7 @@ export async function getUserProfile() {
 
     const { data: profile } = await supabase
         .from('profiles')
-        .select('*')
+        .select(PROFILE_PUBLIC_COLUMNS)
         .eq('id', user.id)
         .single()
 

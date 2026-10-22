@@ -3,7 +3,7 @@
 import { createClient } from '@/utils/supabase/server'
 import { createAdminClient } from '@/utils/supabase/admin'
 import { revalidatePath } from 'next/cache'
-import { createNotification } from '../notifications-actions'
+import { createNotification } from "@/lib/notifications-server";
 
 export async function getConversations() {
     const supabase = await createClient()
@@ -293,7 +293,29 @@ export async function uploadChatAudio(file: File) {
     return { url: publicUrl }
 }
 
+// SECURITY: las acciones con cliente admin deben verificar que el usuario
+// participa en la conversación del mensaje.
+async function getMessageIfParticipant(messageId: string) {
+    const supabase = await createClient()
+    const { data: { user } } = await supabase.auth.getUser()
+    if (!user) return null
+    const admin = createAdminClient()
+    const { data: msg } = await admin.from('messages').select('id, conversation_id, sender_id').eq('id', messageId).maybeSingle()
+    if (!msg) return null
+    const { data: part } = await admin
+        .from('conversation_participants')
+        .select('conversation_id')
+        .eq('conversation_id', msg.conversation_id)
+        .eq('user_id', user.id)
+        .maybeSingle()
+    return part ? { user, msg } : null
+}
+
 export async function markViewOnceViewed(messageId: string) {
+    const ctx = await getMessageIfParticipant(messageId)
+    if (!ctx) return { error: 'No autorizado' }
+    // Solo el destinatario consume el "ver una vez"
+    if (ctx.msg.sender_id === ctx.user.id) return { error: undefined }
     const supabase = createAdminClient()
     const { error } = await supabase
         .from('messages')
@@ -324,6 +346,7 @@ export async function deleteConversation(id: string) {
 }
 
 export async function toggleMessageLike(id: string, currentStatus: boolean) {
+    if (!(await getMessageIfParticipant(id))) return { error: 'No autorizado' }
     const supabase = createAdminClient()
     const { error } = await supabase
         .from('messages')

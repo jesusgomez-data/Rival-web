@@ -1,4 +1,5 @@
 'use server'
+import { requireCenterStaff } from "@/lib/center-auth";
 
 import { stripe } from "@/utils/stripe/config";
 import { createClient } from "@/utils/supabase/server";
@@ -82,6 +83,8 @@ export async function initiateStripeConnect(orgId: string) {
 }
 
 export async function getConnectStatus(orgId: string) {
+    const auth = await requireCenterStaff(orgId);
+    if ('error' in auth) return { connected: false, onboarding_complete: false, payouts_enabled: false, charges_enabled: false };
     const supabase = await createClient();
 
     const { data: org } = await supabase

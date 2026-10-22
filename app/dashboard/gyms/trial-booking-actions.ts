@@ -4,7 +4,7 @@ import { createClient } from "@/utils/supabase/server";
 import { createAdminClient } from "@/utils/supabase/admin";
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
-import { broadcastNotifications } from "@/app/dashboard/notifications-actions";
+import { broadcastNotifications } from "@/lib/notifications-server";
 
 /**
  * Book a trial class
@@ -102,7 +102,7 @@ export async function bookTrialClass(classId: string, centerId: string) {
     let memberId = (existingMember as any)?.id;
 
     // 4. Get user profile
-    const { data: profile } = await supabase
+    const { data: profile } = await createAdminClient()
         .from('profiles')
         .select('full_name, email, username, avatar_url')
         .eq('id', user.id)

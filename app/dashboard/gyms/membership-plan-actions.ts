@@ -1,4 +1,5 @@
 'use server'
+import { requireCenterStaff } from "@/lib/center-auth";
 
 import { createClient } from "@/utils/supabase/server";
 import { createAdminClient } from "@/utils/supabase/admin";
@@ -20,6 +21,8 @@ export async function getMembershipPlans(centerId: string) {
 }
 
 export async function createMembershipPlan(centerId: string, data: any) {
+    const auth = await requireCenterStaff(centerId, 'head_coach');
+    if ('error' in auth) return { error: auth.error };
     const admin = createAdminClient();
     const { error } = await admin
         .from('membership_plans')
@@ -41,6 +44,8 @@ export async function createMembershipPlan(centerId: string, data: any) {
 }
 
 export async function updateMembershipPlan(centerId: string, planId: string, data: any) {
+    const auth = await requireCenterStaff(centerId, 'head_coach');
+    if ('error' in auth) return { error: auth.error };
     console.log(`Updating plan ${planId} for center ${centerId}`);
     const admin = createAdminClient();
     const { data: updatedData, error } = await admin
@@ -68,6 +73,8 @@ export async function updateMembershipPlan(centerId: string, planId: string, dat
 }
 
 export async function deleteMembershipPlan(centerId: string, planId: string) {
+    const auth = await requireCenterStaff(centerId, 'head_coach');
+    if ('error' in auth) return { error: auth.error };
     console.log(`Deleting plan ${planId} for center ${centerId}`);
     const admin = createAdminClient();
     const { data, error } = await admin

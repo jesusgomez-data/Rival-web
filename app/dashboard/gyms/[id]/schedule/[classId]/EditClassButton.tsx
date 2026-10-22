@@ -4,10 +4,14 @@ import { Edit, X, Trash2, ChevronDown, Check } from "lucide-react";
 import { updateClass, deleteClass } from "../../../schedule-actions";
 import { useRouter } from "next/navigation";
 
-export default function EditClassButton({ centerId, classData, coaches, userRole }: any) {
-    const canEdit = userRole === 'owner' || userRole === 'head_coach';
-
+export default function EditClassButton(props: any) {
+    const canEdit = props.userRole === 'owner' || props.userRole === 'head_coach';
     if (!canEdit) return null;
+    return <EditClassButtonInner {...props} />;
+}
+
+// Separado del wrapper para no llamar hooks después de un return condicional.
+function EditClassButtonInner({ centerId, classData, coaches, userRole }: any) {
 
     const [showModal, setShowModal] = useState(false);
     const [isSaving, setIsSaving] = useState(false);

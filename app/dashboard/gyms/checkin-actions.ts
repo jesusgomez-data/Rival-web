@@ -1,10 +1,13 @@
 'use server'
+import { requireCenterStaff } from "@/lib/center-auth";
 
 import { createClient } from "@/utils/supabase/server";
 import { createAdminClient } from "@/utils/supabase/admin";
 import { revalidatePath } from "next/cache";
 
 export async function getTodayClasses(orgId: string) {
+    const auth = await requireCenterStaff(orgId);
+    if ('error' in auth) return [];
     const admin = createAdminClient();
     const now = new Date();
     const startOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate()).toISOString();
@@ -22,10 +25,12 @@ export async function getTodayClasses(orgId: string) {
 }
 
 export async function getClassWithEnrollments(classId: string, orgId: string) {
+    const auth = await requireCenterStaff(orgId);
+    if ('error' in auth) return null;
     const admin = createAdminClient();
 
     const [{ data: classData }, { data: enrollments }] = await Promise.all([
-        admin.from('classes').select('id, name, scheduled_time, capacity, coach_id').eq('id', classId).single(),
+        admin.from('classes').select('id, name, scheduled_time, capacity, coach_id').eq('id', classId).eq('organization_id', orgId).single(),
         admin.from('class_enrollments').select('id, member_id, attended, created_at').eq('class_id', classId)
     ]);
 
@@ -51,11 +56,22 @@ export async function getClassWithEnrollments(classId: string, orgId: string) {
 }
 
 export async function markMemberAttended(enrollmentId: string, attended: boolean, orgId: string) {
+    const auth = await requireCenterStaff(orgId);
+    if ('error' in auth) return { error: auth.error };
     const supabase = await createClient();
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return { error: 'No autorizado' };
 
     const admin = createAdminClient();
+    // La inscripción debe pertenecer a una clase de este centro
+    const { data: enr } = await admin
+        .from('class_enrollments')
+        .select('id, class:classes!inner(organization_id)')
+        .eq('id', enrollmentId)
+        .eq('class.organization_id', orgId)
+        .maybeSingle();
+    if (!enr) return { error: 'Inscripción no encontrada' };
+
     const { error } = await admin
         .from('class_enrollments')
         .update({ attended })
@@ -67,6 +83,8 @@ export async function markMemberAttended(enrollmentId: string, attended: boolean
 }
 
 export async function quickEnrollAndCheckin(orgId: string, memberId: string, classId: string) {
+    const auth = await requireCenterStaff(orgId);
+    if ('error' in auth) return { error: auth.error };
     const supabase = await createClient();
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return { error: 'No autorizado' };
@@ -103,6 +121,8 @@ export async function quickEnrollAndCheckin(orgId: string, memberId: string, cla
 }
 
 export async function getCheckinStats(orgId: string) {
+    const auth = await requireCenterStaff(orgId);
+    if ('error' in auth) return { todayAttended: 0, weekUniqueAttendees: 0, todayClassCount: 0 };
     const admin = createAdminClient();
     const now = new Date();
     const startOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate()).toISOString();
@@ -141,6 +161,8 @@ export async function getCheckinStats(orgId: string) {
 }
 
 export async function getOrgMembersForCheckin(orgId: string) {
+    const auth = await requireCenterStaff(orgId);
+    if ('error' in auth) return [];
     const admin = createAdminClient();
     const { data: members } = await admin
         .from('members')

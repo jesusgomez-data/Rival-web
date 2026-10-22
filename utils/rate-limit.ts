@@ -14,9 +14,13 @@ const LIMITS: Record<AttemptType, { maxAttempts: number; windowMinutes: number }
 
 export async function getClientIp(): Promise<string> {
     const h = await headers()
+    // x-real-ip / cf-connecting-ip los fija la plataforma; x-forwarded-for
+    // puede traer valores inyectados por el cliente fuera de Vercel.
+    const platformIp = h.get('cf-connecting-ip') || h.get('x-real-ip')
+    if (platformIp) return platformIp.trim()
     const forwarded = h.get('x-forwarded-for')
     if (forwarded) return forwarded.split(',')[0].trim()
-    return h.get('x-real-ip') || 'unknown'
+    return 'unknown'
 }
 
 // Comprueba si `identifier` (email o IP) ha superado el limite de intentos

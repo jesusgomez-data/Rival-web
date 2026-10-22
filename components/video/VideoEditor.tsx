@@ -1,4 +1,5 @@
 'use client'
+import { sanitizeSearchTerm } from "@/lib/query-sanitize";
 
 import { useState, useRef, useEffect, useMemo, useCallback } from 'react'
 import { X, Type, Smile, Loader2, Sparkles, ChevronRight, Music as MusicIcon, Scissors, Image as ImageIcon, Volume2, VolumeX, Zap, Play, Pause, SlidersHorizontal, Gauge, UserPlus, Search } from 'lucide-react'
@@ -422,7 +423,7 @@ export default function VideoEditor({ videoFile, onSave, onCancel, maxDurationSe
             const { data } = await supabase
                 .from('profiles')
                 .select('id, username, full_name, avatar_url')
-                .or(`username.ilike.%${query}%,full_name.ilike.%${query}%`)
+                .or(`username.ilike.%${sanitizeSearchTerm(query)}%,full_name.ilike.%${sanitizeSearchTerm(query)}%`)
                 .limit(15)
             setTagResults(data || [])
         } catch {

@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createAdminClient } from '@/utils/supabase/admin';
-import { createNotification } from '@/app/dashboard/notifications-actions';
+import { createNotification } from "@/lib/notifications-server";
 
 // Ensure the route is never cached and runs dynamically
 export const dynamic = 'force-dynamic';

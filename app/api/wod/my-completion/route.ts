@@ -1,3 +1,4 @@
+import { isUuid } from "@/lib/query-sanitize";
 /**
  * RIVALFIT - Get My WOD Completion API
  */
@@ -28,7 +29,7 @@ export async function GET(request: NextRequest) {
     // lo marcó como N+1 (7 llamadas distintas en una sola carga, 1.5-3s cada
     // una). Con wodPostIds se resuelven todos en una sola consulta.
     if (wodPostIdsParam) {
-      const ids = [...new Set(wodPostIdsParam.split(',').map(s => s.trim()).filter(Boolean))];
+      const ids = [...new Set(wodPostIdsParam.split(',').map(s => s.trim()).filter(isUuid))].slice(0, 50);
       if (ids.length === 0) {
         return NextResponse.json({ success: true, completions: {} });
       }
@@ -59,6 +60,10 @@ export async function GET(request: NextRequest) {
       const res = NextResponse.json({ success: true, completions: byId });
       res.headers.set("Cache-Control", "private, max-age=15, stale-while-revalidate=30");
       return res;
+    }
+
+    if (!isUuid(wodPostId)) {
+      return NextResponse.json({ error: "wodPostId inválido" }, { status: 400 });
     }
 
     const { data: completion, error } = await supabase

@@ -6,37 +6,13 @@ import { createClient } from '@/utils/supabase/server'
 import { createAdminClient } from '@/utils/supabase/admin'
 import { getClientIp, isRateLimited, recordAttempt } from '@/utils/rate-limit'
 import { verifyTurnstileToken } from '@/utils/turnstile'
-import { createNotification } from '@/app/dashboard/notifications-actions'
-import { registrarLeadJGStudio } from '@/lib/analytics/jgstudio'
+import { createNotification } from "@/lib/notifications-server";
+import { notifyOfficialAccountOfSignup } from '@/lib/signup-notify'
 
 // Avisa a la cuenta oficial "rivalfit" (con push si la tiene activada) cada
 // vez que alguien completa el registro. Se busca por username en vez de
 // guardar el UUID a fuego para no romperlo si esa cuenta cambia algun dia.
 // Nunca bloquea el registro si algo falla aqui.
-export async function notifyOfficialAccountOfSignup(fullName: string, username: string) {
-    try {
-        const admin = createAdminClient()
-        const { data: official } = await admin
-            .from('profiles')
-            .select('id')
-            .eq('username', 'rivalfit')
-            .maybeSingle()
-        if (!official) return
-
-        await createNotification({
-            userId: official.id,
-            type: 'new_signup',
-            title: '🎉 Nuevo usuario registrado',
-            content: `${fullName} (@${username}) se acaba de unir a RIVAL FIT.`,
-            link: `/dashboard/profile/${username}`,
-        })
-
-        // Registrar lead en JGStudio Analytics
-        registrarLeadJGStudio().catch((e) => console.error('[registrarLeadJGStudio] error:', e))
-    } catch (e) {
-        console.error('[notifyOfficialAccountOfSignup] error:', e)
-    }
-}
 
 export async function login(prevState: any, formData: FormData) {
     const email = formData.get('email') as string

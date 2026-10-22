@@ -1,4 +1,5 @@
 'use server';
+import { awardXp } from "@/lib/xp";
 
 import { createClient } from "@/utils/supabase/server";
 import { revalidatePath } from "next/cache";
@@ -87,7 +88,7 @@ export async function saveClassResult(classId: string, resultData: any, notes: s
     }
 
     // Give XP
-    await supabase.rpc('increment_xp', { amount: 100, profile_id: user.id });
+    await awardXp(user.id, 100);
 
     // 5. Share to Feed
     if (shareToFeed) {

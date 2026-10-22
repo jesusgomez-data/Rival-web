@@ -1,9 +1,10 @@
 'use server'
+import { requireCenterStaff } from "@/lib/center-auth";
 
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/utils/supabase/server'
 import { createAdminClient } from '@/utils/supabase/admin'
-import { createNotification } from '@/app/dashboard/notifications-actions'
+import { createNotification } from "@/lib/notifications-server";
 import { stripe } from '@/utils/stripe/config'
 
 // ─────────────────────────────────────────────────────────────────────
@@ -333,6 +334,8 @@ export async function rejectServiceBooking(bookingId: string, professionalId: st
 }
 
 export async function getProfessionalBookings(professionalId: string) {
+    const auth = await requireCenterStaff(professionalId)
+    if ('error' in auth) return []
     const admin = createAdminClient()
     const { data } = await admin
         .from('service_bookings')
@@ -347,6 +350,9 @@ export async function getProfessionalBookings(professionalId: string) {
 }
 
 export async function getClientBookings(clientId: string) {
+    const supabase = await createClient()
+    const { data: { user } } = await supabase.auth.getUser()
+    if (!user || user.id !== clientId) return []
     const admin = createAdminClient()
     const { data } = await admin
         .from('service_bookings')
@@ -666,6 +672,13 @@ export async function verifyBookingPayment(bookingId: string) {
         .single()
         
     if (!booking) return { error: 'No encontrado' }
+
+    // SECURITY: solo el cliente de la reserva o el profesional pueden consultarla
+    const sessionClient = await createClient()
+    const { data: { user } } = await sessionClient.auth.getUser()
+    const ownerId = (booking.organization as any)?.owner_id
+    if (!user || (user.id !== booking.client_id && user.id !== ownerId)) return { error: 'No autorizado' }
+
     if (booking.status === 'paid' || booking.status === 'completed') return { success: true, status: booking.status }
 
     try {

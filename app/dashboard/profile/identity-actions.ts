@@ -1,4 +1,5 @@
 "use server";
+import { sanitizeSearchTerm } from "@/lib/query-sanitize";
 
 import { createClient } from "@/utils/supabase/server";
 import { createAdminClient } from "@/utils/supabase/admin";
@@ -542,7 +543,7 @@ export async function searchProfessionals(query: string) {
     const { data, error } = await supabase
         .from('profiles')
         .select('id, full_name, username, avatar_url, account_type, main_sport, location')
-        .or(`full_name.ilike.%${query}%,username.ilike.%${query}%`)
+        .or(`full_name.ilike.%${sanitizeSearchTerm(query)}%,username.ilike.%${sanitizeSearchTerm(query)}%`)
         .limit(10);
 
     if (error) {
@@ -561,7 +562,7 @@ export async function searchRegisteredGyms(query: string) {
     const { data, error } = await supabase
         .from('organizations')
         .select('id, name, city, address, logo_url, center_type')
-        .or(`name.ilike.%${query}%,city.ilike.%${query}%`)
+        .or(`name.ilike.%${sanitizeSearchTerm(query)}%,city.ilike.%${sanitizeSearchTerm(query)}%`)
         .limit(8);
 
     if (error) {

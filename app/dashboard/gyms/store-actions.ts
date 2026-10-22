@@ -1,9 +1,10 @@
 'use server'
+import { requireCenterStaff } from "@/lib/center-auth";
 
 import { createClient } from "@/utils/supabase/server";
 import { createAdminClient } from "@/utils/supabase/admin";
 import { revalidatePath, unstable_noStore } from "next/cache";
-import { createNotification } from "../notifications-actions";
+import { createNotification } from "@/lib/notifications-server";
 
 export async function getCenterProducts(id: string, isCenterId: boolean = false) {
     const supabase = await createClient();
@@ -147,7 +148,8 @@ export async function purchaseProduct(centerId: string, productId: string, payme
 
     if (!member) return { error: "Debes ser miembro para comprar." };
 
-    const { data: profile } = await supabase
+    // Columnas privadas del propio usuario: cliente admin limitado a user.id
+    const { data: profile } = await createAdminClient()
         .from('profiles')
         .select('stripe_customer_id, full_name, email')
         .eq('id', user.id)
@@ -273,12 +275,14 @@ export async function purchaseProduct(centerId: string, productId: string, payme
 }
 
 export async function processStoreSale(centerId: string, saleData: any) {
+    const auth = await requireCenterStaff(centerId);
+    if ('error' in auth) return { error: auth.error };
     const supabase = await createClient();
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return { error: "No autorizado" };
 
     // 1. Verify Stock
-    const { data: product } = await supabase.from('center_products').select('*').eq('id', saleData.product_id).single();
+    const { data: product } = await supabase.from('center_products').select('*').eq('id', saleData.product_id).eq('organization_id', centerId).single();
     if (!product) return { error: "Producto no encontrado" };
     if (product.stock_quantity <= 0) return { error: "Sin stock" };
 

@@ -1,4 +1,5 @@
 'use client'
+import { PROFILE_PUBLIC_COLUMNS } from "@/lib/profile-columns";
 
 import { createClient } from "@/utils/supabase/client";
 import Image from "next/image";
@@ -73,7 +74,7 @@ export default function ExplorePage({
                     duelsData
                 ] = await Promise.all([
                     supabase.from('follows').select('following_id').eq('follower_id', user.id),
-                    supabase.from('profiles').select('*').eq('id', user.id).single(),
+                    supabase.from('profiles').select(PROFILE_PUBLIC_COLUMNS).eq('id', user.id).single(),
                     supabase.from('members').select('id, center_id').eq('user_id', user.id).in('status', ['active', 'trial']).limit(1),
                     supabase.from('profiles').select('id').eq('is_official', true),
                     getMyDuels()

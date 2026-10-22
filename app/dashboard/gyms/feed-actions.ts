@@ -3,7 +3,7 @@
 import { createClient } from "@/utils/supabase/server";
 import { createAdminClient } from "@/utils/supabase/admin";
 import { revalidatePath, unstable_noStore } from "next/cache";
-import { createNotification } from "../notifications-actions";
+import { createNotification } from "@/lib/notifications-server";
 
 // Feed Actions - Extracted from management-actions.ts to be client-safe (no stripe import)
 

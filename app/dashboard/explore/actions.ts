@@ -1,4 +1,7 @@
 'use server'
+import { PROFILE_PUBLIC_COLUMNS } from "@/lib/profile-columns";
+import { awardXp } from "@/lib/xp";
+import { sanitizeSearchTerm } from "@/lib/query-sanitize";
 
 import { createClient } from '@/utils/supabase/server'
 import { createAdminClient } from '@/utils/supabase/admin'
@@ -7,7 +10,7 @@ import { revalidatePath } from 'next/cache'
 import { updateMissionProgress } from '../training/actions'
 import { extractWeightKg, NON_EXERCISE_NAMES } from '@/lib/wod-exercise-utils'
 import { syncFeaturedRm } from '@/lib/pr-sync'
-import { createNotification } from '../notifications-actions'
+import { createNotification } from "@/lib/notifications-server";
 
 export async function toggleLike(postId: string) {
     const supabase = await createClient()
@@ -202,7 +205,7 @@ export async function createPRPost(formData: FormData) {
                 });
 
                 // XP for PR
-                await supabase.rpc('increment_xp', { amount: 75, profile_id: user.id });
+                await awardXp(user.id, 75);
 
                 // Sync with Featured RMs
                 await syncFeaturedRm(user.id, exercise, weightNum);
@@ -798,7 +801,7 @@ export async function getReelPosts(context: 'following' | 'global') {
 
     let query = supabase
         .from('posts')
-        .select('*, profiles:user_id(*), workouts:workout_id(*, metrics, workout_sets(*)), likes:likes(user_id), comments:comments(count)')
+        .select(`*, profiles:user_id(${PROFILE_PUBLIC_COLUMNS}), workouts:workout_id(*, metrics, workout_sets(*)), likes:likes(user_id), comments:comments(count)`)
         .eq('media_type', 'video')
         .order('created_at', { ascending: false })
         .limit(20);
@@ -926,7 +929,7 @@ function parseTimeToSeconds(timeStr: string): number {
 // vía cliente de navegador quedó descartada esta sesión por depender de
 // políticas RLS poco fiables en tablas con múltiples FKs relacionadas.
 export async function searchProfilesForTag(query: string, excludeUserId?: string) {
-    const q = (query || '').trim();
+    const q = sanitizeSearchTerm(query);
     if (q.length < 2) return [];
 
     const adminSupabase = createAdminClient();

@@ -20,7 +20,7 @@ import StoryBar from "../../stories/StoryBar";
 import MedalShelf from "./MedalShelf";
 import VerifiedBadge from "@/components/VerifiedBadge";
 import { createClient } from "@/utils/supabase/client";
-import { createNotification } from "../../notifications-actions";
+import { sendWorkoutReminder } from "../../notifications-actions";
 import CancellationRequestModal from "../../gyms/CancellationRequestModal";
 import FitnessPassportHeader from "../FitnessPassportHeader";
 import PersonalRecordsGrid from "../PersonalRecordsGrid";
@@ -71,7 +71,7 @@ export default function ProfileContent({
     // Sync server-side value on navigation (handles Next.js page cache)
     useEffect(() => { setFollowing(isFollowingProp); }, [isFollowingProp]);
 
-    const [activeTab, setActiveTab] = useState<'feed' | 'gallery' | 'prs' | 'competitions'>('feed');
+    const [activeTab, setActiveTab] = useState<'feed' | 'gallery' | 'prs' | 'calendar' | 'affiliations'>('feed');
     const [currentIdentity, setCurrentIdentity] = useState<any>(identityData || {
         prs: [],
         competitions: [],
@@ -122,19 +122,11 @@ export default function ProfileContent({
 
     const handleSendReminder = async (workout: any) => {
         try {
-            const title = "Recordatorio de Entrenamiento ⚡";
-            const content = `${user.user_metadata?.full_name || 'Alguien'} te recuerda tu entrenamiento pendiente: "${workout.title}"`;
-            const result = await createNotification({
-                userId: profile.id, // Enviar al dueño del perfil
-                type: "workout_reminder",
-                title,
-                content,
-                link: "/dashboard/profile"
-            });
+            const result = await sendWorkoutReminder(profile.id, workout.title);
             if (result.success) {
                 alert("¡Recordatorio enviado con éxito al atleta! 🚀");
             } else {
-                alert("Error al enviar recordatorio: " + (result.error || ""));
+                alert("Error al enviar recordatorio: " + ((result as any).error || ""));
             }
         } catch (err: any) {
             console.error(err);
@@ -163,7 +155,7 @@ export default function ProfileContent({
         followers: profile.followers_count
     };
 
-    const scrollToSection = (id: string, tab?: 'prs' | 'feed' | 'stats') => {
+    const scrollToSection = (id: string, tab?: 'prs' | 'feed') => {
         if (tab) setActiveTab(tab);
         setTimeout(() => {
             const element = document.getElementById(id);

@@ -1,4 +1,5 @@
 'use client'
+import { sanitizeSearchTerm } from "@/lib/query-sanitize";
 
 import { useState, useEffect, useRef } from 'react'
 import {
@@ -91,7 +92,7 @@ export default function PTMembersManager({ centerId, initialMembers, plans, orgD
             const { data } = await supabase
                 .from('profiles')
                 .select('id, full_name, username, avatar_url, level, xp_points')
-                .or(`full_name.ilike.%${profileQuery}%,username.ilike.%${profileQuery}%`)
+                .or(`full_name.ilike.%${sanitizeSearchTerm(profileQuery)}%,username.ilike.%${sanitizeSearchTerm(profileQuery)}%`)
                 .limit(8)
             setResults(data || [])
             setSearching(false)

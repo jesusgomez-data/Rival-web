@@ -1,3 +1,4 @@
+import { isUuid } from "@/lib/query-sanitize";
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/utils/supabase/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -124,7 +125,7 @@ export async function POST(request: NextRequest) {
     } = body;
 
     // 3. Validar datos requeridos
-    if (!originalWodPostId || !completionType) {
+    if (!isUuid(originalWodPostId) || !completionType) {
       return NextResponse.json(
         { error: "originalWodPostId y completionType son requeridos" },
         { status: 400 }

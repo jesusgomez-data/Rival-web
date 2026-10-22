@@ -1,4 +1,5 @@
 'use server'
+import { sanitizeSearchTerm } from "@/lib/query-sanitize";
 
 import { createClient } from "@/utils/supabase/server";
 import { createAdminClient } from "@/utils/supabase/admin";
@@ -149,9 +150,9 @@ export async function createOrganization(formData: FormData) {
     // El plan free es una prueba de 2 meses, no gratis indefinido — se
     // registra la fecha de corte aqui mismo, en el momento de alta, para
     // que nadie pueda quedarse "gratis para siempre" sin pagar.
-    const trialEndsAt = resolvedPlan === 'free'
-        ? new Date(Date.now() + 60 * 24 * 60 * 60 * 1000).toISOString()
-        : null;
+    // Cualquier plan (también los de pago) empieza en prueba: sin esto, elegir
+    // Pro al crear el centro daba Pro gratis para siempre sin pasar por Stripe.
+    const trialEndsAt = new Date(Date.now() + 60 * 24 * 60 * 60 * 1000).toISOString();
 
     const { data, error } = await supabase
         .from('organizations')
@@ -170,6 +171,7 @@ export async function createOrganization(formData: FormData) {
             email: user.email,
             plan: resolvedPlan,
             trial_ends_at: trialEndsAt,
+            subscription_status: 'trial',
             member_count: 1,
             logo_url: logoUrl,
             cover_photo_url: coverUrl,
@@ -368,7 +370,7 @@ export async function inviteTeamMember(centerId: string, username: string, role:
         const { data: profiles } = await supabase
             .from('profiles')
             .select('id, full_name, username')
-            .or(`username.ilike.%${username}%,full_name.ilike.%${username}%`)
+            .or(`username.ilike.%${sanitizeSearchTerm(username)}%,full_name.ilike.%${sanitizeSearchTerm(username)}%`)
             .limit(6);
 
         if (!profiles || profiles.length === 0) {
@@ -492,7 +494,7 @@ export async function searchOrganizations(query: string) {
     const { data, error } = await supabase
         .from('organizations')
         .select('*')
-        .or(`name.ilike.%${query}%,city.ilike.%${query}%`)
+        .or(`name.ilike.%${sanitizeSearchTerm(query)}%,city.ilike.%${sanitizeSearchTerm(query)}%`)
         .limit(10);
 
     if (!data || data.length === 0) return [];

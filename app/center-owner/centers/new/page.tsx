@@ -129,6 +129,9 @@ export default function NewOwnerCenter() {
           plan: formData.plan,
           logo_url: logoUrl,
           verified: false,
+          // Prueba de 2 meses: el bloqueo de prueba vencida necesita la fecha
+          trial_ends_at: new Date(Date.now() + 60 * 24 * 60 * 60 * 1000).toISOString(),
+          subscription_status: 'trial',
           is_public: true
         })
         .select()

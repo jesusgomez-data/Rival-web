@@ -32,7 +32,7 @@ export async function createCenterAction(formData: any, accessToken: string) {
         .from('profiles')
         .upsert({
             id: userId,
-            username: email.split('@')[0],
+            username: String(email || user.email || '').split('@')[0] || `centro_${userId.slice(0, 8)}`,
             full_name: fullName,
             updated_at: new Date().toISOString()
         }, { onConflict: 'id' })
@@ -51,6 +51,8 @@ export async function createCenterAction(formData: any, accessToken: string) {
             country: country,
             city: city,
             plan: plan || 'free',
+            trial_ends_at: new Date(Date.now() + 60 * 24 * 60 * 60 * 1000).toISOString(),
+            subscription_status: 'trial',
             owner_id: userId,
             is_public: true,
             member_count: 0,

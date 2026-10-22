@@ -5,6 +5,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { createClient as createSessionClient } from "@/utils/supabase/server";
+import { isUuid } from "@/lib/query-sanitize";
 
 const supabaseAdmin = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -23,7 +24,7 @@ export async function GET(request: NextRequest) {
     const { searchParams } = new URL(request.url);
     const wodPostId = searchParams.get("wodPostId");
     const wodPostIdsParam = searchParams.get("wodPostIds");
-    const limit = parseInt(searchParams.get("limit") || "50");
+    const limit = Math.min(Math.max(parseInt(searchParams.get("limit") || "50") || 50, 1), 200);
     const rxOnly = searchParams.get("rxOnly") === "true";
 
     // Modo batch: solo cuenta de completados por post, sin perfiles/stats/
@@ -31,7 +32,7 @@ export async function GET(request: NextRequest) {
     // Evita el N+1 de disparar una llamada completa de leaderboard por cada
     // tarjeta de WOD visible a la vez.
     if (wodPostIdsParam) {
-      const ids = [...new Set(wodPostIdsParam.split(",").map((id) => id.trim()).filter(Boolean))];
+      const ids = [...new Set(wodPostIdsParam.split(",").map((id) => id.trim()).filter(isUuid))].slice(0, 50);
       if (ids.length === 0) {
         return NextResponse.json({ success: true, counts: {} });
       }
@@ -67,7 +68,7 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ success: true, counts });
     }
 
-    if (!wodPostId) {
+    if (!isUuid(wodPostId)) {
       return NextResponse.json({ error: "wodPostId es requerido" }, { status: 400 });
     }
 

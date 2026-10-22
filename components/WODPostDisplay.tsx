@@ -27,6 +27,15 @@ interface WODPostDisplayProps {
   collapsible?: boolean;
 }
 
+// Id estable derivado del contenido: antes era Math.random() en el render,
+// distinto en servidor y navegador y en cada re-render.
+function sessionIdFor(wod: any): string {
+  const src = JSON.stringify([wod?.title, wod?.subtitle, wod?.blocks?.length]);
+  let h = 0;
+  for (let i = 0; i < src.length; i++) h = (h * 31 + src.charCodeAt(i)) | 0;
+  return Math.abs(h).toString(36).toUpperCase().slice(0, 6).padStart(6, '0');
+}
+
 export default function WODPostDisplay({ wod, compact = false, collapsible = false }: WODPostDisplayProps) {
   // Estado para expandir/colapsar
   const [isExpanded, setIsExpanded] = useState(!collapsible);
@@ -83,7 +92,7 @@ export default function WODPostDisplay({ wod, compact = false, collapsible = fal
                 <span className="text-[10px] font-black text-gray-500 uppercase tracking-[0.4em]">GPS TRACKING ACTIVE</span>
             </div>
             <div className="bg-white/5 px-3 py-1 rounded-full border border-white/10">
-                <span className="text-[9px] font-black text-white/40 uppercase tracking-widest">SESSION ID: {Math.random().toString(36).substring(7).toUpperCase()}</span>
+                <span className="text-[9px] font-black text-white/40 uppercase tracking-widest">SESSION ID: {sessionIdFor(wod)}</span>
             </div>
           </div>
           

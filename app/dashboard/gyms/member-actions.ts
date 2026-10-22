@@ -3,7 +3,9 @@
 import { createClient } from "@/utils/supabase/server";
 import { createAdminClient } from "@/utils/supabase/admin";
 import { revalidatePath } from "next/cache";
-import { createNotification } from "../notifications-actions";
+import { createNotification } from "@/lib/notifications-server";
+import { requireCenterStaff } from "@/lib/center-auth";
+import { sanitizeSearchTerm } from "@/lib/query-sanitize";
 import { sendPaymentRequestEmail } from "./email-actions";
 import { PLATFORM_FEE_PERCENT } from "@/lib/stripe-config";
 
@@ -14,6 +16,8 @@ const sanitizeDate = (date: string | null | undefined) => {
 };
 
 export async function getCenterMembers(id: string, isCenterId: boolean = false) {
+    const auth = await requireCenterStaff(id);
+    if ('error' in auth) return [];
     const supabase = await createClient();
     const admin = createAdminClient();
 
@@ -107,6 +111,8 @@ export async function getCenterMembers(id: string, isCenterId: boolean = false) 
 }
 
 export async function removeMember(centerId: string, memberId: string) {
+    const auth = await requireCenterStaff(centerId, 'head_coach');
+    if ('error' in auth) return { error: auth.error };
     const admin = createAdminClient();
 
     // 1. Delete associated enrollments first (to avoid FK constraints)
@@ -130,6 +136,8 @@ export async function removeMember(centerId: string, memberId: string) {
 }
 
 export async function addMember(centerId: string, fullName: string, plan: string, extraData: any, userId?: string) {
+    const auth = await requireCenterStaff(centerId);
+    if ('error' in auth) return { error: auth.error };
     const admin = createAdminClient();
 
     // 1. Check Strict Plan Limits (Free: 20, Starter: 80, Pro: 200, Elite: Ilimitado)
@@ -175,6 +183,8 @@ export async function addMember(centerId: string, fullName: string, plan: string
 }
 
 export async function addGuestMember(centerId: string, fullName: string, email: string, extraData: any) {
+    const auth = await requireCenterStaff(centerId);
+    if ('error' in auth) return { error: auth.error };
     const admin = createAdminClient();
 
     const { error } = await admin
@@ -200,6 +210,8 @@ export async function addGuestMember(centerId: string, fullName: string, email: 
 }
 
 export async function requestMemberPayment(centerId: string, planId: string, userId: string, extraData: any) {
+    const auth = await requireCenterStaff(centerId);
+    if ('error' in auth) return { error: auth.error };
     const supabase = await createClient();
     const admin = createAdminClient();
 
@@ -404,13 +416,19 @@ export async function requestMemberPayment(centerId: string, planId: string, use
 }
 
 export async function approveTrialRequest(centerId: string, requestId: string, userId: string, fullName: string, avatarUrl: string) {
+    const auth = await requireCenterStaff(centerId);
+    if ('error' in auth) return { error: auth.error };
     const admin = createAdminClient();
 
     // 1. Get Request and Profile Info
     const [{ data: request }, { data: profile }] = await Promise.all([
-        admin.from('trial_requests').select('class_id').eq('id', requestId).single(),
+        admin.from('trial_requests').select('class_id, center_id, organization_id, user_id').eq('id', requestId).single(),
         admin.from('profiles').select('email, birth_date').eq('id', userId).single()
     ]);
+
+    if (!request || (request.center_id !== centerId && request.organization_id !== centerId) || request.user_id !== userId) {
+        return { error: "Solicitud no encontrada" };
+    }
 
     // 2. Create Member Record
     const { data: newMember, error: memberError } = await admin
@@ -477,6 +495,8 @@ export async function approveTrialRequest(centerId: string, requestId: string, u
 }
 
 export async function bulkImportMembers(centerId: string, membersData: any[]) {
+    const auth = await requireCenterStaff(centerId, 'head_coach');
+    if ('error' in auth) return { error: auth.error };
     const supabase = await createClient();
 
     const membersToInsert = membersData.map(m => ({
@@ -503,10 +523,14 @@ export async function bulkImportMembers(centerId: string, membersData: any[]) {
 }
 
 export async function updateMemberDetails(centerId: string, memberId: string, data: any) {
+    const auth = await requireCenterStaff(centerId);
+    if ('error' in auth) return { error: auth.error };
     const admin = createAdminClient();
 
     // Sanitize dates
     const sanitizedData = { ...data };
+    // SECURITY: no permitir reasignar el miembro a otro centro/usuario ni tocar ids de cobro
+    for (const k of ['id', 'center_id', 'user_id', 'created_at', 'stripe_subscription_id']) delete sanitizedData[k];
     if ('birth_date' in sanitizedData) sanitizedData.birth_date = sanitizeDate(sanitizedData.birth_date);
     if ('membership_start_date' in sanitizedData) sanitizedData.membership_start_date = sanitizeDate(sanitizedData.membership_start_date);
     if ('membership_end_date' in sanitizedData) sanitizedData.membership_end_date = sanitizeDate(sanitizedData.membership_end_date);
@@ -519,6 +543,8 @@ export async function updateMemberDetails(centerId: string, memberId: string, da
 }
 
 export async function toggleMemberStatus(centerId: string, memberId: string, newStatus: string) {
+    const auth = await requireCenterStaff(centerId);
+    if ('error' in auth) return { error: auth.error };
     const admin = createAdminClient();
     // Allow setting specific status (active, paused, inactive, trial, banned)
     const statusToSet = ['active', 'inactive', 'paused', 'trial', 'banned'].includes(newStatus) ? newStatus : 'active';
@@ -532,28 +558,45 @@ export async function toggleMemberStatus(centerId: string, memberId: string, new
 }
 
 export async function searchAthletes(query: string) {
-    // Switch to standard client to use the authenticated user's context
+    // SECURITY: antes llamaba a search_profiles_rpc, que devolvía perfiles
+    // completos (email, teléfono, fecha de nacimiento, id de Stripe) y además
+    // era ejecutable sin sesión. Ahora: solo staff de algún centro, y solo
+    // columnas públicas. Los datos de contacto los rellena el centro o se
+    // copian en servidor al vincular (linkMemberToUser).
     const supabase = await createClient();
-    if (!query || query.trim().length < 1) return [];
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return [];
 
-    const searchQuery = query.trim();
-    console.log(`[searchAthletes] Searching for (RPC): "${searchQuery}"`);
+    const searchQuery = sanitizeSearchTerm(query);
+    if (searchQuery.length < 1) return [];
 
-    // Use RPC function for robust searching (bypasses potential RLS/Query Builder issues)
-    const { data, error } = await supabase.rpc('search_profiles_rpc', { search_query: searchQuery });
+    const admin = createAdminClient();
+    const [{ data: owned }, { data: roles }] = await Promise.all([
+        admin.from('organizations').select('id').or(`owner_id.eq.${user.id},head_coach_id.eq.${user.id}`).limit(1),
+        admin.from('center_roles').select('organization_id').eq('user_id', user.id).limit(1),
+    ]);
+    if (!owned?.length && !roles?.length) return [];
+
+    const { data, error } = await admin
+        .from('profiles')
+        .select('id, username, full_name, avatar_url, main_sport, level')
+        .or(`username.ilike.%${searchQuery}%,full_name.ilike.%${searchQuery}%`)
+        .neq('username', 'rivalfit')
+        .limit(20);
 
     if (error) {
-        console.error("[searchAthletes] Error searching profiles (RPC):", error);
+        console.error("[searchAthletes] Error searching profiles:", error);
         return [];
     }
-
-    console.log(`[searchAthletes] Found ${data?.length || 0} results for "${searchQuery}"`);
     return data || [];
 }
 
 export async function linkMemberToUser(centerId: string, memberId: string, userId: string) {
+    const auth = await requireCenterStaff(centerId);
+    if ('error' in auth) return { error: auth.error };
     const supabase = await createClient();
-    const { data: profile } = await supabase.from('profiles').select('full_name, avatar_url, birth_date, email').eq('id', userId).single();
+    // Datos privados del atleta: solo vía admin y tras verificar staff del centro
+    const { data: profile } = await createAdminClient().from('profiles').select('full_name, avatar_url, birth_date, email').eq('id', userId).single();
     if (!profile) return { error: "No encontrado" };
 
     const { error } = await supabase.from('members').update({
@@ -675,16 +718,18 @@ export async function bookTrainerSlot(classId: string, trainerId: string) {
 }
 
 export async function rejectBookingRequest(centerId: string, requestId: string, reason: string) {
+    const auth = await requireCenterStaff(centerId);
+    if ('error' in auth) return { error: auth.error };
     const admin = createAdminClient();
 
     // 1. Get request details to find the user ID and class name
     const { data: request } = await admin
         .from('trial_requests')
-        .select('user_id, class_id, classes:class_id(name, scheduled_time)')
+        .select('user_id, class_id, center_id, organization_id, classes:class_id(name, scheduled_time)')
         .eq('id', requestId)
         .single();
 
-    if (!request) return { error: "Solicitud no encontrada" };
+    if (!request || ((request as any).center_id !== centerId && (request as any).organization_id !== centerId)) return { error: "Solicitud no encontrada" };
 
     // 2. Update status and save reason in feedback_text
     const { error } = await admin
@@ -784,6 +829,8 @@ export async function requestMemberLeave(centerId: string, memberId: string, rea
 }
 
 export async function getLeaveRequests(centerId: string) {
+    const auth = await requireCenterStaff(centerId);
+    if ('error' in auth) return [];
     const admin = createAdminClient();
     const { data } = await admin
         .from('member_leave_requests')
@@ -806,6 +853,8 @@ export async function processLeaveRequest(requestId: string, action: 'approve' |
         .eq('id', requestId)
         .single();
     if (!req) return { error: "Solicitud no encontrada" };
+    const auth = await requireCenterStaff(req.center_id);
+    if ('error' in auth) return { error: auth.error };
 
     // Update request status
     await admin.from('member_leave_requests').update({

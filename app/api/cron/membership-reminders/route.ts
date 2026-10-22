@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createAdminClient } from '@/utils/supabase/admin';
-import { createNotification } from '@/app/dashboard/notifications-actions';
+import { createNotification } from "@/lib/notifications-server";
 
 // Avisos de vencimiento de membresía (se ejecuta a diario):
 // - 3 días antes y el día del vencimiento → aviso al alumno

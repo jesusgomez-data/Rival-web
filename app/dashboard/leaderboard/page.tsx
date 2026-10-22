@@ -37,7 +37,7 @@ export default async function LeaderboardPage() {
         if (profile) {
             const { count } = await supabase
                 .from('profiles')
-                .select('*', { count: 'exact', head: true })
+                .select('id', { count: 'exact', head: true })
                 .neq('is_official', true)
                 .gt('xp_points', profile.xp_points);
             myRank = (count || 0) + 1;

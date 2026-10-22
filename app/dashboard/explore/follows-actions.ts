@@ -5,7 +5,7 @@ import { createAdminClient } from '@/utils/supabase/admin'
 import { revalidatePath } from 'next/cache'
 
 import { updateMissionProgress } from '../training/actions'
-import { createNotification } from '../notifications-actions'
+import { createNotification } from "@/lib/notifications-server";
 
 export async function toggleFollow(followingId: string) {
     const supabase = await createClient()

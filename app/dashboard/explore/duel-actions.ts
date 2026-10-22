@@ -2,8 +2,9 @@
 
 import { createClient } from "@/utils/supabase/server";
 import { createAdminClient } from "@/utils/supabase/admin";
+import { sanitizeSearchTerm, PUBLIC_PROFILE_SEARCH_COLUMNS, isUuid, stripPrivateProfileFields } from "@/lib/query-sanitize";
 import { revalidatePath } from "next/cache";
-import { createNotification } from "../notifications-actions";
+import { createNotification } from "@/lib/notifications-server";
 
 export async function createDuel(opponentId: string, type: string = 'classic', relatedPostId?: string) {
     const supabase = await createClient();
@@ -265,6 +266,12 @@ export async function getMyDuels() {
 }
 
 export async function getPublicProfile(username: string) {
+    // SECURITY: el resultado se serializa hacia un componente cliente; nunca
+    // devolver email, teléfono ni ids de Stripe de otro usuario.
+    return stripPrivateProfileFields(await getPublicProfileRaw(username));
+}
+
+async function getPublicProfileRaw(username: string) {
     const supabase = createAdminClient();
 
     const rawTarget = decodeURIComponent(username).trim();
@@ -342,6 +349,7 @@ export async function getPublicProfile(username: string) {
 }
 
 export async function getCombatStats(userId: string) {
+    if (!isUuid(userId)) return { total: 0, wins: 0, losses: 0, draws: 0, active: 0 };
     const supabase = await createClient();
 
     // 1. Fetch all duels for this user (including active to check for expiration)
@@ -395,6 +403,7 @@ export async function getCombatStats(userId: string) {
 }
 
 export async function getActiveDuel(userId1: string, userId2: string) {
+    if (!isUuid(userId1) || !isUuid(userId2)) return null;
     const supabase = await createClient();
 
     const { data, error } = await supabase
@@ -410,7 +419,12 @@ export async function getActiveDuel(userId1: string, userId2: string) {
 
 export async function searchAthletesAction(query: string) {
     if (!query) return [];
-    const cleanQuery = query.trim().replace(/^#/, '');
+    // SECURITY: requiere sesión — usa el cliente admin (sin RLS).
+    const supabase = await createClient();
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return [];
+    const cleanQuery = sanitizeSearchTerm(query.trim().replace(/^#/, ''));
+    if (!cleanQuery) return [];
     const isIdSearch = cleanQuery.toUpperCase().startsWith('RF-') || cleanQuery.toUpperCase().startsWith('RF');
 
     const admin = createAdminClient();
@@ -423,7 +437,7 @@ export async function searchAthletesAction(query: string) {
         // Fetch candidates matching name prefix
         let queryBuilder = admin
             .from('profiles')
-            .select('*')
+            .select(PUBLIC_PROFILE_SEARCH_COLUMNS)
             .neq('username', 'rivalfit');
 
         if (namePart) {
@@ -447,7 +461,7 @@ export async function searchAthletesAction(query: string) {
     // Standard username or full name search
     const { data: profiles } = await admin
         .from('profiles')
-        .select('*')
+        .select(PUBLIC_PROFILE_SEARCH_COLUMNS)
         .or(`username.ilike.%${cleanQuery}%,full_name.ilike.%${cleanQuery}%`)
         .neq('username', 'rivalfit')
         .limit(50);

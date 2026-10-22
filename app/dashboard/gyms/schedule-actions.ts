@@ -3,7 +3,7 @@
 import { createClient } from "@/utils/supabase/server";
 import { createAdminClient } from "@/utils/supabase/admin";
 import { revalidatePath } from "next/cache";
-import { createNotification } from "../notifications-actions";
+import { createNotification } from "@/lib/notifications-server";
 
 export async function getCenterClasses(id: string, date?: string, isCenterId: boolean = false) {
     const supabase = await createClient();
@@ -112,7 +112,7 @@ export async function getClassesRange(id: string, startDate: string, endDate: st
     const classIds = data.map(c => c.id);
     let pendingRequestCounts: Record<string, number> = {};
     if (classIds.length > 0) {
-        const { data: pendingReqs } = await supabase
+        const { data: pendingReqs } = await createAdminClient()
             .from('trial_requests')
             .select('class_id')
             .in('class_id', classIds)

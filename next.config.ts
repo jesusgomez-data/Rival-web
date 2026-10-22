@@ -36,7 +36,6 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   async headers() {
-    const isDev = process.env.NODE_ENV === 'development';
     const headersList = [
       {
         source: '/(.*)',
@@ -44,14 +43,7 @@ const nextConfig: NextConfig = {
       }
     ];
 
-    if (!isDev) {
-      headersList.push({
-        source: '/_next/static/(.*)',
-        headers: [
-          { key: 'Cache-Control', value: 'public, max-age=31536000, immutable' },
-        ],
-      });
-    }
+    // /_next/static ya lo cachea Next.js como immutable; no se sobrescribe.
 
     headersList.push({
       source: '/fonts/(.*)',
@@ -152,7 +144,9 @@ const nextConfig: NextConfig = {
     removeConsole: process.env.NODE_ENV === 'production' ? { exclude: ['error', 'warn'] } : false,
   },
   typescript: {
-    ignoreBuildErrors: true,
+    // Desde la auditoría 2026-10-22 el proyecto compila sin errores de tipos:
+    // el build falla si se introduce uno nuevo, en vez de desplegarlo.
+    ignoreBuildErrors: false,
   },
   reactStrictMode: true,
 };
@@ -166,6 +160,8 @@ export default withSentryConfig(withNextIntl(nextConfig), {
   authToken: process.env.SENTRY_AUTH_TOKEN,
   silent: true,
   widenClientFileUpload: true,
-  disableLogger: true,
-  automaticVercelMonitors: false,
+  webpack: {
+    treeshake: { removeDebugLogging: true },
+    automaticVercelMonitors: false,
+  },
 });

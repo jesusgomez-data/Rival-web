@@ -1,4 +1,5 @@
 'use client'
+import { PROFILE_PUBLIC_COLUMNS } from "@/lib/profile-columns";
 
 import Image from "next/image";
 import { Flame, MoreHorizontal, MessageCircle, Heart, Share2, TrendingUp, Trophy, Dumbbell, ArrowRight, ArrowLeft, Swords, ChevronDown, Plus, Star, Users, X } from "lucide-react";
@@ -455,7 +456,7 @@ export default function DashboardHome() {
             currentUserRef.current = user;
 
             // Fetch basic profile data (fast single query key lookup)
-            const { data: profileData } = await supabase.from('profiles').select('*').eq('id', user.id).single();
+            const { data: profileData } = await supabase.from('profiles').select(PROFILE_PUBLIC_COLUMNS).eq('id', user.id).single();
 
             setData((prev: any) => ({
                 ...prev,

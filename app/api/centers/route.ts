@@ -54,24 +54,33 @@ export async function POST(request: NextRequest) {
     const validPlans = isProfessional(centerType) ? validProPlans : validCenterPlans;
     const resolvedPlan = validPlans.includes(plan) ? plan : (isProfessional(centerType) ? 'pt_free' : 'free');
 
-    // 2. Ensure Profile Exists (Safe Upsert)
-    // We do this to satisfy the Foreign Key constraint on 'organizations.owner_id'
-    const { error: profileError } = await supabase
+    // 2. Ensure Profile Exists (needed for organizations.owner_id FK)
+    // Solo se crea si no existe: antes un upsert sobrescribía el username y el
+    // account_type de atletas que ya tenían cuenta.
+    const contactEmail: string = (typeof email === 'string' && email.includes('@')) ? email : (user.email || '')
+    const { data: existingProfile } = await supabase
       .from('profiles')
-      .upsert({
-        id: userId,
-        username: email.split('@')[0],
-        full_name: fullName,
-        // Cuenta nativa de centro (alta directa por /center-signup), a
-        // diferencia de un atleta normal que luego crea un centro desde
-        // dentro de la app — solo esta primera debe ver el menu reducido.
-        account_type: 'business',
-        updated_at: new Date().toISOString()
-      }, { onConflict: 'id' })
+      .select('id')
+      .eq('id', userId)
+      .maybeSingle()
 
-    if (profileError) {
-      console.error('Profile sync error:', profileError)
-      // Proceeding anyway, assuming profile might exist
+    if (!existingProfile) {
+      const { error: profileError } = await supabase
+        .from('profiles')
+        .insert({
+          id: userId,
+          username: (contactEmail.split('@')[0] || `centro_${userId.slice(0, 8)}`).toLowerCase(),
+          full_name: fullName,
+          // Cuenta nativa de centro (alta directa por /center-signup), a
+          // diferencia de un atleta normal que luego crea un centro desde
+          // dentro de la app — solo esta primera debe ver el menu reducido.
+          account_type: 'business',
+          updated_at: new Date().toISOString()
+        })
+      if (profileError) console.error('Profile create error:', profileError)
+    } else {
+      // Alta nativa de centro sobre un perfil ya creado por el trigger de auth
+      await supabase.from('profiles').update({ account_type: 'business', updated_at: new Date().toISOString() }).eq('id', userId)
     }
 
     // 3. Create Organization
@@ -82,7 +91,7 @@ export async function POST(request: NextRequest) {
       .from('organizations')
       .insert({
         name: centerName,
-        email: email,
+        email: contactEmail || null,
         center_type: centerType,
         country,
         city,
@@ -106,7 +115,7 @@ export async function POST(request: NextRequest) {
     if (orgError) {
       console.error('Organization creation error:', orgError)
       return NextResponse.json(
-        { error: orgError.message || 'Failed to create organization' },
+        { error: 'No se pudo crear el centro' },
         { status: 400 }
       )
     }
@@ -122,7 +131,7 @@ export async function POST(request: NextRequest) {
         city: city,
         status: 'active',
         plan: resolvedPlan,
-        email: email,
+        email: contactEmail || null,
         phone: phone || null,
         website: website || null,
         description: bio || null,

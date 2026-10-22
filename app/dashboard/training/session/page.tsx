@@ -2626,6 +2626,10 @@ function RunningView({
 }) {
     const { theme } = useTheme();
 
+    // Hooks antes de cualquier return condicional (si logMode cambia, React
+    // necesita el mismo número de hooks en cada render).
+    const [view, setView] = useState<'stats' | 'zones'>('stats');
+
     if (logMode === 'manual') {
         const kms = distance / 1000;
         const mins = Math.floor(time / 60);
@@ -2714,7 +2718,6 @@ function RunningView({
             </div>
         );
     }
-    const [view, setView] = useState<'stats' | 'zones'>('stats');
 
     // Smooth average pace calculation
     const avgPace = distance > 10 ? (time / 60) / (distance / 1000) : 0;
@@ -3222,7 +3225,29 @@ function GuidedWODView({ blocks, setBlocks, workoutTitle, elapsedSeconds }: {
 // Helper var for mock
 let isPausedGlobal = false;
 
-function CrossTrainingView({ blocks, setBlocks, distance, setDistance, isOCR, isGuided, workoutTitle, setWorkoutTitle, elapsedSeconds }: {
+type CrossTrainingViewProps = {
+    blocks: WorkoutBlock[];
+    setBlocks: (b: WorkoutBlock[]) => void;
+    distance?: number;
+    setDistance?: (d: number) => void;
+    isOCR?: boolean;
+    isGuided?: boolean;
+    workoutTitle?: string;
+    setWorkoutTitle?: (t: string) => void;
+    elapsedSeconds?: number;
+};
+
+// El modo guiado y el editor son componentes distintos: antes el editor hacía
+// un return temprano antes de sus hooks y, al cambiar isGuided o cargarse los
+// bloques a mitad de sesión, React rompía la pantalla (hooks en distinto orden).
+function CrossTrainingView(props: CrossTrainingViewProps) {
+    if (props.isGuided && props.blocks.length > 0) {
+        return <GuidedWODView blocks={props.blocks} setBlocks={props.setBlocks} workoutTitle={props.workoutTitle} elapsedSeconds={props.elapsedSeconds} />;
+    }
+    return <CrossTrainingEditor {...props} />;
+}
+
+function CrossTrainingEditor({ blocks, setBlocks, distance, setDistance, isOCR, isGuided, workoutTitle, setWorkoutTitle, elapsedSeconds }: {
     blocks: WorkoutBlock[];
     setBlocks: (b: WorkoutBlock[]) => void;
     distance?: number;
@@ -3233,11 +3258,6 @@ function CrossTrainingView({ blocks, setBlocks, distance, setDistance, isOCR, is
     setWorkoutTitle?: (t: string) => void;
     elapsedSeconds?: number;
 }) {
-    // ── Guided mode: show simple WOD checklist instead of complex editor ─────
-    if (isGuided && blocks.length > 0) {
-        return <GuidedWODView blocks={blocks} setBlocks={setBlocks} workoutTitle={workoutTitle} elapsedSeconds={elapsedSeconds} />;
-    }
-
     const { theme } = useTheme();
     const [showAddModal, setShowAddModal] = useState(false);
     const [activeBlockIndex, setActiveBlockIndex] = useState(0);

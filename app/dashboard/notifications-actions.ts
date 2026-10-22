@@ -47,69 +47,28 @@ export async function markAllAsRead() {
     return { success: true };
 }
 
-import { sendPushNotification } from "./push-actions";
+import { createNotification } from "@/lib/notifications-server";
+import { isUuid } from "@/lib/query-sanitize";
 
-// Broadcasts already-inserted notification rows for instant delivery (bypasses postgres_changes replication delay)
-export async function broadcastNotifications(rows: { user_id: string }[]) {
-    const broadcastClient = createAdminClient();
-    await Promise.all(
-        rows
-            .filter(r => r.user_id)
-            .map(r =>
-                broadcastClient
-                    .channel(`notifications-live-${r.user_id}`)
-                    .send({ type: 'broadcast', event: 'new_notification', payload: r })
-                    .catch(() => {})
-            )
-    );
-}
+// Recordatorio de entrenamiento enviado desde el perfil de otro atleta.
+// El texto se construye en el servidor: el cliente solo elige destinatario y
+// título del entreno, y debe tener sesión.
+export async function sendWorkoutReminder(targetUserId: string, workoutTitle: string) {
+    const supabase = await createClient();
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return { error: "No autenticado" };
+    if (!isUuid(targetUserId)) return { error: "Destinatario inválido" };
 
-export async function createNotification({ userId, type, title, content, link }: {
-    userId: string,
-    type: string,
-    title: string,
-    content?: string,
-    link?: string
-}) {
-    console.log(`[createNotification] Attempting to create notification for ${userId}, type: ${type}`);
-    const adminSupabase = createAdminClient();
-    const { data: insertData, error } = await adminSupabase
-        .from('notifications')
-        .insert({
-            user_id: userId,
-            type,
-            title,
-            content,
-            link
-        })
-        .select();
+    const senderName = String(user.user_metadata?.full_name || 'Alguien').slice(0, 60);
+    const title = String(workoutTitle || 'tu entrenamiento').slice(0, 80);
 
-    if (error) {
-        console.error(`[createNotification] Database error:`, error);
-        return { error: error.message };
-    }
-
-    const inserted = insertData?.[0];
-
-    // ── Broadcast to user's realtime channel for INSTANT delivery ──────────────
-    // This fires before postgres_changes propagates, so the bell updates immediately
-    if (inserted) {
-        const broadcastClient = createAdminClient();
-        broadcastClient
-            .channel(`notifications-live-${userId}`)
-            .send({
-                type: 'broadcast',
-                event: 'new_notification',
-                payload: inserted,
-            })
-            .catch(() => {}); // fire-and-forget
-    }
-
-    // ── Send Push Notification (background, no await) ──────────────────────────
-    sendPushNotification(userId, title, content || '', link || '/', type)
-        .catch(err => console.error("Failed to send push:", err));
-
-    return { success: true };
+    return createNotification({
+        userId: targetUserId,
+        type: "workout_reminder",
+        title: "Recordatorio de Entrenamiento ⚡",
+        content: `${senderName} te recuerda tu entrenamiento pendiente: "${title}"`,
+        link: "/dashboard/profile"
+    });
 }
 
 export async function markMessageNotificationsAsRead() {

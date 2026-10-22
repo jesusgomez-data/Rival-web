@@ -161,7 +161,7 @@ function createRateLimiter(endpointKey: keyof typeof RATE_LIMITS) {
   // Fallback: In-memory rate limiter
   return {
     limit: async (identifier: string) => {
-      return inMemoryLimiter.limit(identifier, config.requests, windowMs);
+      return inMemoryLimiter.limit(`${endpointKey}:${identifier}`, config.requests, windowMs);
     },
   };
 }
