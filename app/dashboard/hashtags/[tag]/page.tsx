@@ -24,7 +24,7 @@ export default function HashtagPage({ params }: { params: Promise<{ tag: string 
 
             // Search for posts containing the hashtag in the caption
             // We join with profiles and workouts to get all data needed for FeedPost
-            let postsQuery = supabase
+            const postsQuery = supabase
                 .from('posts')
                 .select(`
                     *,

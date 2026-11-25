@@ -589,7 +589,7 @@ function DashboardContent({ children }: { children: React.ReactNode }) {
         }
 
         return items;
-        // eslint-disable-next-line react-hooks/exhaustive-deps
+         
     }, [isAdmin, t, isBusinessUser, isBusinessOnly, businessOrgId]);
 
     const isBusinessCenterRoute = pathname?.startsWith('/dashboard/gyms/') && pathname.split('/').length > 3;

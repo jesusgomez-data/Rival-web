@@ -106,7 +106,7 @@ export default function ExplorePage({
                 // officialIds is already declared above from the Promise.all result
 
                 // Fetch Posts based on tab or query
-                let postsQuery = supabase
+                const postsQuery = supabase
                     .from('posts')
                     .select(`
                         *,

@@ -613,7 +613,7 @@ export default function VideoReelsModal({ isOpen, onClose, initialPostId, contex
         const fetchedPosts = await getReelPosts(context);
 
         // If initialPostId is provided, rearrange list to start with it
-        let sortedPosts = [...fetchedPosts];
+        const sortedPosts = [...fetchedPosts];
         if (initialPostId) {
             const index = sortedPosts.findIndex(p => p.id === initialPostId);
             if (index !== -1) {

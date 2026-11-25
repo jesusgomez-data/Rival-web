@@ -101,7 +101,7 @@ export async function GET(request: NextRequest) {
     }
 
     // Initialize list
-    let completionsList = completions ? [...completions] : [];
+    const completionsList = completions ? [...completions] : [];
 
     // 1.5. Obtener creador del WOD original
     const { data: creatorData } = await supabaseAdmin

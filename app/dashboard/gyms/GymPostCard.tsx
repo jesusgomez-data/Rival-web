@@ -53,7 +53,7 @@ export default function GymPostCard({ post, centerId, isAdmin = false, currentUs
                 .then(count => setWodCompletionsCount(count))
                 .catch(() => {});
         }
-        // eslint-disable-next-line react-hooks/exhaustive-deps
+         
     }, [isVisible, post.id, post.post_type]);
 
     // Intersection Observer to detect if post is in view

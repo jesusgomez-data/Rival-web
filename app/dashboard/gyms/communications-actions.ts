@@ -29,7 +29,7 @@ export async function getCenterMembersForComms(orgId: string) {
 
     // Collect user_ids to get emails from profiles
     const userIds = all.filter((m: any) => m.user_id).map((m: any) => m.user_id);
-    let emailMap: Record<string, string> = {};
+    const emailMap: Record<string, string> = {};
     if (userIds.length > 0) {
         const { data: profiles } = await admin
             .from('profiles')

@@ -175,7 +175,7 @@ export default function CreatePost({ currentUser, onSuccess, initialPostType, in
 
         // Fallback for complex posts (reposts, edits, multiple files)
         // This still runs in the component but we can make it better.
-        let mediaUrls: string[] = [];
+        const mediaUrls: string[] = [];
         let mediaType: string | null = null;
 
         // MULTIPLE FILES UPLOAD

@@ -453,7 +453,7 @@ export default function ChatWindow({
         }
         if (!inputValue.trim()) return
         // Replace MSN shortcuts before sending
-        let text = inputValue.trim()
+        const text = inputValue.trim()
         const words = text.split(' ')
         const converted = words.map(w => MSN_SHORTCUTS[w] || w).join(' ')
         onSendMessage(converted, undefined, undefined, false, undefined, undefined, undefined, replyingTo?.id)

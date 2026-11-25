@@ -634,7 +634,7 @@ export default function StoryBar({ currentUser, hideBar = false }: { currentUser
         try {
             const formData = new FormData()
             let mediaUrl = null;
-            let mediaType = previewFile.type.startsWith('video/') ? 'video' : 'image';
+            const mediaType = previewFile.type.startsWith('video/') ? 'video' : 'image';
 
             // DIRECT CLIENT UPLOAD for "pesados" (heavy) files
             try {

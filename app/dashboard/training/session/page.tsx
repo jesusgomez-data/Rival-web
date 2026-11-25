@@ -3223,7 +3223,7 @@ function GuidedWODView({ blocks, setBlocks, workoutTitle, elapsedSeconds }: {
 }
 
 // Helper var for mock
-let isPausedGlobal = false;
+const isPausedGlobal = false;
 
 type CrossTrainingViewProps = {
     blocks: WorkoutBlock[];

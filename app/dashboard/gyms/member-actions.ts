@@ -50,8 +50,8 @@ export async function getCenterMembers(id: string, isCenterId: boolean = false) 
     rawMembers?.forEach((m) => { if (m.user_id) userIds.add(m.user_id); });
     rawRequests?.forEach((r) => { if (r.user_id) userIds.add(r.user_id); });
 
-    let userProfiles: Record<string, any> = {};
-    let userStoryStatus: Record<string, 'none' | 'seen' | 'unseen'> = {};
+    const userProfiles: Record<string, any> = {};
+    const userStoryStatus: Record<string, 'none' | 'seen' | 'unseen'> = {};
 
     if (userIds.size > 0) {
         // Fetch profiles

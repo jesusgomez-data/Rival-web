@@ -33,7 +33,7 @@ export async function checkAndAwardBadges(userId: string) {
     });
     const uniqueDates = Array.from(new Set(workoutDates)).sort((a, b) => b - a);
 
-    let currentStreak = 0;
+    const currentStreak = 0;
     if (uniqueDates.length >= 7) {
         let streak = 1;
         for (let i = 0; i < uniqueDates.length - 1; i++) {

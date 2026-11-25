@@ -66,7 +66,7 @@ export default async function PublicProfilePage(props: { params: Promise<{ usern
         supabase.from('user_badges').select('*, badges(*)').eq('user_id', profile.id),
         supabase.from('user_gear').select('*').eq('user_id', profile.id).eq('is_active', true),
         (async () => {
-            let q = supabase.from('posts').select(`
+            const q = supabase.from('posts').select(`
                 *,
                 profiles:user_id (full_name, avatar_url, username),
                 workouts:workout_id (title, sport_type, total_volume_kg, workout_sets(*), location_name, metrics),

@@ -199,7 +199,7 @@ export default function UserMediaGallery({ userId, limit }: { userId: string; li
         getUserMedia(userId).then((data) => {
             const flattened: any[] = [];
             (data || []).forEach((item: any) => {
-                let url = item.media_url;
+                const url = item.media_url;
                 if (url && typeof url === 'string' && (url.trim().startsWith('{') || url.trim().startsWith('['))) {
                     try {
                         const parsed = JSON.parse(url.trim());

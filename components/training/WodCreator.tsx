@@ -343,7 +343,7 @@ export default function WodCreator({ onUpdate, initialData }: WodCreatorProps) {
         const updated = blocks.map(b => b.id === id ? { ...b, ...updates } : b);
         setBlocks(updated);
         
-        let newSummary = { ...summary };
+        const newSummary = { ...summary };
         
         // Auto-sync para Endurance (Sincronizar tiempo y distancia entre bloque y resumen)
         const isEndurance = ['RUNNING', 'CYCLING', 'SWIMMING'].includes(category);
@@ -584,7 +584,7 @@ export default function WodCreator({ onUpdate, initialData }: WodCreatorProps) {
                                 }
 
                                 // Update score type based on category defaults
-                                let newSummary = { ...summary };
+                                const newSummary = { ...summary };
                                 const availableTypes = CATEGORY_SCORE_TYPES[cat.id];
                                 if (!availableTypes.includes(summary.scoreType)) {
                                     newSummary.scoreType = availableTypes[0];
@@ -1333,8 +1333,8 @@ function ConfigInput({ label, value, onChange, placeholder }: { label: string, v
 function TimeInput({ label, value, onChange, optional }: { label: string, value: string, onChange: (v: string) => void, optional?: boolean }) {
     const parse = (v: string) => {
         const parts = (v || '').split(':');
-        let m = parts[0] || '';
-        let s = parts[1] || '';
+        const m = parts[0] || '';
+        const s = parts[1] || '';
         return { m, s };
     };
     const { m, s } = parse(value);

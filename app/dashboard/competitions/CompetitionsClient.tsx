@@ -388,7 +388,7 @@ export default function CompetitionsClient({ staticCompetitions, dbCompetitions,
     const filteredStatic = useMemo(() => {
         // First, roll over past events to next year and sort by upcoming date
         const upcomingStatic = staticCompetitions.map(comp => {
-            let compDate = new Date(comp.date);
+            const compDate = new Date(comp.date);
             // If the event already happened this year, move it to next year
             while (compDate < today) {
                 compDate.setFullYear(compDate.getFullYear() + 1);

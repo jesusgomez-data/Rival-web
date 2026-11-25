@@ -11,7 +11,7 @@ export async function registrarLead() {
       headers: { 'apikey': supabaseAnonKey, 'Authorization': 'Bearer ' + supabaseAnonKey }
     });
     const data = await resGet.json();
-    let leadsActuales = parseInt(data[0]?.leads || "0", 10);
+    const leadsActuales = parseInt(data[0]?.leads || "0", 10);
     await fetch(supabaseUrl + '/rest/v1/proyectos?id=eq.' + projectId, {
       method: 'PATCH',
       headers: { 

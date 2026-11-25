@@ -110,7 +110,7 @@ export async function getClassesRange(id: string, startDate: string, endDate: st
     }
 
     const classIds = data.map(c => c.id);
-    let pendingRequestCounts: Record<string, number> = {};
+    const pendingRequestCounts: Record<string, number> = {};
     if (classIds.length > 0) {
         const { data: pendingReqs } = await createAdminClient()
             .from('trial_requests')
@@ -609,7 +609,7 @@ async function promoteFromWaitlist(classId: string) {
         if (!classData) return;
         if (new Date(classData.scheduled_time) <= new Date()) return; // Class already started
 
-        let freeSpots = (classData.max_capacity || 0) - (classData.enrollments?.[0]?.count || 0);
+        const freeSpots = (classData.max_capacity || 0) - (classData.enrollments?.[0]?.count || 0);
         if (freeSpots <= 0) return;
 
         const { data: waitlist } = await admin

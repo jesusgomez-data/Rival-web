@@ -579,7 +579,7 @@ export async function getAllProfessionals(centerType?: string | null) {
 
     const PROFESSIONAL_TYPE_KEYS = ['personal_trainer', 'physiotherapist', 'nutritionist', 'psychologist', 'sports_coach', 'strength_coach', 'yoga_instructor', 'pilates_instructor'];
 
-    let query = supabase
+    const query = supabase
         .from('organizations')
         .select('*')
         .in('center_type', centerType ? [centerType] : PROFESSIONAL_TYPE_KEYS)

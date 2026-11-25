@@ -217,9 +217,9 @@ export async function getClassesForDate(centerId: string, date: string) {
     const dailyWod = wods && wods.length > 0 ? wods[0] : null;
 
     // Check user enrollment if logged in
-    let userEnrollments = new Set();
+    const userEnrollments = new Set();
     const classIds = sorted.map(c => c.id);
-    let pendingRequestCounts: Record<string, number> = {};
+    const pendingRequestCounts: Record<string, number> = {};
 
     if (user && classIds.length > 0) {
         const { data: enrolls } = await supabase

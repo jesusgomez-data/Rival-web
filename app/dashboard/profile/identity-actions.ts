@@ -432,7 +432,7 @@ export async function updateSportsModalitiesAndLevel(data: {
         main_sport: data.primary_discipline
     };
 
-    let { error: err1 } = await admin
+    const { error: err1 } = await admin
         .from('profiles')
         .update(fullPayload)
         .eq('id', user.id);

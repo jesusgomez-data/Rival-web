@@ -937,7 +937,7 @@ export async function searchProfilesForTag(query: string, excludeUserId?: string
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return [];
 
-    let dbQuery = adminSupabase
+    const dbQuery = adminSupabase
         .from('profiles')
         .select('id, username, full_name, avatar_url')
         .or(`username.ilike.%${q}%,full_name.ilike.%${q}%`)

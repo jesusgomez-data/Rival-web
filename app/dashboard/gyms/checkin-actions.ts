@@ -38,7 +38,7 @@ export async function getClassWithEnrollments(classId: string, orgId: string) {
 
     // Get member details
     const memberIds = (enrollments || []).map((e: any) => e.member_id);
-    let memberMap: Record<string, any> = {};
+    const memberMap: Record<string, any> = {};
     if (memberIds.length > 0) {
         const { data: members } = await admin
             .from('members')

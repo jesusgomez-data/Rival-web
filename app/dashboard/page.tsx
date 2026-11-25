@@ -209,7 +209,7 @@ function CollapsibleCreatePost({ currentUser, language, refresh }: { currentUser
                 openEditor(JSON.parse(raw));
             }
         } catch {}
-        // eslint-disable-next-line react-hooks/exhaustive-deps
+         
     }, []);
 
     useEffect(() => {
@@ -658,7 +658,7 @@ export default function DashboardHome() {
                 .map((p: any) => { try { return JSON.parse(p.media_url || '{}').originalPostId; } catch { return null; } })
                 .filter(Boolean);
 
-            let repostMap: Record<string, any> = {};
+            const repostMap: Record<string, any> = {};
             if (repostIds.length > 0) {
                 const { data: originals } = await supabase
                     .from('posts')

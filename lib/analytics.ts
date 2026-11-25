@@ -287,7 +287,7 @@ class Analytics {
     });
 
     // Track time on page (engagement)
-    let startTime = Date.now();
+    const startTime = Date.now();
     window.addEventListener('beforeunload', () => {
       const timeSpent = Math.floor((Date.now() - startTime) / 1000);
       this.track('page_view', {
