@@ -503,12 +503,12 @@ export default function UnifiedLanding() {
 
                     {/* Aurora Glows */}
                     <motion.div
-                        animate={{ scale: [1, 1.15, 1], x: [0, 20, 0], y: [0, -10, 0] }}
+                        animate={{ scale: [1, 1.15, 1], y: [0, -10, 0] }}
                         transition={{ duration: 15, repeat: Infinity, ease: "easeInOut" }}
                         className="absolute top-[10%] right-[10%] w-[350px] h-[350px] rounded-full blur-[120px] bg-brand-red/15"
                     />
                     <motion.div
-                        animate={{ scale: [1, 1.1, 1], x: [0, -20, 0], y: [0, 15, 0] }}
+                        animate={{ scale: [1, 1.1, 1], y: [0, 15, 0] }}
                         transition={{ duration: 20, repeat: Infinity, ease: "easeInOut", delay: 2 }}
                         className="absolute bottom-[10%] left-[10%] w-[300px] h-[300px] rounded-full blur-[100px] bg-brand-orange/10"
                     />
@@ -626,7 +626,7 @@ export default function UnifiedLanding() {
                         </div>
 
                         {/* LADO DERECHO (Visual: El Mockup de los 2 teléfonos solapados) - 40% del ancho en Desktop (lg:col-span-5) */}
-                        <div className="lg:col-span-5 flex items-center justify-center relative w-full mt-6 lg:mt-0">
+                        <div className="lg:col-span-5 flex items-center justify-center relative w-full mt-6 lg:mt-0 overflow-hidden">
                             <HeroPhonesMockup />
                         </div>
 
