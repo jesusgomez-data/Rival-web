@@ -503,7 +503,7 @@ export default function VideoReelsViewer({ posts, startIndex, onClose }: VideoRe
     }, [currentIndex, posts])
 
     return createPortal(
-        <div className="fixed inset-0 z-[9999] bg-black">
+        <div className="dark-section fixed inset-0 z-[9999] bg-black">
             {/* Close */}
             <button onClick={onClose}
                 className="absolute left-4 z-50 w-9 h-9 bg-black/40 backdrop-blur rounded-full flex items-center justify-center text-white border border-white/10"

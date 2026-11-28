@@ -17,6 +17,7 @@ import { notifyOfficialAccountOfSignup } from '@/lib/signup-notify'
 export async function login(prevState: any, formData: FormData) {
     const email = formData.get('email') as string
     const password = formData.get('password') as string
+    const nextTarget = (formData.get('next') as string | null) || ''
     const ip = await getClientIp()
 
     // Se limita por email Y por IP: por email evita fuerza bruta contra una
@@ -36,7 +37,7 @@ export async function login(prevState: any, formData: FormData) {
     }
 
     const supabase = await createClient()
-    const { error } = await supabase.auth.signInWithPassword({
+    const { data: authData, error } = await supabase.auth.signInWithPassword({
         email,
         password,
     })
@@ -49,6 +50,20 @@ export async function login(prevState: any, formData: FormData) {
     }
 
     await Promise.all([recordAttempt(email, 'login', true), recordAttempt(ip, 'login', true)])
+
+    if (nextTarget === 'center' && authData?.user) {
+        const [{ data: owned }, { data: staffRoles }] = await Promise.all([
+            supabase.from('organizations').select('id').eq('owner_id', authData.user.id).limit(2),
+            supabase.from('center_roles').select('organization_id').eq('user_id', authData.user.id).limit(2),
+        ])
+        if (owned && owned.length === 1) {
+            redirect(`/dashboard/gyms/${owned[0].id}`)
+        }
+        if ((!owned || owned.length === 0) && staffRoles && staffRoles.length === 1) {
+            redirect(`/dashboard/gyms/${staffRoles[0].organization_id}`)
+        }
+        redirect('/dashboard/gyms')
+    }
 
     // If success, redirect (this throws an error in Next.js to handle redirect, so it must be outside try/catch or just straight up)
     redirect('/dashboard')

@@ -143,17 +143,27 @@ export async function getAdvancedAnalytics(orgId: string) {
     const admin = createAdminClient();
     const now = new Date();
 
-    const [{ data: members }, { data: sales }, { data: classes }, { data: enrollments }] = await Promise.all([
+    const [{ data: members }, { data: sales }, { data: classes }] = await Promise.all([
         admin.from('members').select('id, status, plan, created_at, membership_start_date').eq('center_id', orgId),
         admin.from('sales').select('total_amount, created_at').eq('organization_id', orgId),
         admin.from('classes').select('id, name, scheduled_time').eq('organization_id', orgId),
-        admin.from('class_enrollments').select('class_id, member_id, attended').eq('attended', true),
     ]);
 
     const allMembers = members || [];
     const allSales = sales || [];
     const allClasses = classes || [];
-    const allEnrollments = enrollments || [];
+
+    // Filtrar enrollments SOLO a las clases de esta organización (evita full-table scan global)
+    const orgClassIds = allClasses.map((c: any) => c.id);
+    let allEnrollments: any[] = [];
+    if (orgClassIds.length > 0) {
+        const { data: enrollments } = await admin
+            .from('class_enrollments')
+            .select('class_id, member_id, attended')
+            .in('class_id', orgClassIds)
+            .eq('attended', true);
+        allEnrollments = enrollments || [];
+    }
 
     // ── Plan Distribution ─────────────────────────────────────────────────
     const planCounts: Record<string, number> = {};
@@ -236,8 +246,7 @@ export async function getAdvancedAnalytics(orgId: string) {
     const attendanceByDay = Array(7).fill(0);
     recentClasses.forEach((c: any) => {
         const day = new Date(c.scheduled_time).getDay();
-        const count = recentEnrollments.filter((e: any) => e.class_id === c.id).length;
-        attendanceByDay[day] += count;
+        attendanceByDay[day] += attendanceByClass[c.id] || 0;
     });
     const attendanceHeatmap = dayNames.map((name, i) => ({ name, value: attendanceByDay[i] }));
 

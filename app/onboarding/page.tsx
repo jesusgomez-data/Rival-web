@@ -47,6 +47,8 @@ const goals = [
 
 export default function OnboardingPage() {
     const [step, setStep] = useState(0);
+    const [errorMsg, setErrorMsg] = useState<string | null>(null);
+    const [saving, setSaving] = useState(false);
     const [data, setData] = useState({
         sport: "",
         level: "",
@@ -103,22 +105,57 @@ export default function OnboardingPage() {
 
     const handleFinish = async () => {
         if (!data.birthDate) {
-            alert('Por favor ingresa tu fecha de nacimiento');
+            setErrorMsg('Por favor ingresa tu fecha de nacimiento para continuar.');
             return;
         }
+        setErrorMsg(null);
+        setSaving(true);
 
-        // Save to database
-        const supabase = createClient();
-        const { data: { user } } = await supabase.auth.getUser();
+        const sportObj = sports.find(s => s.id === data.sport);
+        const levelObj = levels.find(l => l.id === data.level);
+        const sportLabel = sportObj?.name || data.sport || null;
+        const levelLabel = levelObj?.name || data.level || null;
 
-        if (user) {
-            await supabase
-                .from('profiles')
-                .update({
+        try {
+            const supabase = createClient();
+            const { data: { user } } = await supabase.auth.getUser();
+
+            if (user) {
+                const profileUpdate: Record<string, any> = {
                     birth_date: data.birthDate,
                     phone: data.phone || null,
-                })
-                .eq('id', user.id);
+                };
+                if (sportLabel) {
+                    profileUpdate.main_sport = sportLabel;
+                    profileUpdate.primary_discipline = sportLabel;
+                    profileUpdate.sports_modalities = [sportLabel];
+                }
+                if (levelLabel) {
+                    profileUpdate.athlete_level = levelLabel;
+                }
+
+                await supabase
+                    .from('profiles')
+                    .update(profileUpdate)
+                    .eq('id', user.id);
+
+                if (data.goals.length > 0) {
+                    const goalRows = data.goals.map(gId => {
+                        const g = goals.find(item => item.id === gId);
+                        return {
+                            user_id: user.id,
+                            title: g?.name || gId,
+                            category: gId,
+                            status: 'active',
+                        };
+                    });
+                    await supabase.from('user_goals').insert(goalRows);
+                }
+            }
+        } catch (err) {
+            console.error('Error guardando onboarding:', err);
+        } finally {
+            setSaving(false);
         }
 
         router.push("/dashboard");
@@ -369,13 +406,18 @@ export default function OnboardingPage() {
                                 </div>
                             </div>
 
-                            <div className="pt-8">
+                            <div className="pt-8 space-y-3">
+                                {errorMsg && (
+                                    <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/40 text-red-500 text-sm font-bold text-center">
+                                        {errorMsg}
+                                    </div>
+                                )}
                                 <button
                                     onClick={handleFinish}
-                                    disabled={!data.birthDate}
-                                    className="w-full py-5 rounded-2xl bg-white text-black font-black text-xl flex items-center justify-center gap-3 transition-all hover:scale-[1.02] active:scale-[0.98] shadow-[0_0_30px_rgba(255,255,255,0.2)] disabled:opacity-50 disabled:cursor-not-allowed"
+                                    disabled={!data.birthDate || saving}
+                                    className="w-full py-5 rounded-2xl bg-brand-red text-white keep-white font-black text-xl flex items-center justify-center gap-3 transition-all hover:scale-[1.02] active:scale-[0.98] shadow-glow disabled:opacity-50 disabled:cursor-not-allowed"
                                 >
-                                    COMPLETAR <Sword className="w-6 h-6" />
+                                    {saving ? 'GUARDANDO...' : 'COMPLETAR'} <Sword className="w-6 h-6" />
                                 </button>
                             </div>
                         </motion.div>

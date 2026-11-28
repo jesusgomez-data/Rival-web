@@ -1018,7 +1018,7 @@ export default function VideoEditor({ videoFile, onSave, onCancel, maxDurationSe
     }
 
     return createPortal(
-        <div className="fixed inset-0 z-[1000000] bg-black overflow-hidden select-none touch-none w-screen h-[100dvh] flex flex-col items-center justify-center">
+        <div className="dark-section fixed inset-0 z-[1000000] bg-black overflow-hidden select-none touch-none w-screen h-[100dvh] flex flex-col items-center justify-center">
 
             {/* Desktop ambient blur */}
             <div className="absolute inset-0 z-0 opacity-40 scale-110 blur-3xl pointer-events-none hidden md:block">

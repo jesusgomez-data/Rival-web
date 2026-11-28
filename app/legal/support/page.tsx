@@ -84,8 +84,8 @@ export default function SupportPage() {
                         <h2 className="text-4xl lg:text-6xl font-black italic uppercase tracking-tighter text-white font-outfit">¿DUDAS CON LA <br /> <span className="text-brand-red underline underline-offset-8">DEMO EN VIVO?</span></h2>
                         <p className="max-w-2xl mx-auto text-white/50 font-medium text-lg">Si estás probando la plataforma por primera vez y quieres un tour guiado, nuestro equipo comercial puede ofrecerte una sesión 1:1.</p>
                         <div className="flex justify-center pt-4">
-                            <Link href="/signup" className="px-12 py-5 bg-brand-red text-white font-black uppercase tracking-widest text-[10px] hover:bg-white hover:text-brand-red transition-all duration-300 italic shadow-2xl flex items-center gap-4">
-                                SOLICITAR DEMO 1:1 <Zap className="w-4 h-4 fill-white group-hover:fill-brand-red" />
+                            <Link href="/for-centers#live-demo" className="px-12 py-5 bg-brand-red text-white keep-white font-black uppercase tracking-widest text-[10px] hover:bg-red-600 transition-all duration-300 italic shadow-2xl flex items-center gap-4 rounded-xl">
+                                VER DEMO EN VIVO <Zap className="w-4 h-4 fill-white" />
                             </Link>
                         </div>
                     </div>

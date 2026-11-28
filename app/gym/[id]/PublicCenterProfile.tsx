@@ -527,7 +527,7 @@ export default function PublicCenterProfile({ org, initialPosts, isFollowing, fo
 
             {/* Toast */}
             {toast && (
-                <div className={`fixed bottom-8 left-1/2 -translate-x-1/2 z-[9999] flex items-center gap-3 px-5 py-3.5 rounded-2xl shadow-2xl font-bold text-sm text-white max-w-xs text-center ${toast.ok ? 'bg-green-600' : 'bg-red-500'}`}>
+                <div className={`fixed bottom-8 left-1/2 -translate-x-1/2 z-[9999] flex items-center gap-3 px-5 py-3.5 rounded-2xl shadow-2xl font-bold text-sm text-white keep-white max-w-xs text-center ${toast.ok ? 'bg-green-600' : 'bg-red-500'}`}>
                     {toast.ok ? <Check className="w-4 h-4 shrink-0" /> : <X className="w-4 h-4 shrink-0" />}
                     {toast.msg}
                 </div>
@@ -536,7 +536,7 @@ export default function PublicCenterProfile({ org, initialPosts, isFollowing, fo
             {/* Back button */}
             <Link
                 href={isOwner ? `/dashboard/gyms/${org.id}` : "/dashboard"}
-                className={`fixed left-4 z-50 p-3 rounded-full shadow-xl transition-all group flex items-center gap-2 ${theme === 'dark' ? 'bg-white text-black hover:bg-gray-200' : 'bg-black text-white hover:bg-gray-800'}`}
+                className={`fixed left-4 z-50 p-3 rounded-full shadow-xl transition-all group flex items-center gap-2 ${theme === 'dark' ? 'bg-white text-black hover:bg-gray-200' : 'bg-black text-white keep-white hover:bg-gray-800'}`}
                 style={{ top: 'max(1rem, env(safe-area-inset-top))' }}
                 title={isOwner ? "Ir al Panel de Control" : "Volver al Dashboard"}
             >

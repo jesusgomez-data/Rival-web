@@ -31,10 +31,10 @@ function CenterToast() {
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{ opacity: 0, y: 24 }}
                     transition={{ type: 'spring', stiffness: 500, damping: 35 }}
-                    className={`fixed bottom-8 left-1/2 -translate-x-1/2 z-[9999] flex items-center gap-3 px-5 py-3.5 rounded-2xl shadow-2xl font-bold text-sm max-w-xs text-center ${
+                    className={`fixed bottom-8 left-1/2 -translate-x-1/2 z-[9999] flex items-center gap-3 px-5 py-3.5 rounded-2xl shadow-2xl font-bold text-sm max-w-xs text-center keep-white ${
                         toast.type === 'error'   ? 'bg-red-500 text-white'
                         : toast.type === 'success' ? 'bg-green-600 text-white'
-                        : 'bg-zinc-800 text-white border border-white/10'
+                        : 'bg-zinc-800 text-white border border-white/10 dark-section'
                     }`}
                 >
                     {toast.type === 'error'   ? <AlertCircle  className="w-4 h-4 shrink-0" />
@@ -53,22 +53,18 @@ interface GymLayoutClientProps {
     roleLabel: string;
     userRole: string;
     profile: any;
+    pendingTrials?: number;
     children: React.ReactNode;
 }
 
 export default function GymLayoutClient({
-    org, isAdmin, roleLabel, userRole, profile, children
+    org, isAdmin, roleLabel, userRole, profile, pendingTrials = 0, children
 }: GymLayoutClientProps) {
     const [sidebarOpen, setSidebarOpen] = useState(true);
 
     return (
         <div className="flex h-[100dvh] bg-background overflow-hidden font-sans">
             <CenterToast />
-
-            {/* ── Mobile backdrop ───────────────────────────────────────────── */}
-            {sidebarOpen && (
-                <div className="fixed inset-0 bg-black/60 z-40 lg:hidden" onClick={() => setSidebarOpen(false)} />
-            )}
 
             {/* ── Desktop Sidebar ───────────────────────────────────────────── */}
             <aside className={`
@@ -103,7 +99,7 @@ export default function GymLayoutClient({
                 </div>
 
                 {/* Nav */}
-                <SidebarNav id={org.id} isAdmin={isAdmin} centerType={org.center_type} plan={org.plan || 'free'} />
+                <SidebarNav id={org.id} isAdmin={isAdmin} centerType={org.center_type} plan={org.plan || 'free'} pendingTrials={pendingTrials} />
 
                 {/* Sidebar footer */}
                 <div className="px-3 py-2.5 border-t border-gray-200 dark:border-white/[0.06] shrink-0">
@@ -170,7 +166,7 @@ export default function GymLayoutClient({
                             </Link>
                         </div>
                     </div>
-                    <SidebarNav id={org.id} isAdmin={isAdmin} centerType={org.center_type} />
+                    <SidebarNav id={org.id} isAdmin={isAdmin} centerType={org.center_type} plan={org.plan || 'free'} pendingTrials={pendingTrials} />
                 </div>
 
                 <div className="flex-1 overflow-y-auto p-4 lg:p-6 xl:p-8 custom-scrollbar">

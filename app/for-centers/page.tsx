@@ -11,6 +11,7 @@ import {
   Sun, Moon
 } from "lucide-react";
 import ThemeToggle from "@/components/ThemeToggle";
+import { useRegionCurrency } from "@/lib/currency";
 
 const fadeInUp = {
   initial: { opacity: 0, y: 20 },
@@ -32,7 +33,7 @@ const features = [
   {
     icon: BarChart3,
     title: 'Analytics Avanzado',
-    description: 'Retención, churn prediction, ocupación de clases. Toma decisiones basadas en datos.',
+    description: 'Retención, radar anti-bajas (Churn), ocupación de clases e ingresos en tiempo real.',
   },
   {
     icon: MessageSquare,
@@ -41,94 +42,95 @@ const features = [
   },
   {
     icon: Shield,
-    title: 'Pagos Seguros',
-    description: 'Stripe integrado. Tus miembros pagan directamente en la app. Liquidaciones semanales a tu cuenta.',
+    title: 'Pagos Europa & LATAM',
+    description: 'Stripe automático en EUR/USD y opciones flexibles (Binance Pay, Zelle y Pago Móvil) para Venezuela.',
   },
   {
     icon: Check,
     title: 'Tienda Incluida',
-    description: 'Vende merchandising, suplementos, clases extras. Los ingresos van directamente a tu centro.',
+    description: 'Vende merchandising, suplementos y bonos de clases. Los ingresos van directamente a tu centro.',
   },
 ];
 
-const plans = [
-  {
-    name: '2 MESES GRATIS',
-    price: '$0',
-    description: 'Oferta de Lanzamiento',
-    features: [
-      'Acceso completo a funciones básicas',
-      'Sin tarjeta de crédito requerida',
-      'Hasta 20 miembros',
-      'Hasta 5 clases/semana',
-      'Check-in y feed de comunidad',
-    ],
-    cta: 'Empezar Gratis Ahora',
-    ctaLink: '/center-signup',
-    highlight: true,
-    badge: '🎉 Siempre Gratis',
-  },
-  {
-    name: 'STARTER',
-    price: '$29',
-    period: '/mes',
-    annualNote: 'o $290/año (ahorra $58)',
-    description: 'Para boxes y gyms en crecimiento',
-    features: [
-      'Hasta 80 miembros',
-      'Clases ilimitadas',
-      'Pagos y facturación integrados',
-      'WOD básico con IA',
-      'Tienda básica',
-      'Notificaciones push',
-      'Google Calendar sync',
-    ],
-    cta: 'Empezar con Starter',
-    ctaLink: '/center-signup?plan=starter',
-    highlight: false,
-    badge: '🔥 Más Popular',
-  },
-  {
-    name: 'PRO',
-    price: '$59',
-    period: '/mes',
-    annualNote: 'o $590/año (ahorra $118)',
-    description: 'Para centros con mayor volumen',
-    features: [
-      'Hasta 200 miembros',
-      'WOD Generator completo con IA',
-      'Analytics y reportes avanzados',
-      'Churn Prediction',
-      'Benchmarking competitivo',
-      'Tienda avanzada + Stripe Connect',
-      'Soporte por WhatsApp',
-    ],
-    cta: 'Empezar con Pro',
-    ctaLink: '/center-signup?plan=pro',
-    highlight: false,
-    badge: null,
-  },
-  {
-    name: 'ELITE',
-    price: '$99',
-    period: '/mes',
-    annualNote: 'o $990/año (ahorra $198)',
-    description: 'Para cadenas y centros de alto volumen',
-    features: [
-      'Miembros ilimitados',
-      'Multi-sede centralizado',
-      'Todo lo de Pro',
-      'API de integración propia',
-      'Marca Blanca disponible',
-      'Soporte prioritario 24/7',
-      'Onboarding personalizado',
-    ],
-    cta: 'Contactar Ventas',
-    ctaLink: 'mailto:sales@rivalfit.app',
-    highlight: false,
-    badge: null,
-  },
-];
+function buildPlans(symbol: string) {
+  return [
+    {
+      name: '2 MESES GRATIS',
+      price: `${symbol}0`,
+      isFree: true,
+      description: 'Oferta de Lanzamiento (Acceso Pro)',
+      features: [
+        '60 días gratis con funciones Pro',
+        'Sin tarjeta de crédito requerida',
+        'Reservas, check-in QR y WODs diarios',
+        'Pantalla Box TV Arena en vivo',
+        'Feed de comunidad y captación de leads',
+      ],
+      cta: 'Empezar Gratis Ahora',
+      ctaLink: '/center-signup',
+      highlight: true,
+      badge: '🎉 2 Meses Gratis',
+    },
+    {
+      name: 'STARTER',
+      price: `${symbol}29`,
+      period: '/mes',
+      annualNote: `o ${symbol}290/año (ahorra ${symbol}58)`,
+      description: 'Para boxes y gyms en crecimiento',
+      features: [
+        'Hasta 80 miembros activos',
+        'Clases ilimitadas y lista de espera',
+        'Cobros y facturación integrados',
+        'Check-in QR y comunicados masivos',
+        'Tienda del centro incluida',
+        'Notificaciones push automáticas',
+      ],
+      cta: 'Empezar con Starter',
+      ctaLink: '/center-signup?plan=starter',
+      highlight: false,
+      badge: '🔥 Más Popular',
+    },
+    {
+      name: 'PRO',
+      price: `${symbol}59`,
+      period: '/mes',
+      annualNote: `o ${symbol}590/año (ahorra ${symbol}118)`,
+      description: 'Para centros con mayor volumen',
+      features: [
+        'Hasta 200 miembros activos',
+        'Generador de WODs con IA',
+        'Pantalla Box TV Arena en sala',
+        'Analytics y Radar Anti-Bajas (Churn)',
+        'Programación 1:1 de alumnos',
+        'Tienda avanzada + Stripe Connect',
+        'Soporte prioritario por WhatsApp',
+      ],
+      cta: 'Empezar con Pro',
+      ctaLink: '/center-signup?plan=pro',
+      highlight: false,
+      badge: null,
+    },
+    {
+      name: 'ELITE',
+      price: `${symbol}99`,
+      period: '/mes',
+      annualNote: `o ${symbol}990/año (ahorra ${symbol}198)`,
+      description: 'Para cadenas y centros de alto volumen',
+      features: [
+        'Miembros ilimitados',
+        'Multi-sede centralizado',
+        'Todo lo incluido en el plan Pro',
+        'Roles ilimitados de coaches y staff',
+        'Soporte prioritario 24/7',
+        'Onboarding y migración personalizada',
+      ],
+      cta: 'Contactar Ventas',
+      ctaLink: 'mailto:partners@rivalfit.app',
+      highlight: false,
+      badge: null,
+    },
+  ];
+}
 
 const steps = [
   {
@@ -150,6 +152,9 @@ const steps = [
 ];
 
 export default function ForCenters() {
+  const { currency, symbol, isEurope, setCurrency } = useRegionCurrency();
+  const plans = buildPlans(symbol);
+
   return (
     <div className="min-h-screen flex flex-col font-sans selection:bg-brand-red selection:text-white bg-background text-foreground transition-colors duration-300">
 
@@ -167,7 +172,7 @@ export default function ForCenters() {
           </div>
           <div className="flex items-center gap-4">
             <ThemeToggle />
-            <Link href="/center-owner/login" className="bg-brand-red hover:bg-brand-accent text-white px-5 py-2.5 rounded-full font-bold text-sm transition-all transform hover:scale-105 shadow-[0_0_20px_rgba(220,38,38,0.4)]">
+            <Link href="/login?next=center" className="bg-brand-red hover:bg-brand-accent text-white keep-white px-5 py-2.5 rounded-full font-bold text-sm transition-all transform hover:scale-105 shadow-[0_0_20px_rgba(220,38,38,0.4)]">
               Acceso Centro
             </Link>
           </div>
@@ -176,11 +181,10 @@ export default function ForCenters() {
 
       {/* Hero Section */}
       <section className="relative pt-32 pb-20 lg:pt-48 lg:pb-32 overflow-hidden flex items-center min-h-[90vh]">
-        <div className="absolute inset-0 z-0 hidden dark:block">
-          <video autoPlay loop muted playsInline className="w-full h-full object-cover grayscale opacity-40">
-            <source src="https://assets.mixkit.co/videos/preview/mixkit-man-working-out-in-the-gym-around-other-people-41151-large.mp4" type="video/mp4" />
-          </video>
-          <div className="absolute inset-0 bg-black/80" />
+        <div className="absolute inset-0 z-0 hidden dark:block pointer-events-none">
+          <div className="absolute inset-0 bg-grid-tech opacity-20" />
+          <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-brand-red/15 rounded-full blur-[140px]" />
+          <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-brand-orange/10 rounded-full blur-[140px]" />
           <div className="absolute inset-0 bg-gradient-to-t from-black via-transparent to-transparent" />
         </div>
 
@@ -304,7 +308,37 @@ export default function ForCenters() {
         <div className="max-w-7xl mx-auto px-6">
           <div className="text-center mb-16">
             <h2 className="text-4xl lg:text-5xl font-heading font-bold mb-6 text-foreground">Planes de <span className="text-brand-red">Crecimiento</span></h2>
-            <p className="text-muted-foreground max-w-2xl mx-auto text-lg mb-4">Sin costes ocultos. Sin complicaciones. Cancela cuando quieras.</p>
+            <p className="text-muted-foreground max-w-2xl mx-auto text-lg mb-5">Sin costes ocultos. Sin complicaciones. Cancela cuando quieras.</p>
+
+            {/* Selector regional de moneda: EUR en Europa, USD en Venezuela/LATAM/Global */}
+            <div className="flex flex-col items-center gap-3 mb-6">
+              <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-card border border-border">
+                <button
+                  type="button"
+                  onClick={() => setCurrency('EUR')}
+                  className={`px-4 py-1.5 rounded-lg text-xs font-black uppercase tracking-wider transition-all cursor-pointer ${
+                    currency === 'EUR' ? 'bg-brand-red text-white keep-white shadow-sm' : 'text-muted-foreground hover:text-foreground'
+                  }`}
+                >
+                  🇪🇺 Europa (EUR €)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCurrency('USD')}
+                  className={`px-4 py-1.5 rounded-lg text-xs font-black uppercase tracking-wider transition-all cursor-pointer ${
+                    currency === 'USD' ? 'bg-brand-red text-white keep-white shadow-sm' : 'text-muted-foreground hover:text-foreground'
+                  }`}
+                >
+                  🌎 Venezuela / LATAM (USD $)
+                </button>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                {isEurope
+                  ? 'Pagos automáticos con Stripe (Tarjeta / SEPA en Euros).'
+                  : 'Pagos con Stripe Internacional (Zinli, Wally, tarjeta USD) y opciones locales para Venezuela (Binance Pay USDT, Zelle y Pago Móvil).'}
+              </p>
+            </div>
+
             {/* 2-month free trial banner */}
             <div className="inline-flex items-center gap-3 bg-brand-red/10 border border-brand-red/30 rounded-2xl px-6 py-3">
               <span className="text-2xl">🎉</span>
@@ -327,7 +361,7 @@ export default function ForCenters() {
               >
                 {plan.highlight && (
                   <div className="absolute -top-4 left-1/2 -translate-x-1/2">
-                    <span className="bg-brand-red text-white px-4 py-1 rounded-full text-xs font-bold uppercase tracking-wider">{(plan as any).badge || 'Más Popular'}</span>
+                    <span className="bg-brand-red text-white keep-white px-4 py-1 rounded-full text-xs font-bold uppercase tracking-wider">{plan.badge || 'Más Popular'}</span>
                   </div>
                 )}
 
@@ -336,7 +370,8 @@ export default function ForCenters() {
 
                 <div className="mb-6">
                   <span className="text-4xl font-heading font-bold text-foreground">{plan.price}</span>
-                  {plan.price !== '$0' && plan.price !== 'Custom' && <span className="text-muted-foreground ml-2">/mes</span>}
+                  {!plan.isFree && <span className="text-muted-foreground ml-2">/mes</span>}
+                  {plan.annualNote && <p className="text-xs text-muted-foreground mt-1">{plan.annualNote}</p>}
                 </div>
 
                 <ul className="space-y-3 mb-8 flex-grow">

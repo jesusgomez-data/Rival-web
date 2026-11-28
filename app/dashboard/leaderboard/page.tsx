@@ -12,36 +12,36 @@ export default async function LeaderboardPage() {
     const supabase = await createClient();
     const { data: { user } } = await supabase.auth.getUser();
 
-    // Fetch initial XP athletes
-    const { data: athletes } = await supabase
-        .from('profiles')
-        .select('id, username, full_name, avatar_url, xp_points, level, is_official')
-        .neq('is_official', true)
-        .order('xp_points', { ascending: false })
-        .limit(20);
+    // Fetch athletes, follows, active challenges and user profile in parallel
+    const [athletesRes, myFollowsRes, challenges, myProfileRes] = await Promise.all([
+        supabase
+            .from('profiles')
+            .select('id, username, full_name, avatar_url, xp_points, level, is_official')
+            .neq('is_official', true)
+            .order('xp_points', { ascending: false })
+            .limit(20),
+        user
+            ? createAdminClient().from('follows').select('following_id').eq('follower_id', user.id)
+            : Promise.resolve({ data: [] as { following_id: string }[] }),
+        getActiveChallenges(),
+        user
+            ? supabase.from('profiles').select('xp_points, full_name, avatar_url, username, level, is_admin').eq('id', user.id).single()
+            : Promise.resolve({ data: null }),
+    ]);
 
-    const { data: myFollows } = await createAdminClient()
-        .from('follows')
-        .select('following_id')
-        .eq('follower_id', user?.id || '');
-
-    const followedIds = new Set(myFollows?.map(f => f.following_id) || []);
-    const challenges = await getActiveChallenges();
+    const athletes = athletesRes.data;
+    const followedIds = new Set(myFollowsRes.data?.map(f => f.following_id) || []);
 
     // Get current user's rank
     let myRank = null;
-    let myProfile: any = null;
-    if (user) {
-        const { data: profile } = await supabase.from('profiles').select('xp_points, full_name, avatar_url, username, level, is_admin').eq('id', user.id).single();
-        myProfile = profile;
-        if (profile) {
-            const { count } = await supabase
-                .from('profiles')
-                .select('id', { count: 'exact', head: true })
-                .neq('is_official', true)
-                .gt('xp_points', profile.xp_points);
-            myRank = (count || 0) + 1;
-        }
+    const myProfile: any = myProfileRes.data;
+    if (myProfile) {
+        const { count } = await supabase
+            .from('profiles')
+            .select('id', { count: 'exact', head: true })
+            .neq('is_official', true)
+            .gt('xp_points', myProfile.xp_points);
+        myRank = (count || 0) + 1;
     }
 
     return (

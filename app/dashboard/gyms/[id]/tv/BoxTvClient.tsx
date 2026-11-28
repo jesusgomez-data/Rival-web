@@ -111,7 +111,7 @@ export default function BoxTvClient({
   const primaryWod = todayWods.length > 0 ? todayWods[0] : null;
 
   return (
-    <div className="min-h-screen bg-[#06080b] text-white flex flex-col font-sans select-none overflow-hidden">
+    <div className="dark-section min-h-screen bg-[#06080b] text-white flex flex-col font-sans select-none overflow-hidden">
       
       {/* ── TOP HUD HEADER (TV BROADCAST STYLE) ── */}
       <header className="h-20 bg-[#0c1017] border-b border-white/10 px-6 sm:px-10 flex items-center justify-between shrink-0 shadow-2xl">

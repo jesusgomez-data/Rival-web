@@ -216,7 +216,7 @@ function ShareButton({
                     <div
                         ref={panelRef}
                         style={desktopPos ? ({ '--menu-top': `${desktopPos.top}px`, '--menu-right': `${desktopPos.right}px` } as React.CSSProperties) : undefined}
-                        className="fixed bottom-0 left-0 right-0 md:top-[var(--menu-top)] md:right-[var(--menu-right)] md:bottom-auto md:left-auto w-full md:w-56 bg-[#111] md:bg-black border-t md:border border-white/10 rounded-t-3xl md:rounded-2xl shadow-2xl z-[101] overflow-hidden animate-in slide-in-from-bottom-4 md:fade-in md:zoom-in-95 duration-200 pb-[env(safe-area-inset-bottom)] md:pb-0"
+                        className="fixed bottom-0 left-0 right-0 md:top-[var(--menu-top)] md:right-[var(--menu-right)] md:bottom-auto md:left-auto w-full md:w-56 bg-card border-t md:border border-border rounded-t-3xl md:rounded-2xl shadow-2xl z-[101] overflow-hidden animate-in slide-in-from-bottom-4 md:fade-in md:zoom-in-95 duration-200 pb-[env(safe-area-inset-bottom)] md:pb-0"
                     >
                         {/* Mobile drag handle */}
                         <div className="flex justify-center pt-3 pb-1 md:hidden">
@@ -1541,7 +1541,7 @@ const FeedPost = memo(function FeedPost({ postId, username, user, action, time, 
                         <MoreHorizontal className="w-5 h-5" />
                     </button>
                     {showMenu && (
-                        <div className="absolute right-0 top-full mt-2 w-52 bg-zinc-950 border border-white/10 rounded-2xl shadow-2xl z-[101] overflow-hidden animate-in zoom-in-95">
+                        <div className="absolute right-0 top-full mt-2 w-52 bg-card border border-border rounded-2xl shadow-2xl z-[101] overflow-hidden animate-in zoom-in-95">
                             <button onClick={handleEditClick} className="w-full px-5 py-4 text-left text-[11px] font-black text-white hover:bg-brand-red flex items-center gap-3 border-b border-white/5">
                                 <Edit2 className="w-4 h-4" /> EDITAR
                             </button>

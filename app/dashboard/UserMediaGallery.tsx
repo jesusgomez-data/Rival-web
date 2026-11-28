@@ -360,7 +360,7 @@ export default function UserMediaGallery({ userId, limit }: { userId: string; li
             {/* VideoFeed-style fullscreen viewer — en portal para que ningún
                 ancestro con transform "atrape" el position:fixed */}
             {lightboxIndex !== null && typeof document !== 'undefined' && createPortal(
-                <div className="fixed inset-0 bg-black" style={{ zIndex: 9999 }}>
+                <div className="dark-section fixed inset-0 bg-black" style={{ zIndex: 9999 }}>
                     {/* Close */}
                     <button
                         onClick={() => setLightboxIndex(null)}

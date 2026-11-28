@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
-import { Inter, Outfit } from "next/font/google";
+import { Inter, Outfit, Bebas_Neue, Anton } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider } from "./ThemeContext";
 import { LanguageProvider } from "./LanguageContext";
-import Script from "next/script";
 import InstallAppPrompt from "@/components/pwa/InstallAppPrompt";
 import VersionChecker from "@/components/VersionChecker";
 import JGStudioTracker from "@/components/analytics/JGStudioTracker";
@@ -20,6 +19,22 @@ const outfit = Outfit({
   subsets: ["latin"],
   display: "swap",
   preload: true,
+});
+
+const bebasNeue = Bebas_Neue({
+  variable: "--font-bebas",
+  weight: "400",
+  subsets: ["latin"],
+  display: "swap",
+  preload: false,
+});
+
+const anton = Anton({
+  variable: "--font-anton",
+  weight: "400",
+  subsets: ["latin"],
+  display: "swap",
+  preload: false,
 });
 
 
@@ -79,35 +94,10 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="es" suppressHydrationWarning>
       <head>
-        {/* Evita el flash blanco al abrir la app (PWA/cold start): el fondo
-            negro por defecto vive en globals.css, pero ese CSS tarda en
-            llegar por red. Este estilo inline se aplica en el primer
-            pintado, sin esperar ninguna descarga. */}
-        <style dangerouslySetInnerHTML={{ __html: `html,body{background:#000}` }} />
-        {/* Fuentes SIN bloquear el primer render: preconnect + inyección por JS
-            (un stylesheet inyectado por script nunca bloquea el pintado) */}
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `
-              (function() {
-                var l = document.createElement('link');
-                l.rel = 'stylesheet';
-                l.href = 'https://fonts.googleapis.com/css2?family=Anton&family=Bebas+Neue&family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&family=Outfit:wght@100..900&display=swap';
-                document.head.appendChild(l);
-              })();
-            `
-          }}
-        />
-        <noscript>
-          <link
-            rel="stylesheet"
-            href="https://fonts.googleapis.com/css2?family=Anton&family=Bebas+Neue&family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&family=Outfit:wght@100..900&display=swap"
-          />
-        </noscript>
+        {/* Evita el flash al abrir la app respetando el tema guardado (oscuro o claro) */}
+        <style dangerouslySetInnerHTML={{ __html: `html,body{background:#000}html[data-theme="light"],html[data-theme="light"] body{background:#fff}` }} />
         <script
           dangerouslySetInnerHTML={{
             __html: `
@@ -127,7 +117,7 @@ export default function RootLayout({
         />
       </head>
       <body
-        className={`${inter.variable} ${outfit.variable} antialiased bg-background text-foreground transition-colors duration-300`}
+        className={`${inter.variable} ${outfit.variable} ${bebasNeue.variable} ${anton.variable} antialiased bg-background text-foreground transition-colors duration-300`}
         suppressHydrationWarning
       >
         <LanguageProvider>
@@ -138,32 +128,6 @@ export default function RootLayout({
             <JGStudioTracker />
           </ThemeProvider>
         </LanguageProvider>
-        <Script id="registrar-visita" strategy="afterInteractive">
-          {`
-            (async function registrarVisita() {
-              const supabaseUrl = 'https://qxgfijtibracrrlhceeo.supabase.co';
-              const supabaseAnonKey = 'sb_publishable_SAujRd5vtbNvHU4pxJj5Kw_iEvTbs8w';
-              const projectId = '0d72a9bb-fa95-418b-9f44-e4684f97ab7e';
-              try {
-                const resGet = await fetch(supabaseUrl + '/rest/v1/proyectos?id=eq.' + projectId + '&select=visitas', {
-                  headers: { 'apikey': supabaseAnonKey, 'Authorization': 'Bearer ' + supabaseAnonKey }
-                });
-                const data = await resGet.json();
-                let visitasActuales = parseInt(data[0].visitas || "0");
-                await fetch(supabaseUrl + '/rest/v1/proyectos?id=eq.' + projectId, {
-                  method: 'PATCH',
-                  headers: { 
-                    'apikey': supabaseAnonKey, 
-                    'Authorization': 'Bearer ' + supabaseAnonKey,
-                    'Content-Type': 'application/json',
-                    'Prefer': 'return=minimal'
-                  },
-                  body: JSON.stringify({ visitas: (visitasActuales + 1).toString() })
-                });
-              } catch(e) {}
-            })();
-          `}
-        </Script>
       </body>
     </html>
   );

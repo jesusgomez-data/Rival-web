@@ -25,9 +25,6 @@ function AthleteCheckinClient() {
         let active = true;
         async function runCheckin() {
             setStatus("scanning");
-            // Simulate the scan processing to show off the premium UI animation
-            await new Promise((resolve) => setTimeout(resolve, 1800));
-            if (!active) return;
 
             try {
                 if (!classId) return;

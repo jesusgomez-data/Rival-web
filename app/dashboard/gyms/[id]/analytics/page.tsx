@@ -1,11 +1,21 @@
 import { Suspense } from "react";
+import { redirect } from "next/navigation";
 import { getAdvancedAnalytics, getDashboardMetrics } from "../../management-actions";
 import { getCenterDetails } from "../../actions";
 import AnalyticsManager from "./AnalyticsManager";
 import { BarChart2, Loader2 } from "lucide-react";
+import { verifyCenterPageAccess, PlanGateNotice } from "../PlanGateNotice";
 
 export default async function AnalyticsPage({ params }: { params: Promise<{ id: string }> }) {
     const { id } = await params;
+
+    const access = await verifyCenterPageAccess(id, { requiredTier: 'pro', adminOnly: true });
+    if (!access.allowed) {
+        if (access.reason === 'upgrade_required') {
+            return <PlanGateNotice orgId={id} requiredTier="pro" featureLabel="Radar de Retención y Analytics" />;
+        }
+        redirect(`/dashboard/gyms/${id}`);
+    }
 
     const [analytics, metrics, details] = await Promise.all([
         getAdvancedAnalytics(id),

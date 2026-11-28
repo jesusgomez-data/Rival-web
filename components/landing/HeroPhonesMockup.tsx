@@ -11,7 +11,7 @@ import Image from "next/image";
 
 export default function HeroPhonesMockup() {
   return (
-    <div className="relative w-full max-w-[620px] h-[580px] sm:h-[630px] flex items-center justify-center select-none">
+    <div className="dark-section relative w-full max-w-[620px] h-[580px] sm:h-[630px] flex items-center justify-center select-none">
       {/* Glow / Ambient backdrop */}
       <div className="absolute w-80 h-80 rounded-full bg-brand-red/20 blur-[120px] pointer-events-none -top-10 -left-10" />
       <div className="absolute w-80 h-80 rounded-full bg-brand-orange/15 blur-[120px] pointer-events-none -bottom-10 -right-10" />

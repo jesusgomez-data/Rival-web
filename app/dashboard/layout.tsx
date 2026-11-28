@@ -353,7 +353,8 @@ function DashboardContent({ children }: { children: React.ReactNode }) {
                     {
                         event: 'INSERT',
                         schema: 'public',
-                        table: 'notifications'
+                        table: 'notifications',
+                        filter: `user_id=eq.${user.id}`
                     },
                     (payload: any) => {
                         const newNotif = payload.new;
@@ -642,7 +643,7 @@ function DashboardContent({ children }: { children: React.ReactNode }) {
                                     className={clsx(
                                         "flex items-center gap-3 px-4 py-2.5 rounded-xl font-medium transition-all duration-200 group relative overflow-hidden",
                                         isActive
-                                            ? "bg-gradient-to-r from-brand-red to-red-700 text-white shadow-[0_4px_20px_rgba(220,38,38,0.35)] scale-[1.02]"
+                                            ? "bg-gradient-to-r from-brand-red to-red-700 text-white keep-white shadow-[0_4px_20px_rgba(220,38,38,0.35)] scale-[1.02]"
                                             : "text-gray-400 hover:bg-foreground/5 hover:text-foreground hover:translate-x-1"
                                     )}
                                 >

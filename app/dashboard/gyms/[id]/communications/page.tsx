@@ -1,11 +1,21 @@
 import { Suspense } from "react";
+import { redirect } from "next/navigation";
 import { getCenterMembersForComms, getAnnouncementHistory } from "../../management-actions";
 import { getCenterDetails } from "../../actions";
 import CommunicationsManager from "./CommunicationsManager";
 import { Megaphone, Loader2 } from "lucide-react";
+import { verifyCenterPageAccess, PlanGateNotice } from "../PlanGateNotice";
 
 export default async function CommunicationsPage({ params }: { params: Promise<{ id: string }> }) {
     const { id } = await params;
+
+    const access = await verifyCenterPageAccess(id, { requiredTier: 'starter', adminOnly: true });
+    if (!access.allowed) {
+        if (access.reason === 'upgrade_required') {
+            return <PlanGateNotice orgId={id} requiredTier="starter" featureLabel="Comunicados Masivos" />;
+        }
+        redirect(`/dashboard/gyms/${id}`);
+    }
 
     const [commsData, history, details] = await Promise.all([
         getCenterMembersForComms(id),

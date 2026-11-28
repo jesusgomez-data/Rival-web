@@ -111,14 +111,34 @@
 [data-theme='light'] .bg-slate-900:not(.keep-all):not(.keep-all *):not(.dark-section):not(.dark-section *):not(.keep-bg):not(.fixed):not(.absolute),
 [data-theme='light'] .bg-stone-950:not(.keep-all):not(.keep-all *):not(.dark-section):not(.dark-section *):not(.keep-bg):not(.fixed):not(.absolute),
 [data-theme='light'] .bg-stone-900:not(.keep-all):not(.keep-all *):not(.dark-section):not(.dark-section *):not(.keep-bg):not(.fixed):not(.absolute),
+[data-theme='light'] .bg-\[\#020202\]:not(.keep-all):not(.keep-all *):not(.dark-section):not(.dark-section *),
+[data-theme='light'] .bg-\[\#030303\]:not(.keep-all):not(.keep-all *):not(.dark-section):not(.dark-section *),
+[data-theme='light'] .bg-\[\#050505\]:not(.keep-all):not(.keep-all *):not(.dark-section):not(.dark-section *),
+[data-theme='light'] .bg-\[\#050608\]:not(.keep-all):not(.keep-all *):not(.dark-section):not(.dark-section *),
+[data-theme='light'] .bg-\[\#06080b\]:not(.keep-all):not(.keep-all *):not(.dark-section):not(.dark-section *),
+[data-theme='light'] .bg-\[\#08080a\]:not(.keep-all):not(.keep-all *):not(.dark-section):not(.dark-section *),
 [data-theme='light'] .bg-\[\#0a0a0a\]:not(.keep-all):not(.keep-all *):not(.dark-section):not(.dark-section *),
+[data-theme='light'] .bg-\[\#0a0a0c\]:not(.keep-all):not(.keep-all *):not(.dark-section):not(.dark-section *),
+[data-theme='light'] .bg-\[\#0a0d13\]:not(.keep-all):not(.keep-all *):not(.dark-section):not(.dark-section *),
+[data-theme='light'] .bg-\[\#0b0b0b\]:not(.keep-all):not(.keep-all *):not(.dark-section):not(.dark-section *),
+[data-theme='light'] .bg-\[\#0b0d10\]:not(.keep-all):not(.keep-all *):not(.dark-section):not(.dark-section *),
+[data-theme='light'] .bg-\[\#0b0e14\]:not(.keep-all):not(.keep-all *):not(.dark-section):not(.dark-section *),
+[data-theme='light'] .bg-\[\#0c0f14\]:not(.keep-all):not(.keep-all *):not(.dark-section):not(.dark-section *),
+[data-theme='light'] .bg-\[\#0c1017\]:not(.keep-all):not(.keep-all *):not(.dark-section):not(.dark-section *),
 [data-theme='light'] .bg-\[\#0d0d0d\]:not(.keep-all):not(.keep-all *):not(.dark-section):not(.dark-section *),
+[data-theme='light'] .bg-\[\#0d1017\]:not(.keep-all):not(.keep-all *):not(.dark-section):not(.dark-section *),
 [data-theme='light'] .bg-\[\#0e0e0e\]:not(.keep-all):not(.keep-all *):not(.dark-section):not(.dark-section *),
 [data-theme='light'] .bg-\[\#0E0E0E\]:not(.keep-all):not(.keep-all *):not(.dark-section):not(.dark-section *),
+[data-theme='light'] .bg-\[\#0e1013\]:not(.keep-all):not(.keep-all *):not(.dark-section):not(.dark-section *),
+[data-theme='light'] .bg-\[\#0e1217\]:not(.keep-all):not(.keep-all *):not(.dark-section):not(.dark-section *),
 [data-theme='light'] .bg-\[\#0f0f0f\]:not(.keep-all):not(.keep-all *):not(.dark-section):not(.dark-section *),
 [data-theme='light'] .bg-\[\#111\]:not(.keep-all):not(.keep-all *):not(.dark-section):not(.dark-section *),
 [data-theme='light'] .bg-\[\#111111\]:not(.keep-all):not(.keep-all *):not(.dark-section):not(.dark-section *),
+[data-theme='light'] .bg-\[\#111114\]:not(.keep-all):not(.keep-all *):not(.dark-section):not(.dark-section *),
+[data-theme='light'] .bg-\[\#11141a\]:not(.keep-all):not(.keep-all *):not(.dark-section):not(.dark-section *),
 [data-theme='light'] .bg-\[\#121212\]:not(.keep-all):not(.keep-all *):not(.dark-section):not(.dark-section *),
+[data-theme='light'] .bg-\[\#12161f\]:not(.keep-all):not(.keep-all *):not(.dark-section):not(.dark-section *),
+[data-theme='light'] .bg-\[\#141414\]:not(.keep-all):not(.keep-all *):not(.dark-section):not(.dark-section *),
 [data-theme='light'] .bg-\[\#151515\]:not(.keep-all):not(.keep-all *):not(.dark-section):not(.dark-section *),
 [data-theme='light'] .bg-\[\#161616\]:not(.keep-all):not(.keep-all *):not(.dark-section):not(.dark-section *),
 [data-theme='light'] .bg-\[\#171717\]:not(.keep-all):not(.keep-all *):not(.dark-section):not(.dark-section *),
@@ -126,6 +146,7 @@
 [data-theme='light'] .bg-\[\#1a1a1a\]:not(.keep-all):not(.keep-all *):not(.dark-section):not(.dark-section *),
 [data-theme='light'] .bg-\[\#1c1c1e\]:not(.keep-all):not(.keep-all *):not(.dark-section):not(.dark-section *),
 [data-theme='light'] .bg-\[\#222\]:not(.keep-all):not(.keep-all *):not(.dark-section):not(.dark-section *),
+[data-theme='light'] .bg-zinc-900\/90:not(.keep-all):not(.keep-all *):not(.dark-section):not(.dark-section *),
 [data-theme='light'] .bg-card:not(.keep-bg) {
   background-color: #ffffff !important;
   color: #0f172a !important;
@@ -253,9 +274,36 @@
   color: rgba(15, 23, 42, 0.75) !important;
 }
 
-/* Permitir que textos con sombras específicas sigan siendo blancos incluso en light mode */
+/* Permitir que textos blancos sobre botones/badges de color o gradientes sigan siendo blancos en light mode */
 [data-theme='light'] .text-white.drop-shadow-lg,
-[data-theme='light'] .text-white.drop-shadow-md {
+[data-theme='light'] .text-white.drop-shadow-md,
+[data-theme='light'] .keep-white,
+[data-theme='light'] .keep-white .text-white,
+[data-theme='light'] [class*="bg-brand-red"].text-white,
+[data-theme='light'] [class*="bg-brand-red"] .text-white,
+[data-theme='light'] [class*="bg-brand-orange"].text-white,
+[data-theme='light'] [class*="bg-brand-orange"] .text-white,
+[data-theme='light'] [class*="bg-red-500"].text-white,
+[data-theme='light'] [class*="bg-red-600"].text-white,
+[data-theme='light'] [class*="bg-red-700"].text-white,
+[data-theme='light'] [class*="bg-green-500"].text-white,
+[data-theme='light'] [class*="bg-green-600"].text-white,
+[data-theme='light'] [class*="bg-emerald-500"].text-white,
+[data-theme='light'] [class*="bg-emerald-600"].text-white,
+[data-theme='light'] [class*="bg-blue-500"].text-white,
+[data-theme='light'] [class*="bg-blue-600"].text-white,
+[data-theme='light'] [class*="bg-indigo-600"].text-white,
+[data-theme='light'] [class*="bg-purple-500"].text-white,
+[data-theme='light'] [class*="bg-purple-600"].text-white,
+[data-theme='light'] [class*="bg-orange-500"].text-white,
+[data-theme='light'] [class*="bg-orange-600"].text-white,
+[data-theme='light'] [class*="bg-amber-500"].text-white,
+[data-theme='light'] [class*="bg-amber-600"].text-white,
+[data-theme='light'] [class*="bg-rose-600"].text-white,
+[data-theme='light'] [class*="bg-pink-600"].text-white,
+[data-theme='light'] [class*="bg-[#DC2626]"].text-white,
+[data-theme='light'] [class*="bg-gradient-to-"].text-white,
+[data-theme='light'] [class*="bg-gradient-to-"] .text-white {
   color: #ffffff !important;
 }
 
@@ -313,6 +361,7 @@
   background-color: #ffffff !important;
   border-color: #e2e8f0 !important;
   color: #0f172a !important;
+  color-scheme: light !important;
 }
 
 [data-theme='light'] :not(.keep-all):not(.keep-all *):not(.dark-section):not(.dark-section *)::placeholder,
@@ -393,7 +442,7 @@
   background-color: #f8fafc !important;
 }
 
-[data-theme='light'] .text-xs.font-black.uppercase.tracking-widest:not(.keep-all):not(.keep-all *):not(.dark-section):not(.dark-section *) {
+[data-theme='light'] .text-xs.font-black.uppercase.tracking-widest:not(button):not(a):not(.keep-white):not(.keep-white *):not(.bg-brand-red):not(.bg-brand-red *):not([class*="bg-gradient-to-"]):not([class*="bg-red-"]):not([class*="bg-orange-"]):not([class*="bg-green-"]):not([class*="bg-emerald-"]):not([class*="bg-blue-"]):not([class*="bg-purple-"]):not(.keep-all):not(.keep-all *):not(.dark-section):not(.dark-section *) {
   color: #1e293b !important;
   font-weight: 900 !important;
   letter-spacing: 0.15em !important;
@@ -409,9 +458,12 @@
   border-color: #e2e8f0 !important;
 }
 
-body {
+html, body {
   background: var(--background);
   color: var(--foreground);
+}
+
+body {
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   overflow-x: hidden;

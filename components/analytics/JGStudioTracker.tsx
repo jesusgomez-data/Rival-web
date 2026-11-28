@@ -5,22 +5,21 @@ import { useEffect } from "react";
 export default function JGStudioTracker() {
   useEffect(() => {
     if (typeof window === "undefined" || !window.sessionStorage) return;
+    if (sessionStorage.getItem("rf_visited")) return;
 
-    try {
-      if (!sessionStorage.getItem("rf_visited")) {
+    const timer = setTimeout(() => {
+      try {
         const email = "rival.app.official@gmail.com";
         const key = "sb_publishable_SAujRd5vtbNvHU4pxJj5Kw_iEvTbs8w";
         const baseUrl = "https://qxgfijtibracrrlhceeo.supabase.co/rest/v1";
         const queryUrl = `${baseUrl}/proyectos?cliente_email=eq.${encodeURIComponent(email)}`;
 
-        // La función RPC incrementar_visita_rival_fit no existe en el proyecto de
-        // analítica (devolvía 404 en cada visita): se usa directamente SELECT + PATCH.
         fetch(`${queryUrl}&select=visitas`, {
           headers: { apikey: key, Authorization: `Bearer ${key}` },
         })
           .then((res) => res.json())
           .then((data) => {
-            const actual = parseInt(data[0]?.visitas || "0", 10);
+            const actual = parseInt(data?.[0]?.visitas || "0", 10);
             return fetch(queryUrl, {
               method: "PATCH",
               headers: {
@@ -34,13 +33,12 @@ export default function JGStudioTracker() {
           })
           .then(() => {
             sessionStorage.setItem("rf_visited", "true");
-            console.log("[JGStudio Tracker] Visita registrada (REST)");
           })
-          .catch((err) => console.error("[JGStudio Error]:", err));
-      }
-    } catch (e) {
-      console.error("[JGStudio Tracker] Error general:", e);
-    }
+          .catch(() => {});
+      } catch {}
+    }, 3500);
+
+    return () => clearTimeout(timer);
   }, []);
 
   return null;

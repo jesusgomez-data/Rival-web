@@ -1,7 +1,9 @@
+import { redirect } from "next/navigation";
 import { getCenterProducts } from "../../management-actions";
 import { getCenterDetails, getOrganizationCenters } from "../../actions";
 import StoreManager from "./StoreManager";
 import { ShoppingBag } from "lucide-react";
+import { verifyCenterPageAccess, PlanGateNotice } from "../PlanGateNotice";
 
 export default async function StorePage({
     params,
@@ -12,6 +14,14 @@ export default async function StorePage({
 }) {
     const { id } = await params;
     const { centerId } = await searchParams;
+
+    const access = await verifyCenterPageAccess(id, { requiredTier: 'starter' });
+    if (!access.allowed) {
+        if (access.reason === 'upgrade_required') {
+            return <PlanGateNotice orgId={id} requiredTier="starter" featureLabel="Tienda del Centro" />;
+        }
+        redirect(`/dashboard/gyms/${id}`);
+    }
 
     const idToFetch = centerId || id;
     const isSede = !!centerId;
@@ -29,8 +39,8 @@ export default async function StorePage({
                     <ShoppingBag className="w-8 h-8" />
                 </div>
                 <div>
-                    <h1 className="text-3xl font-heading font-black text-white italic uppercase">Store Manager</h1>
-                    <p className="text-gray-400">Manage products, inventory, and sales.</p>
+                    <h1 className="text-3xl font-heading font-black text-white italic uppercase">Tienda del Centro</h1>
+                    <p className="text-gray-400">Gestiona productos, inventario y ventas de tu box.</p>
                 </div>
             </div>
 

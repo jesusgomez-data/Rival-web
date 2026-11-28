@@ -18,6 +18,7 @@ export default function LoginPage() {
     const { t } = useLanguage();
     const [state, formAction, isPending] = useActionState(login, null);
     const [turnstileStatus, setTurnstileStatus] = useState<'loading' | 'ready' | 'error'>('loading');
+    const [nextParam, setNextParam] = useState('');
     const supabase = createClient();
     const router = useRouter();
 
@@ -25,11 +26,13 @@ export default function LoginPage() {
     useEffect(() => {
         async function checkSession() {
             const searchParams = new URLSearchParams(window.location.search);
+            const next = searchParams.get('next') || '';
+            if (next) setNextParam(next);
             if (searchParams.get('add_account') === 'true') {
                 await clearActiveSessionLocally();
             } else {
                 const { data } = await supabase.auth.getSession();
-                if (data.session) router.replace('/dashboard');
+                if (data.session) router.replace(next === 'center' ? '/dashboard/gyms' : '/dashboard');
             }
         }
         checkSession();
@@ -115,6 +118,7 @@ export default function LoginPage() {
                     </div>
 
                     <form className="space-y-6" action={formAction}>
+                        {nextParam && <input type="hidden" name="next" value={nextParam} />}
                         {state?.error && (
                             <div className="bg-red-500/10 border border-red-500/50 text-red-500 p-3 rounded-lg text-sm text-center font-bold">
                                 {state.error}

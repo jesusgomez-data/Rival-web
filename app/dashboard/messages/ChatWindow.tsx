@@ -11,7 +11,9 @@ import {
 } from 'lucide-react'
 import { clsx } from 'clsx'
 import { motion, AnimatePresence } from 'framer-motion'
-import EmojiPicker, { Theme, EmojiClickData } from 'emoji-picker-react'
+import dynamic from 'next/dynamic'
+import type { Theme, EmojiClickData } from 'emoji-picker-react'
+const EmojiPicker = dynamic(() => import('emoji-picker-react'), { ssr: false })
 import MentionText from '@/components/MentionText'
 import MentionInput from '@/components/MentionInput'
 import { createClient } from '@/utils/supabase/client'
@@ -183,7 +185,7 @@ function ViewOnceViewer({ msg, onClose, onViewed }: { msg: any; onClose: () => v
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[200] bg-black flex flex-col"
+            className="dark-section fixed inset-0 z-[200] bg-black flex flex-col"
         >
             {/* Header */}
             <div className="flex items-center justify-between px-5 pt-12 pb-4 bg-gradient-to-b from-black to-transparent absolute top-0 left-0 right-0 z-10">
@@ -1212,7 +1214,7 @@ export default function ChatWindow({
                     <motion.div data-emoji-picker initial={{ opacity: 0, y: 8, scale: 0.95 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 8 }}
                         className={clsx("absolute bottom-[80px] left-4 md:left-6 rounded-2xl p-1 shadow-2xl z-40 overflow-hidden", dk ? "bg-[#111] border border-white/5" : "bg-white border border-gray-200")}>
                         <EmojiPicker 
-                            theme={dk ? Theme.DARK : Theme.LIGHT} 
+                            theme={(dk ? 'dark' : 'light') as Theme} 
                             onEmojiClick={(e: EmojiClickData) => { setInputValue(v => v + e.emoji); setShowEmoji(false) }}
                             autoFocusSearch={false}
                         />

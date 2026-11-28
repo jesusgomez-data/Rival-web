@@ -62,7 +62,7 @@ export default function RequestDemoModal({ isOpen, onClose }: RequestDemoModalPr
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.95, y: 20 }}
           transition={{ type: "spring", damping: 25, stiffness: 300 }}
-          className="relative w-full max-w-lg bg-gradient-to-b from-[#0f131a] via-[#0a0d13] to-[#06080c] border border-orange-500/30 rounded-[2.5rem] p-6 sm:p-9 shadow-[0_25px_80px_-15px_rgba(0,0,0,0.9),0_0_50px_rgba(255,107,0,0.15)] z-10 text-white overflow-hidden"
+          className="dark-section relative w-full max-w-lg bg-gradient-to-b from-[#0f131a] via-[#0a0d13] to-[#06080c] border border-orange-500/30 rounded-[2.5rem] p-6 sm:p-9 shadow-[0_25px_80px_-15px_rgba(0,0,0,0.9),0_0_50px_rgba(255,107,0,0.15)] z-10 text-white overflow-hidden"
         >
           {/* Glowing gradient rim */}
           <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-transparent via-brand-orange to-transparent" />

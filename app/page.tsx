@@ -305,137 +305,8 @@ function SplashScreen({ onComplete }: { onComplete: () => void }) {
 export default function UnifiedLanding() {
     const [activeSheet, setActiveSheet] = useState<'athlete' | 'center' | null>(null);
     const [isDemoModalOpen, setIsDemoModalOpen] = useState(false);
-    const [showSplash, setShowSplash] = useState(true);
     const supabase = createClient();
     const router = useRouter();
-
-    // "Continuar como..." — solo para quien YA tiene sesión guardada en este
-    // navegador (multi-cuenta: login/page.tsx guarda cada sesión en
-    // localStorage al iniciar sesión). Quien no tiene cuenta ve la landing
-    // exactamente igual que antes; esto no reemplaza nada para ellos.
-    const [savedAccounts, setSavedAccounts] = useState<SavedAccount[]>([]);
-    const [accountCenters, setAccountCenters] = useState<Record<string, { id: string; name: string }>>({});
-    const [switchingAccountId, setSwitchingAccountId] = useState<string | null>(null);
-
-    useEffect(() => {
-        const accounts = getSavedAccounts();
-        if (accounts.length === 0) return;
-        setSavedAccounts(accounts);
-
-        // Por cada cuenta guardada, ver si esa persona es dueña de algún
-        // centro/box — para poder ofrecer "Entrar a {Nombre del Centro}"
-        // además de "Entrar como @usuario".
-        (async () => {
-            const { data: orgs } = await supabase
-                .from('organizations')
-                .select('id, name, owner_id')
-                .in('owner_id', accounts.map(a => a.userId));
-            if (!orgs) return;
-            const map: Record<string, { id: string; name: string }> = {};
-            for (const org of orgs) {
-                map[org.owner_id] = { id: org.id, name: org.name };
-            }
-            setAccountCenters(map);
-        })();
-    }, []);
-
-    const handleContinueAs = async (userId: string, destination: 'dashboard' | string) => {
-        setSwitchingAccountId(userId);
-        try {
-            const ok = await switchToAccount(userId);
-            if (ok) {
-                router.push(destination === 'dashboard' ? '/dashboard' : `/dashboard/gyms/${destination}`);
-            } else {
-                setSwitchingAccountId(null);
-                router.push('/login');
-            }
-        } catch {
-            setSwitchingAccountId(null);
-            router.push('/login');
-        }
-    };
-
-    // Splash solo la primera vez por sesión (volver a la landing = entrada directa)
-    useEffect(() => {
-        try {
-            if (sessionStorage.getItem('rival-splash-seen')) {
-                setShowSplash(false);
-            } else {
-                sessionStorage.setItem('rival-splash-seen', '1');
-            }
-        } catch { /* modo privado sin storage: splash normal */ }
-    }, []);
-
-    // Live Ticker State
-    const [tickerIndex, setTickerIndex] = useState(0);
-    useEffect(() => {
-        const interval = setInterval(() => {
-            setTickerIndex((prev) => (prev + 1) % LIVE_EVENTS.length);
-        }, 3500);
-        return () => clearInterval(interval);
-    }, []);
-
-    // Live Database Stats
-    const [stats, setStats] = useState<{ athletes: number; centers: number; wods: number } | null>(null);
-    useEffect(() => {
-        async function fetchStats() {
-            try {
-                const [{ count: pCount }, { count: oCount }, { count: wCount }] = await Promise.all([
-                    supabase.from('profiles').select('id', { count: 'exact', head: true }),
-                    supabase.from('organizations').select('id', { count: 'exact', head: true }),
-                    supabase.from('wod_completions').select('id', { count: 'exact', head: true })
-                ]);
-                setStats({
-                    athletes: pCount || 0,
-                    centers: oCount || 0,
-                    wods: wCount || 0
-                });
-            } catch (err) {
-                console.error("Error fetching landing stats:", err);
-            }
-        }
-        fetchStats();
-    }, []);
-
-    // Interactive mouse positioning for global spotlight
-    const [mousePos, setMousePos] = useState({ x: 0, y: 0 });
-    const handleGlobalMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
-        const rect = e.currentTarget.getBoundingClientRect();
-        setMousePos({
-            x: e.clientX - rect.left,
-            y: e.clientY - rect.top,
-        });
-    };
-
-    // Card 3D tilt
-    const [cardTilt, setCardTilt] = useState({ rx: 0, ry: 0 });
-    const handleCardMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
-        const rect = e.currentTarget.getBoundingClientRect();
-        const x = e.clientX - rect.left - rect.width / 2;
-        const y = e.clientY - rect.top - rect.height / 2;
-        setCardTilt({
-            rx: -(y / (rect.height / 2)) * 6, // Max 6 degrees rotation
-            ry: (x / (rect.width / 2)) * 6,
-        });
-    };
-    const handleCardMouseLeave = () => {
-        setCardTilt({ rx: 0, ry: 0 });
-    };
-
-    // Mockup 3D tilt
-    const [mockupTilt, setMockupTilt] = useState({ rx: 0, ry: 0 });
-    const handleMockupMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
-        const rect = e.currentTarget.getBoundingClientRect();
-        const x = e.clientX - rect.left - rect.width / 2;
-        const y = e.clientY - rect.top - rect.height / 2;
-        setMockupTilt({
-            rx: -(y / (rect.height / 2)) * 8, // Max 8 degrees rotation
-            ry: (x / (rect.width / 2)) * 8,
-        });
-    };
-    const handleMockupMouseLeave = () => {
-        setMockupTilt({ rx: 0, ry: 0 });
-    };
 
     // Check active session for redirect
     useEffect(() => {
@@ -448,73 +319,20 @@ export default function UnifiedLanding() {
 
     return (
         <>
-            <AnimatePresence mode="wait">
-                {showSplash && (
-                    <SplashScreen key="splash" onComplete={() => setShowSplash(false)} />
-                )}
-            </AnimatePresence>
-
-            <main 
-                onMouseMove={handleGlobalMouseMove}
+            <main
                 className="min-h-screen w-full bg-white dark:bg-[#030303] text-slate-900 dark:text-white selection:bg-brand-red selection:text-white font-sans overflow-x-hidden overflow-y-auto relative flex flex-col justify-between p-3.5 pt-[max(0.875rem,env(safe-area-inset-top))] xs:p-5 xs:pt-[max(1rem,env(safe-area-inset-top))] sm:p-8 md:p-10 lg:p-12"
             >
                 {/* Global Tech Background */}
                 <div className="absolute inset-0 z-0 pointer-events-none overflow-hidden">
                     <div className="absolute inset-0 bg-noise opacity-[0.03]" />
                     <div className="absolute inset-0 bg-grid-tech opacity-[0.08]" />
-                    {/* Dynamic Mouse Spotlight Glow */}
-                    <div 
-                        className="absolute inset-0 z-0 transition-opacity duration-500 opacity-80"
-                        style={{
-                            background: `radial-gradient(600px circle at ${mousePos.x}px ${mousePos.y}px, rgba(239, 68, 68, 0.08), transparent 80%)`
-                        }}
-                    />
-                    
-                    {/* Floating Particles — pseudo-random determinista por índice para
-                        que servidor y cliente rendericen idéntico (evita hydration mismatch) */}
-                    {Array.from({ length: 15 }).map((_, i) => {
-                        const rand = (n: number) => {
-                            const x = Math.sin(i * 127.1 + n * 311.7) * 43758.5453;
-                            return x - Math.floor(x);
-                        };
-                        return (
-                            <motion.div
-                                key={i}
-                                className="absolute w-1 h-1 rounded-full bg-brand-red/25"
-                                style={{
-                                    top: `${rand(1) * 100}%`,
-                                    left: `${rand(2) * 100}%`,
-                                }}
-                                animate={{
-                                    y: [0, -60, 0],
-                                    x: [0, rand(3) * 40 - 20, 0],
-                                    opacity: [0.1, 0.7, 0.1],
-                                    scale: [1, 1.8, 1],
-                                }}
-                                transition={{
-                                    duration: 8 + rand(4) * 10,
-                                    repeat: Infinity,
-                                    ease: "easeInOut",
-                                    delay: rand(5) * 5,
-                                }}
-                            />
-                        );
-                    })}
 
                     {/* Aurora Glows */}
-                    <motion.div
-                        animate={{ scale: [1, 1.15, 1], y: [0, -10, 0] }}
-                        transition={{ duration: 15, repeat: Infinity, ease: "easeInOut" }}
-                        className="absolute top-[10%] right-[10%] w-[350px] h-[350px] rounded-full blur-[120px] bg-brand-red/15"
-                    />
-                    <motion.div
-                        animate={{ scale: [1, 1.1, 1], y: [0, 15, 0] }}
-                        transition={{ duration: 20, repeat: Infinity, ease: "easeInOut", delay: 2 }}
-                        className="absolute bottom-[10%] left-[10%] w-[300px] h-[300px] rounded-full blur-[100px] bg-brand-orange/10"
-                    />
+                    <div className="absolute top-[10%] right-[10%] w-[350px] h-[350px] rounded-full blur-[120px] bg-brand-red/12" />
+                    <div className="absolute bottom-[10%] left-[10%] w-[300px] h-[300px] rounded-full blur-[100px] bg-brand-orange/10" />
                 </div>
 
-                {/* Header: Clean, Logo left, Iniciar Sesion (discreet outline/text) right */}
+                {/* Header Híbrido: Atletas + Centros */}
                 <header className="relative z-20 w-full flex justify-between items-center py-4 px-2 sm:px-4 max-w-7xl mx-auto">
                     <Link href="/" className="flex items-center gap-3 group text-slate-900 dark:text-white shrink-0">
                         <AnimatedLogo className="w-9 h-9" />
@@ -522,110 +340,116 @@ export default function UnifiedLanding() {
                             RIVAL <span className="text-brand-red">FIT</span>
                         </span>
                     </Link>
-                    
-                    <div className="flex items-center gap-3 sm:gap-4">
+
+                    <div className="flex items-center gap-2 sm:gap-4">
+                        <Link
+                            href="/for-centers"
+                            className="hidden sm:inline-flex text-xs sm:text-sm font-semibold text-slate-600 dark:text-zinc-300 hover:text-slate-900 dark:hover:text-white px-3 py-2 rounded-xl transition-colors"
+                        >
+                            Para Centros
+                        </Link>
                         <ThemeToggle />
                         <Link
                             href="/login"
-                            className="text-xs sm:text-sm font-semibold text-zinc-400 hover:text-white border border-white/10 hover:border-white/30 px-4 py-2 rounded-xl transition-all"
+                            className="text-xs sm:text-sm font-semibold text-slate-700 dark:text-zinc-300 hover:text-slate-900 dark:hover:text-white border border-slate-200 dark:border-white/15 hover:border-slate-400 dark:hover:border-white/30 px-3.5 sm:px-4 py-2 rounded-xl transition-all"
                         >
                             Iniciar Sesión
                         </Link>
                     </div>
                 </header>
 
-                {/* 2-Column Classic High-Conversion Layout: Left (60%), Right (40%) */}
-                <div className="relative z-10 flex-1 flex items-center justify-center w-full max-w-7xl mx-auto my-auto px-2 sm:px-4">
+                {/* 2-Column Hybrid High-Conversion Layout: Centros + Atletas */}
+                <div className="relative z-10 flex-1 flex items-center justify-center w-full max-w-7xl mx-auto my-auto px-2 sm:px-4 py-6">
                     <div className="w-full grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
-                        
-                        {/* LADO IZQUIERDO (Texto y Acción) - 60% del ancho en Desktop (lg:col-span-7) */}
+
+                        {/* LADO IZQUIERDO */}
                         <div className="lg:col-span-7 flex flex-col justify-center space-y-5 text-left relative">
-                            
-                            {/* Subtle Ambient Radial Highlight */}
                             <div className="absolute -top-20 -left-12 w-80 h-80 bg-brand-red/10 rounded-full blur-[100px] pointer-events-none -z-10" />
 
-                            {/* Etiqueta superior (Badge): Adaptado para móvil sin saltos de línea antiestéticos */}
-                            <div className="inline-flex items-center gap-2 px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-lg bg-zinc-900/90 border border-white/10 w-fit max-w-full whitespace-nowrap shadow-sm">
+                            {/* Badge superior */}
+                            <div className="inline-flex items-center gap-2 px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-lg bg-slate-100 dark:bg-zinc-900/90 border border-slate-200 dark:border-white/10 w-fit max-w-full whitespace-nowrap shadow-sm">
                                 <span className="text-brand-red font-bold text-[10px] sm:text-xs font-mono tracking-wider shrink-0">
-                                    RIVAL // B2B
+                                    RIVAL FIT
                                 </span>
-                                <span className="text-zinc-600 text-xs shrink-0">|</span>
-                                <span className="text-[10px] sm:text-[11px] font-medium uppercase tracking-wider text-zinc-300 font-mono truncate">
-                                    Software para Boxes & Gimnasios
+                                <span className="text-slate-300 dark:text-zinc-600 text-xs shrink-0">|</span>
+                                <span className="text-[10px] sm:text-[11px] font-medium uppercase tracking-wider text-slate-700 dark:text-zinc-300 font-mono truncate">
+                                    Atletas & Software para Boxes
                                 </span>
                             </div>
 
-                            {/* Título Principal (H1): Menos chillona (sin cursiva inclinada exagerada), tamaño equilibrado y elegante */}
-                            <h1 className="text-3xl sm:text-5xl lg:text-[3.6rem] font-heading font-bold uppercase tracking-wide text-white leading-[1.03]">
-                                Multiplica la retención de tu box <br className="hidden sm:inline" />
-                                y gestiona tus clases{" "}
+                            {/* H1 Híbrido con contraste impecable en Claro y Oscuro */}
+                            <h1 className="text-3xl sm:text-5xl lg:text-[3.5rem] font-heading font-bold uppercase tracking-wide text-slate-900 dark:text-white leading-[1.03]">
+                                Entrena, compite y gestiona tu box{" "}
                                 <span className="text-brand-red font-black">
-                                    sin estrés.
+                                    en un solo lugar.
                                 </span>
                             </h1>
 
-                            {/* Subtítulo: Legible, conciso y profesional */}
-                            <p className="text-sm sm:text-base lg:text-lg text-zinc-300 font-normal leading-relaxed max-w-xl font-sans">
-                                Centraliza reservas, pagos automáticos y el progreso de tus atletas en una sola plataforma. Deja atrás el caos de WhatsApp y las hojas de cálculo.
+                            {/* Subtítulo */}
+                            <p className="text-sm sm:text-base lg:text-lg text-slate-600 dark:text-zinc-300 font-normal leading-relaxed max-w-xl font-sans">
+                                La red social donde los atletas registran sus WODs y marcas, y donde boxes y entrenadores automatizan clases, check-in QR, Box TV y cobros sin caos.
                             </p>
 
-                            {/* CTAs: Botones con proporciones limpias, no abombados */}
+                            {/* Doble entrada clara: Centros + Atletas */}
                             <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-1">
-                                {/* Botón Principal */}
+                                <Link
+                                    href="/center-signup"
+                                    className="bg-brand-red hover:bg-red-600 active:bg-red-700 text-white keep-white font-heading font-black italic uppercase tracking-wider text-base sm:text-lg px-7 py-3.5 rounded-xl shadow-[0_4px_20px_rgba(239,68,68,0.35)] flex items-center justify-center gap-2 cursor-pointer transition-all active:scale-[0.98]"
+                                >
+                                    <span>Soy Centro · 2 Meses Gratis</span>
+                                    <ArrowRight className="w-5 h-5" />
+                                </Link>
+
+                                <Link
+                                    href="/signup"
+                                    className="bg-slate-900 hover:bg-slate-800 dark:bg-white/[0.06] dark:hover:bg-white/[0.12] border border-slate-900 dark:border-white/15 text-white keep-white font-heading font-black italic uppercase tracking-wider text-base sm:text-lg px-6 py-3.5 rounded-xl flex items-center justify-center gap-2 transition-all active:scale-[0.98]"
+                                >
+                                    <span>Soy Atleta · Empezar Gratis</span>
+                                </Link>
+                            </div>
+
+                            {/* Prueba de Confianza */}
+                            <div className="pt-2 flex items-center gap-3 sm:gap-4 text-[11px] font-mono uppercase tracking-wider text-slate-500 dark:text-zinc-400 flex-wrap">
+                                <div className="flex items-center gap-1.5 text-slate-700 dark:text-zinc-300">
+                                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                                    <span className="font-bold text-slate-900 dark:text-white">2 MESES</span> Prueba Pro gratis
+                                </div>
+                                <span className="text-slate-300 dark:text-zinc-700 hidden sm:inline">/</span>
+                                <div className="flex items-center gap-1.5 text-slate-700 dark:text-zinc-300">
+                                    <span className="w-1.5 h-1.5 rounded-full bg-brand-red" />
+                                    <span className="font-bold text-slate-900 dark:text-white">0%</span> Permanencia
+                                </div>
+                                <span className="text-slate-300 dark:text-zinc-700 hidden sm:inline">/</span>
+                                <div className="flex items-center gap-1.5 text-slate-700 dark:text-zinc-300">
+                                    <span className="w-1.5 h-1.5 rounded-full bg-blue-500" />
+                                    <span className="font-bold text-slate-900 dark:text-white">EUR & USD</span> España y LATAM
+                                </div>
+                            </div>
+
+                            {/* Enlaces de exploración directa */}
+                            <div className="pt-2 flex flex-wrap items-center gap-4 text-xs font-semibold text-slate-500 dark:text-zinc-400">
                                 <button
                                     onClick={() => setIsDemoModalOpen(true)}
-                                    className="bg-brand-red hover:bg-red-600 active:bg-red-700 text-white font-heading font-black italic uppercase tracking-wider text-base sm:text-lg px-7 py-3.5 rounded-xl shadow-[0_4px_20px_rgba(239,68,68,0.4)] flex items-center justify-center gap-2 cursor-pointer transition-all active:scale-[0.98]"
-                                >
-                                    <span>Solicitar Demo de 15 Minutos</span>
-                                    <ArrowRight className="w-5 h-5" />
-                                </button>
-
-                                {/* Botón Secundario */}
-                                <a
-                                    href="/demo.html"
-                                    className="bg-white/[0.04] hover:bg-white/[0.08] active:bg-white/[0.1] border border-white/10 text-zinc-200 hover:text-white font-heading font-black italic uppercase tracking-wider text-base sm:text-lg px-6 py-3.5 rounded-xl flex items-center justify-center gap-2 transition-all active:scale-[0.98]"
-                                >
-                                    <span>Ver cómo funciona</span>
-                                </a>
-                            </div>
-
-                            {/* Prueba de Confianza: Datos reales de gestión B2B (Sin emojis ni estrellas apiñadas) */}
-                            <div className="pt-2 flex items-center gap-3 sm:gap-4 text-[11px] font-mono uppercase tracking-wider text-zinc-400 flex-wrap">
-                                <div className="flex items-center gap-1.5 text-zinc-300">
-                                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-                                    <span className="font-bold text-white">24H</span> Migración de datos
-                                </div>
-                                <span className="text-zinc-700 hidden sm:inline">/</span>
-                                <div className="flex items-center gap-1.5 text-zinc-300">
-                                    <span className="w-1.5 h-1.5 rounded-full bg-brand-red" />
-                                    <span className="font-bold text-white">0%</span> Permanencia
-                                </div>
-                                <span className="text-zinc-700 hidden sm:inline">/</span>
-                                <div className="flex items-center gap-1.5 text-zinc-300">
-                                    <span className="w-1.5 h-1.5 rounded-full bg-blue-400" />
-                                    <span className="font-bold text-white">100%</span> Cobros en USD
-                                </div>
-                            </div>
-
-                            {/* Acceso directo opcional a las fichas de atletas / centros */}
-                            <div className="pt-2 flex items-center gap-4 text-xs font-semibold text-zinc-400">
-                                <span>¿Prefieres explorar?</span>
-                                <button
-                                    onClick={() => setActiveSheet('center')}
                                     className="text-brand-orange hover:underline cursor-pointer font-bold flex items-center gap-1"
                                 >
-                                    Ver planes y funciones →
+                                    Solicitar Demo 15 min →
                                 </button>
+                                <Link
+                                    href="/for-centers"
+                                    className="text-slate-700 dark:text-zinc-300 hover:text-brand-red transition-colors font-semibold"
+                                >
+                                    Ver Demo Interactiva y Planes
+                                </Link>
                                 <button
                                     onClick={() => setActiveSheet('athlete')}
-                                    className="text-zinc-400 hover:text-white transition-colors cursor-pointer"
+                                    className="text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer"
                                 >
-                                    Portal Atleta
+                                    Funciones Atleta
                                 </button>
                             </div>
                         </div>
 
-                        {/* LADO DERECHO (Visual: El Mockup de los 2 teléfonos solapados) - 40% del ancho en Desktop (lg:col-span-5) */}
+                        {/* LADO DERECHO (Mockup de los 2 teléfonos) */}
                         <div className="lg:col-span-5 flex items-center justify-center relative w-full mt-6 lg:mt-0">
                             <HeroPhonesMockup />
                         </div>
@@ -633,9 +457,18 @@ export default function UnifiedLanding() {
                     </div>
                 </div>
 
-                {/* Footer */}
-                <footer className="relative z-10 w-full text-center py-3 mt-auto border-t border-slate-100 dark:border-white/5">
-                    <span className="text-[8px] font-black uppercase tracking-widest text-slate-400 dark:text-white/10">RIVAL FIT © 2026</span>
+                {/* Footer completo con enlaces legales */}
+                <footer className="relative z-10 w-full py-4 mt-auto border-t border-slate-200 dark:border-white/5 flex flex-col sm:flex-row items-center justify-between gap-3 max-w-7xl mx-auto px-2 sm:px-4">
+                    <span className="text-[10px] font-bold uppercase tracking-widest text-slate-500 dark:text-white/40">
+                        RIVAL FIT © 2026
+                    </span>
+                    <div className="flex flex-wrap items-center justify-center gap-4 text-[11px] font-semibold text-slate-500 dark:text-zinc-400">
+                        <Link href="/for-centers" className="hover:text-brand-red transition-colors">Para Centros</Link>
+                        <Link href="/legal/terms" className="hover:text-brand-red transition-colors">Términos</Link>
+                        <Link href="/legal/privacy" className="hover:text-brand-red transition-colors">Privacidad</Link>
+                        <Link href="/legal/notice" className="hover:text-brand-red transition-colors">Aviso Legal</Link>
+                        <Link href="/legal/support" className="hover:text-brand-red transition-colors">Soporte</Link>
+                    </div>
                 </footer>
 
                 {/* Request Demo Modal (15 Minutos) */}

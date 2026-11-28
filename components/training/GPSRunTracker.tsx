@@ -161,7 +161,7 @@ export default function GPSRunTracker({ onFinish, onClose }: {
     const avgPace = distance > 0 ? formatPace(elapsed / (distance / 1000)) : '--:--';
 
     return createPortal(
-        <div className="fixed inset-0 z-[9999] bg-black flex flex-col" style={{ paddingTop: 'env(safe-area-inset-top)', paddingBottom: 'env(safe-area-inset-bottom)' }}>
+        <div className="dark-section fixed inset-0 z-[9999] bg-black flex flex-col" style={{ paddingTop: 'env(safe-area-inset-top)', paddingBottom: 'env(safe-area-inset-bottom)' }}>
             {/* Header */}
             <div className="flex items-center justify-between px-6 py-4">
                 <div className="flex items-center gap-2">

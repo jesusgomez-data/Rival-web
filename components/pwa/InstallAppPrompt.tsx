@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { usePathname } from "next/navigation";
 import { X, Share, MoreVertical, SquarePlus, Download } from "lucide-react";
 import Image from "next/image";
 import clsx from "clsx";
@@ -12,7 +11,6 @@ export default function InstallAppPrompt() {
     const [isStandalone, setIsStandalone] = useState(false);
     const [showPrompt, setShowPrompt] = useState(false);
     const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
-    const pathname = usePathname();
 
     useEffect(() => {
         // Detectar si ya está instalada (Standalone mode)
@@ -91,7 +89,7 @@ export default function InstallAppPrompt() {
     return (
         <div className="fixed inset-x-0 bottom-0 z-[999] p-4 pb-8 pointer-events-none flex justify-center items-end">
             <div className={clsx(
-                "w-full max-w-md bg-[#0a0a0a]/95 backdrop-blur-xl border border-white/10 rounded-3xl p-6 shadow-2xl pointer-events-auto transform transition-all duration-500 animate-in slide-in-from-bottom-10 fade-in",
+                "dark-section w-full max-w-md bg-[#0a0a0a]/95 backdrop-blur-xl border border-white/10 rounded-3xl p-6 shadow-2xl pointer-events-auto transform transition-all duration-500 animate-in slide-in-from-bottom-10 fade-in",
                 showPrompt ? "translate-y-0 opacity-100" : "translate-y-20 opacity-0"
             )}>
                 <button

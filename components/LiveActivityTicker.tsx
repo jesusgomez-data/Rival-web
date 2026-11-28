@@ -118,53 +118,18 @@ export default function LiveActivityTicker() {
             ];
             
             setEvents([...initialEvents, ...platformEvents]);
-            
-            // Subscribe to realtime postgres_changes for table 'posts'
-            channel = supabase
-                .channel('live-ticker-posts')
-                .on('postgres_changes', {
-                    event: 'INSERT',
-                    schema: 'public',
-                    table: 'posts'
-                }, async (payload: any) => {
-                    const { data: newPost } = await supabase
-                        .from('posts')
-                        .select(`
-                            id,
-                            caption,
-                            media_type,
-                            post_type,
-                            created_at,
-                            profiles:user_id (
-                                full_name,
-                                username,
-                                avatar_url
-                            ),
-                            workouts:workout_id (
-                                title,
-                                is_pr,
-                                sport_type
-                            )
-                        `)
-                        .eq('id', payload.new.id)
-                        .single();
-                    
-                    if (newPost) {
-                        const formatted = { ...formatPostToEvent(newPost), isLive: true };
-                        setEvents(prev => {
-                            const filtered = prev.filter(e => e.id !== formatted.id);
-                            return [formatted, ...filtered].slice(0, 15);
-                        });
-                        // Instantly switch index to show the newly arrived live event
-                        setTickerIndex(0);
-                    }
-                })
-                .subscribe();
         };
         
         setupRealtime();
         
+        const refreshInterval = setInterval(() => {
+            if (typeof document !== 'undefined' && document.visibilityState === 'visible') {
+                setupRealtime();
+            }
+        }, 120000);
+        
         return () => {
+            clearInterval(refreshInterval);
             if (channel) {
                 supabase.removeChannel(channel);
             }

@@ -6,6 +6,7 @@ import Link from 'next/link'
 import Image from 'next/image'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/utils/supabase/client'
+import { useRegionCurrency } from '@/lib/currency'
 
 const centerTypes = [
   { id: 'cross_training', label: 'Cross Training Box', emoji: '🏋️' },
@@ -17,15 +18,19 @@ const centerTypes = [
   { id: 'other', label: 'Otro', emoji: '🎯' },
 ]
 
-const plans = [
-  { id: 'free', name: '2 MESES GRATIS', price: '€0', description: 'Sin tarjeta de crédito · Cancela cuando quieras', badge: '🎉 Oferta de Lanzamiento' },
-  { id: 'starter', name: 'STARTER', price: '$29/mes', description: 'Hasta 80 miembros · o $290/año', badge: '🔥 Más Popular' },
-  { id: 'pro', name: 'PRO', price: '$59/mes', description: 'Hasta 200 miembros · o $590/año', badge: null },
-]
+function buildPlans(symbol: string) {
+  return [
+    { id: 'free', name: '2 MESES GRATIS', price: `${symbol}0`, description: 'Acceso Pro completo · Sin tarjeta de crédito', badge: '🎉 Oferta de Lanzamiento' },
+    { id: 'starter', name: 'STARTER', price: `${symbol}29/mes`, description: `Hasta 80 miembros · o ${symbol}290/año`, badge: '🔥 Más Popular' },
+    { id: 'pro', name: 'PRO', price: `${symbol}59/mes`, description: `Hasta 200 miembros · o ${symbol}590/año`, badge: null },
+  ]
+}
 
 export default function CenterSignup() {
   const router = useRouter()
   const supabase = createClient()
+  const { symbol } = useRegionCurrency()
+  const plans = buildPlans(symbol)
   const fileLogoRef = useRef<HTMLInputElement>(null)
   const fileCoverRef = useRef<HTMLInputElement>(null)
 
@@ -541,7 +546,7 @@ export default function CenterSignup() {
                     {gpsLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Navigation className="w-4 h-4" />}
                   </button>
                   {showSuggestions && addressSuggestions.length > 0 && (
-                    <div className="absolute z-50 top-full left-0 right-0 bg-slate-900 border border-white/10 rounded-xl mt-1 overflow-hidden shadow-xl">
+                    <div className="absolute z-50 top-full left-0 right-0 bg-card border border-border rounded-xl mt-1 overflow-hidden shadow-xl">
                       {addressSuggestions.map((s, i) => (
                         <button
                           key={i}
@@ -555,7 +560,7 @@ export default function CenterSignup() {
                             setFormData(prev => ({ ...prev, address, city, country, latitude: s.lat, longitude: s.lon }))
                             setShowSuggestions(false)
                           }}
-                          className="w-full text-left px-4 py-3 text-sm text-gray-300 hover:bg-white/5 border-b border-white/5 last:border-0 transition-colors"
+                          className="w-full text-left px-4 py-3 text-sm text-foreground hover:bg-muted border-b border-border last:border-0 transition-colors"
                         >
                           <span className="text-gray-500 mr-2">📍</span>
                           {s.display_name}

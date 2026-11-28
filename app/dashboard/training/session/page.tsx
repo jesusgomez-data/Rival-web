@@ -1103,7 +1103,7 @@ function SessionContent() {
     if (isLoadingData) return <div className="fixed inset-0 z-[100] bg-black flex items-center justify-center"><Loader2 className="w-8 h-8 animate-spin text-brand-red" /></div>;
 
     // IMMERSIVE MODE: Full fixed overlay to hide dashboard sidebar/header
-    const overlayClasses = "fixed inset-0 z-[201] bg-black text-white overflow-y-auto custom-scrollbar";
+    const overlayClasses = "dark-section fixed inset-0 z-[201] bg-black text-white overflow-y-auto custom-scrollbar";
 
     const limits = { free: 2, premium: 4, elite: 6 };
     const currentLimit = limits[userTier as keyof typeof limits] || 2;

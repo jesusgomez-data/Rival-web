@@ -1,7 +1,8 @@
+import Link from "next/link";
 import { getCenterPosts, getPublicCenter } from "../../management-actions";
 import { checkStaffRole } from "../../team-actions";
 import WodManager from "./WodManager";
-import { Dumbbell } from "lucide-react";
+import { Dumbbell, ClipboardList } from "lucide-react";
 
 export default async function WodsPage({
     params,
@@ -24,13 +25,26 @@ export default async function WodsPage({
 
     return (
         <div className="px-2 py-4 sm:p-8 space-y-6 sm:space-y-8 animate-fade-in">
-            <div className="flex items-start gap-4 mb-4 sm:mb-8 border-b border-white/5 pb-4 sm:pb-8">
-                <div className="p-3 bg-brand-red/10 rounded-2xl border border-brand-red/20 text-brand-red">
-                    <Dumbbell className="w-8 h-8" />
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4 sm:mb-8 border-b border-white/5 pb-4 sm:pb-8">
+                <div className="flex items-start gap-4">
+                    <div className="p-3 bg-brand-red/10 rounded-2xl border border-brand-red/20 text-brand-red">
+                        <Dumbbell className="w-8 h-8" />
+                    </div>
+                    <div>
+                        <h1 className="text-3xl font-heading font-black text-white italic uppercase">WODs del Día</h1>
+                        <p className="text-gray-400">Publica entrenamientos diarios en el muro de tu comunidad y en Box TV.</p>
+                    </div>
                 </div>
-                <div>
-                    <h1 className="text-3xl font-heading font-black text-white italic uppercase">Daily WODs</h1>
-                    <p className="text-gray-400">Publish workouts to your community feed.</p>
+                <div className="flex items-center gap-2 bg-card border border-border p-1 rounded-xl self-start">
+                    <span className="px-3.5 py-2 rounded-lg bg-brand-red text-white keep-white text-xs font-black uppercase tracking-wider flex items-center gap-1.5">
+                        <Dumbbell className="w-3.5 h-3.5" /> WODs del Box
+                    </span>
+                    <Link
+                        href={`/dashboard/gyms/${id}/programming`}
+                        className="px-3.5 py-2 rounded-lg text-muted-foreground hover:text-foreground text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 transition-colors"
+                    >
+                        <ClipboardList className="w-3.5 h-3.5" /> Programación 1:1
+                    </Link>
                 </div>
             </div>
 

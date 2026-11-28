@@ -65,12 +65,13 @@ export default async function CenterLayout({
     const isOwner = org.owner_id === user.id;
     let userRole: string = isOwner ? 'owner' : 'coach';
 
-    // Fetch Role (if not owner) and Profile in parallel
-    const [roleResult, profileResult] = await Promise.all([
+    // Fetch Role (if not owner), Profile and pending trial requests in parallel
+    const [roleResult, profileResult, pendingTrialsResult] = await Promise.all([
         !isOwner
             ? supabase.from('center_roles').select('role').eq('organization_id', id).eq('user_id', user.id).single()
             : Promise.resolve({ data: null, error: null }),
-        supabase.from('profiles').select('avatar_url, full_name').eq('id', user.id).single()
+        supabase.from('profiles').select('avatar_url, full_name').eq('id', user.id).single(),
+        supabase.from('trial_requests').select('id', { count: 'exact', head: true }).eq('organization_id', id).eq('status', 'pending'),
     ]);
 
     if (!isOwner) {
@@ -81,17 +82,19 @@ export default async function CenterLayout({
     }
 
     const profile = profileResult.data;
+    const pendingTrials = pendingTrialsResult.count || 0;
     const isAdmin = userRole === 'owner' || userRole === 'head_coach';
     const roleLabel = userRole === 'owner' ? 'VISTA DE PROPIETARIO' : userRole === 'head_coach' ? 'VISTA DE HEAD COACH' : 'VISTA DE COACH';
 
     return (
-        <Suspense fallback={<div className="h-screen bg-black flex items-center justify-center"><div className="w-8 h-8 border-4 border-brand-red border-t-transparent rounded-full animate-spin"></div></div>}>
+        <Suspense fallback={<div className="h-screen bg-background flex items-center justify-center"><div className="w-8 h-8 border-4 border-brand-red border-t-transparent rounded-full animate-spin"></div></div>}>
             <GymLayoutClient
                 org={org}
                 isAdmin={isAdmin}
                 roleLabel={roleLabel}
                 userRole={userRole}
                 profile={profile}
+                pendingTrials={pendingTrials}
             >
                 {children}
             </GymLayoutClient>
