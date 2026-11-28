@@ -105,10 +105,10 @@ export default function InstallAppPrompt() {
                         <Image src="/logo.svg" alt="Rival App" width={56} height={56} className="w-full h-full object-cover p-1 bg-black" />
                     </div>
                     <div>
-                        <h3 className="font-heading font-bold text-lg text-white italic tracking-tighter uppercase leading-tight">
+                        <h3 className="font-heading font-bold text-lg text-white keep-white italic tracking-tighter uppercase leading-tight">
                             Instala Rival Fit
                         </h3>
-                        <p className="text-xs text-brand-gray font-medium mt-1">
+                        <p className="text-xs text-gray-300 font-medium mt-1">
                             {deferredPrompt ? "Instala la app en un solo click para la mejor experiencia." : "Para la mejor experiencia, añade la app a tu pantalla de inicio."}
                         </p>
                     </div>

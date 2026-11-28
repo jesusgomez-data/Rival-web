@@ -345,7 +345,7 @@ function BillingContent({ organizationId }: { organizationId: string }) {
     useEffect(() => {
         async function load() {
             const supabase = createClient();
-            const { data } = await supabase.from('organizations').select('plan, center_type').eq('id', organizationId).single();
+            const { data } = await supabase.from('organizations').select('name, plan, center_type').eq('id', organizationId).single();
             setOrg(data);
             setLoading(false);
         }
@@ -498,6 +498,30 @@ function BillingContent({ organizationId }: { organizationId: string }) {
                 </div>
             </section>
 
+            {/* Pagos alternativos para Venezuela / LATAM */}
+            <section className="bg-card border border-border p-8 rounded-[2.5rem] space-y-4">
+                <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+                    <div className="space-y-2 max-w-2xl">
+                        <span className="inline-block text-[10px] font-black uppercase tracking-widest text-brand-red bg-brand-red/10 border border-brand-red/20 px-3 py-1 rounded-full">
+                            Venezuela &amp; LATAM
+                        </span>
+                        <h4 className="text-xl font-bold text-foreground italic uppercase">
+                            ¿Prefieres pagar con Binance Pay (USDT) o Pago Móvil?
+                        </h4>
+                        <p className="text-xs text-muted-foreground leading-relaxed">
+                            Puedes pagar automáticamente con tarjeta internacional (<strong>Zinli, Wally, Facebank o tarjeta USD/EUR</strong>) usando los botones de arriba con Stripe.
+                            Si prefieres activar o renovar tu plan mediante <strong>Binance Pay (USDT)</strong> o <strong>Pago Móvil</strong>, escríbenos y activamos tu centro de inmediato.
+                        </p>
+                    </div>
+                    <a
+                        href={`mailto:facturacion@rivalfit.app?subject=${encodeURIComponent(`Activar plan RivalFit — ${org?.name || 'Mi Centro'}`)}&body=${encodeURIComponent(`Hola equipo de RivalFit,\n\nQuiero activar/renovar el plan para mi centro "${org?.name || ''}" (ID: ${organizationId}) mediante Binance Pay (USDT) o Pago Móvil.\n\nPlan deseado: Starter / Pro / Elite\nPaís: Venezuela\n\nGracias.`)}`}
+                        className="shrink-0 inline-flex items-center justify-center gap-2 bg-brand-red hover:bg-red-600 text-white keep-white px-6 py-3.5 rounded-2xl font-black text-xs uppercase tracking-widest transition-all shadow-lg"
+                    >
+                        Solicitar Pago · facturacion@rivalfit.app
+                    </a>
+                </div>
+            </section>
+
             <section className="bg-brand-gray/30 border border-white/5 p-10 rounded-[3rem]">
                 <div className="flex flex-col md:flex-row gap-10 items-center">
                     <div className="h-20 w-20 rounded-3xl bg-brand-red/10 flex items-center justify-center shrink-0">
@@ -506,8 +530,8 @@ function BillingContent({ organizationId }: { organizationId: string }) {
                     <div className="flex-1 space-y-4">
                         <h4 className="text-xl font-bold text-white italic uppercase">Facturación Segura</h4>
                         <p className="text-xs text-gray-400 leading-relaxed max-w-2xl">
-                            Tus pagos están protegidos por Stripe. Los cobros a alumnos van directamente a tu cuenta bancaria.
-                            Puedes solicitar facturas detalladas para deducir impuestos de tu empresa.
+                            Tus pagos están protegidos por Stripe (Europa en EUR y tarjetas internacionales como Zinli/Wally en USD).
+                            Puedes solicitar facturas detalladas para deducir impuestos escribiendo a facturacion@rivalfit.app.
                         </p>
                     </div>
                 </div>

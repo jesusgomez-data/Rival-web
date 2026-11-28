@@ -43,7 +43,7 @@ const features = [
   {
     icon: Shield,
     title: 'Pagos Europa & LATAM',
-    description: 'Stripe automático en EUR/USD y opciones flexibles (Binance Pay, Zelle y Pago Móvil) para Venezuela.',
+    description: 'Stripe automático en EUR/USD (incluye Zinli y Wally) y opciones locales (Binance Pay y Pago Móvil) para Venezuela.',
   },
   {
     icon: Check,
@@ -263,7 +263,7 @@ export default function ForCenters() {
           <div className="grid md:grid-cols-4 gap-8 relative">
             {/* Connection Line (Desktop) */}
             <div className="hidden md:block absolute top-12 left-0 right-0 h-0.5 bg-gradient-to-r from-brand-red/0 via-brand-red/20 to-brand-red/0" />
-            
+
             {steps.map((step, i) => (
               <div key={i} className="relative z-10 flex flex-col items-center text-center group">
                 <div className="w-16 h-16 rounded-2xl bg-card border border-border flex items-center justify-center text-xl font-black text-brand-red mb-8 group-hover:scale-110 group-hover:rotate-6 transition-all shadow-lg group-hover:shadow-brand-red/20 group-hover:border-brand-red/50">
@@ -316,18 +316,16 @@ export default function ForCenters() {
                 <button
                   type="button"
                   onClick={() => setCurrency('EUR')}
-                  className={`px-4 py-1.5 rounded-lg text-xs font-black uppercase tracking-wider transition-all cursor-pointer ${
-                    currency === 'EUR' ? 'bg-brand-red text-white keep-white shadow-sm' : 'text-muted-foreground hover:text-foreground'
-                  }`}
+                  className={`px-4 py-1.5 rounded-lg text-xs font-black uppercase tracking-wider transition-all cursor-pointer ${currency === 'EUR' ? 'bg-brand-red text-white keep-white shadow-sm' : 'text-muted-foreground hover:text-foreground'
+                    }`}
                 >
                   🇪🇺 Europa (EUR €)
                 </button>
                 <button
                   type="button"
                   onClick={() => setCurrency('USD')}
-                  className={`px-4 py-1.5 rounded-lg text-xs font-black uppercase tracking-wider transition-all cursor-pointer ${
-                    currency === 'USD' ? 'bg-brand-red text-white keep-white shadow-sm' : 'text-muted-foreground hover:text-foreground'
-                  }`}
+                  className={`px-4 py-1.5 rounded-lg text-xs font-black uppercase tracking-wider transition-all cursor-pointer ${currency === 'USD' ? 'bg-brand-red text-white keep-white shadow-sm' : 'text-muted-foreground hover:text-foreground'
+                    }`}
                 >
                   🌎 Venezuela / LATAM (USD $)
                 </button>
@@ -335,7 +333,7 @@ export default function ForCenters() {
               <p className="text-xs text-muted-foreground">
                 {isEurope
                   ? 'Pagos automáticos con Stripe (Tarjeta / SEPA en Euros).'
-                  : 'Pagos con Stripe Internacional (Zinli, Wally, tarjeta USD) y opciones locales para Venezuela (Binance Pay USDT, Zelle y Pago Móvil).'}
+                  : 'Pagos automáticos con Stripe (Zinli, Wally, tarjeta USD) y opciones locales para Venezuela (Binance Pay USDT y Pago Móvil).'}
               </p>
             </div>
 
