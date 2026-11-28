@@ -74,3 +74,18 @@ Para lograr que muchos centros quieran probar y pagar RivalFit, **no empieces co
 - **Efecto Red en Sala**: ¿Qué porcentaje de los socios de la clase de las 18:00/19:00 sube su marca para salir en la TV del box? *(Objetivo: >40% — ese es tu motor viral orgánico).*
 - **Fricción cero en móvil**: Detectar cualquier botón pequeño o duda de UX cuando los atletas tienen las manos cansadas tras entrenar.
 - **Testimonio en vídeo corto (15s)**: Graba la televisión del box con `Box TV Arena` funcionando y 15 atletas mirando el ranking. Ese vídeo en Instagram y en `/for-centers` multiplicará por 5 tu conversión comercial cuando abras ventas.
+
+---
+
+## 5. Resultado del Lanzamiento Piloto y Auditoría en Vivo
+
+- **Deploy en producción:** ✅ `https://rivalfit.app` (HTTP 200, Next.js 16.2 en Vercel Edge/Serverless).
+- **E2E automatizado contra producción:** ✅ 17/17 pruebas pasadas, 0 fallidas (landings, redirecciones `center-owner`, fail-closed en crons con HTTP 401).
+- **Auditoría de seguridad y esquema en Supabase:** ✅ 0 fallos de seguridad (RLS hermético, RPCs restringidas), 0 esquemas faltantes.
+- **Prueba en navegador real "Dueño + Atleta":** ✅ Ejecutada en producción con grabación de sesión:
+  - `/for-centers` con CenterDemo interactivo (Resumen, Box TV Arena con temporizador y live leaderboard, WOD IA con selector HYROX, Churn Radar con reactivación en 1-clic y QR).
+  - `/center-signup`: Stepper de 5 pasos completado con éxito; aprovisionamiento inmediato del centro y redirección a `/dashboard/gyms/<id>` con rol de Propietario y Tier Pro.
+  - `/signup` (Atleta): Split-view cinematográfico, inputs validados y Cloudflare Turnstile resolviendo en verde sin intervención manual.
+  - Ajuste aplicado: Añadido `nominatim.openstreetmap.org` a `connect-src` en CSP (`next.config.ts`) para autocompletado de direcciones en mapa.
+
+> **ESTADO FINAL:** 🟢 **PILOTO Y PLATAFORMA 100% VALIDADOS EN PRODUCCIÓN. LISTO PARA CAPTACIÓN DE CENTROS.**
