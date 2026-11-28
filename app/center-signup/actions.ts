@@ -1,6 +1,8 @@
 'use server'
 
 import { createClient } from '@supabase/supabase-js'
+import { isProfessional } from '@/lib/professional-types'
+import { resolveInitialCenterPlan } from '@/lib/plan-permissions'
 
 export async function createCenterAction(formData: any, accessToken: string) {
     // 1. Initialize Supabase with Anon Key (assuming Service Role is missing/unavailable)
@@ -50,7 +52,7 @@ export async function createCenterAction(formData: any, accessToken: string) {
             center_type: centerType,
             country: country,
             city: city,
-            plan: plan || 'free',
+            plan: resolveInitialCenterPlan(plan, isProfessional(centerType)),
             trial_ends_at: new Date(Date.now() + 60 * 24 * 60 * 60 * 1000).toISOString(),
             subscription_status: 'trial',
             owner_id: userId,

@@ -5,6 +5,8 @@ import { createClient } from "@/utils/supabase/server";
 import { createAdminClient } from "@/utils/supabase/admin";
 import { revalidatePath } from "next/cache";
 import { isUserAdmin } from "@/utils/admin";
+import { isProfessional } from "@/lib/professional-types";
+import { resolveInitialCenterPlan } from "@/lib/plan-permissions";
 
 export type Role = 'owner' | 'head_coach' | 'coach' | 'athlete';
 
@@ -145,7 +147,7 @@ export async function createOrganization(formData: FormData) {
     }
 
     const isMultiCenter = formData.get('is_multi_center') === 'true';
-    const resolvedPlan = plan || 'free';
+    const resolvedPlan = resolveInitialCenterPlan(plan, isProfessional(type));
 
     // El plan free es una prueba de 2 meses, no gratis indefinido — se
     // registra la fecha de corte aqui mismo, en el momento de alta, para

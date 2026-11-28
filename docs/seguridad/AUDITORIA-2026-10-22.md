@@ -7,7 +7,7 @@
 
 ## Resumen ejecutivo
 
-Se identificaron y corrigieron **3 vulnerabilidades críticas** y varias de severidad media. El código en producción es seguro desde el merge. Las protecciones a nivel de base de datos requieren ejecutar `supabase/APLICAR_EN_SUPABASE_2026-10-22.sql` en Supabase.
+Se identificaron y corrigieron **3 vulnerabilidades críticas** y varias de severidad media. Tanto el código como las protecciones a nivel de base de datos en Supabase **están aplicados y verificados en producción** (confirmado el `2026-11-28` con `npm run verify:db` → `0 fallos de seguridad, 0 pendientes de esquema`).
 
 ---
 
@@ -17,7 +17,7 @@ Se identificaron y corrigieron **3 vulnerabilidades críticas** y varias de seve
 **Severidad**: Crítica (funcionalidad de monetización rota)  
 **Descripción**: La RPC `increment_xp` tenía dos versiones con los mismos parámetros en distinto orden, causando error `PGRST203`. Ningún atleta recibía XP desde el lanzamiento. Además, era invocable por cualquier usuario autenticado → potencial XP ilimitado.  
 **Corrección**: `lib/xp.ts::awardXp()` — usa el cliente admin (bypasa RLS), llama la RPC y tiene fallback a UPDATE directo si la RPC falla. Solo invocable desde servidor.  
-**Estado**: ✅ Código corregido y en producción. SQL pendiente (`increment_xp` function deduplication).
+**Estado**: ✅ Código y SQL aplicados y verificados en producción (`2026-11-28`).
 
 ---
 
@@ -27,7 +27,7 @@ Se identificaron y corrigieron **3 vulnerabilidades críticas** y varias de seve
 **Corrección**:  
 - `lib/profile-columns.ts::PROFILE_PUBLIC_COLUMNS` — whitelist de columnas públicas  
 - Migración `20261022000200_profiles_private_columns_and_rpcs.sql` — retira SELECT de columnas privadas al rol `authenticated`; crea RPC `get_my_private_profile` para que el usuario acceda a sus propios datos  
-**Estado**: ✅ Código corregido. ⚠ SQL pendiente de ejecutar en producción.
+**Estado**: ✅ Código y SQL aplicados y verificados en producción (`2026-11-28`).
 
 ---
 

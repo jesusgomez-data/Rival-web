@@ -28,10 +28,12 @@ npm run dev                  # http://localhost:3000
 ### Comandos disponibles
 
 ```bash
-npm run dev      # servidor de desarrollo (Next.js)
-npm run build    # build de producción (falla si hay errores TS)
-npm run start    # sirve el build de producción en local
-npm run lint     # DESHABILITADO — solo imprime mensaje y sale con 0
+npm run dev        # servidor de desarrollo (Next.js)
+npm run build      # build de producción (falla si hay errores TS)
+npm run start      # sirve el build de producción en local
+npm run typecheck  # verificación estricta de tipos TypeScript
+npm test           # suite de tests unitarios (Vitest)
+npm run lint       # linter ESLint sobre código activo
 ```
 
 ---

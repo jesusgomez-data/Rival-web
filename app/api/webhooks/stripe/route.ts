@@ -1,7 +1,8 @@
 import { headers } from "next/headers";
 import { NextResponse } from "next/server";
 import Stripe from "stripe";
-import { stripe, STRIPE_PRICES } from "@/utils/stripe/config";
+import { stripe } from "@/utils/stripe/config";
+import { resolveAthleteTierFromPriceId, resolveCenterPlanFromPriceId } from "@/lib/stripe-plans";
 import { createAdminClient } from "@/utils/supabase/admin";
 import { createNotification } from "@/lib/notifications-server";
 import { sendWelcomeEmail } from "@/app/dashboard/gyms/email-actions";
@@ -254,27 +255,27 @@ export async function POST(req: Request) {
                     console.log(`Membership payment completed for user ${userId}, center ${centerId}`);
                 } else if (organizationId) {
                     // CENTER UPGRADE
-                    let planName = 'free';
-                    if (priceId === STRIPE_PRICES.center.starter || priceId === STRIPE_PRICES.center.starterAnnual) planName = 'starter';
-                    if (priceId === STRIPE_PRICES.center.pro || priceId === STRIPE_PRICES.center.proAnnual) planName = 'pro';
-                    if (priceId === STRIPE_PRICES.center.elite || priceId === STRIPE_PRICES.center.eliteAnnual) planName = 'elite';
+                    const centerPlan = resolveCenterPlanFromPriceId(priceId);
+                    if (!centerPlan) {
+                        console.warn(`[stripe webhook] Price ID desconocido para centro (${organizationId}): ${priceId}`);
+                        break;
+                    }
 
-                    // subscription_status también debe pasar a 'active' aquí: el
-                    // gate de prueba vencida (gyms/[id]/layout.tsx) bloquea el panel
-                    // mientras subscription_status !== 'active', así que sin esto el
-                    // centro pagaría y seguiría bloqueado para siempre.
+                    // subscription_status pasa a 'active' para desbloquear el gate de prueba vencida
                     const { error } = await supabase
                         .from("organizations")
-                        .update({ plan: planName, subscription_status: 'active' })
+                        .update({ plan: centerPlan, subscription_status: 'active' })
                         .eq("id", organizationId);
 
                     if (error) console.error("Error updating organization plan:", error);
-                    else console.log(`Organization ${organizationId} upgraded to ${planName}`);
+                    else console.log(`Organization ${organizationId} upgraded to ${centerPlan}`);
                 } else {
                     // ATHLETE UPGRADE
-                    let tier = 'free';
-                    if (priceId === STRIPE_PRICES.athlete.premium) tier = 'premium';
-                    if (priceId === STRIPE_PRICES.athlete.elite) tier = 'elite';
+                    const tier = resolveAthleteTierFromPriceId(priceId);
+                    if (!tier) {
+                        console.warn(`[stripe webhook] Price ID desconocido para atleta (${userId}): ${priceId}`);
+                        break;
+                    }
 
                     const { error } = await supabase
                         .from("profiles")
@@ -290,8 +291,9 @@ export async function POST(req: Request) {
 
         case "customer.subscription.deleted": {
             const subscription = event.data.object as Stripe.Subscription;
+            const deletedPriceId = subscription.items?.data?.[0]?.price?.id;
 
-            // Cuota de miembro de centro → limpiar y avisar, NO tocar el tier del perfil
+            // 1. Cuota de miembro de centro → limpiar y avisar, NO tocar el tier del perfil
             if (subscription.metadata?.type === 'membership_subscription') {
                 const { data: member } = await supabase
                     .from('members')
@@ -326,7 +328,21 @@ export async function POST(req: Request) {
                 break;
             }
 
-            // Suscripciones de la plataforma (tier de atleta)
+            // 2. Suscripción SaaS de un Centro → degradar organización a Free
+            const cancelledOrgId = subscription.metadata?.organizationId;
+            if (cancelledOrgId || resolveCenterPlanFromPriceId(deletedPriceId)) {
+                if (cancelledOrgId) {
+                    const { error } = await supabase
+                        .from('organizations')
+                        .update({ plan: 'free', subscription_status: 'canceled' })
+                        .eq('id', cancelledOrgId);
+                    if (error) console.error('Error downgrading organization:', error);
+                    else console.log(`Organization ${cancelledOrgId} downgraded to free due to cancellation`);
+                }
+                break;
+            }
+
+            // 3. Suscripción de la plataforma (tier de atleta)
             const { data: profile } = await supabase
                 .from("profiles")
                 .select("id")
@@ -346,21 +362,39 @@ export async function POST(req: Request) {
         case "customer.subscription.updated": {
             const subscription = event.data.object as Stripe.Subscription;
             const priceId = subscription.items.data[0]?.price?.id;
-            const { data: profile } = await supabase
-                .from("profiles")
-                .select("id")
-                .eq("stripe_customer_id", subscription.customer)
-                .single();
+            const isInactive = subscription.status === 'canceled' || subscription.status === 'unpaid';
 
-            if (profile && priceId) {
-                let tier = 'free';
-                if (priceId === STRIPE_PRICES.athlete.premium) tier = 'premium';
-                if (priceId === STRIPE_PRICES.athlete.elite) tier = 'elite';
+            // 1. Cambio de plan o estado en suscripción SaaS de Centro
+            const updatedOrgId = subscription.metadata?.organizationId;
+            const centerPlan = resolveCenterPlanFromPriceId(priceId);
+            if (updatedOrgId && centerPlan) {
                 await supabase
+                    .from('organizations')
+                    .update({
+                        plan: isInactive ? 'free' : centerPlan,
+                        subscription_status: subscription.status,
+                    })
+                    .eq('id', updatedOrgId);
+                console.log(`Organization ${updatedOrgId} subscription updated to ${isInactive ? 'free' : centerPlan} (${subscription.status})`);
+                break;
+            }
+
+            // 2. Cambio de plan o estado en suscripción de Atleta
+            const athleteTier = resolveAthleteTierFromPriceId(priceId);
+            if (athleteTier) {
+                const { data: profile } = await supabase
                     .from("profiles")
-                    .update({ subscription_tier: tier })
-                    .eq("id", profile.id);
-                console.log(`User ${profile.id} subscription updated to ${tier}`);
+                    .select("id")
+                    .eq("stripe_customer_id", subscription.customer)
+                    .single();
+
+                if (profile) {
+                    await supabase
+                        .from("profiles")
+                        .update({ subscription_tier: isInactive ? 'free' : athleteTier })
+                        .eq("id", profile.id);
+                    console.log(`User ${profile.id} subscription updated to ${isInactive ? 'free' : athleteTier}`);
+                }
             }
             break;
         }

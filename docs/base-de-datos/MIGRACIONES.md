@@ -1,20 +1,23 @@
 # MIGRACIONES — RivalFit (Supabase)
 
-> Última revisión: 2026-11-25.
+> Última revisión y verificación en vivo: 2026-11-28 (`npm run verify:db`).
 
 ---
 
 ## Estado general
 
-- Las migraciones con **timestamp** en `supabase/migrations/` son el historial oficial.
-- Los archivos `.sql` **sin timestamp** (también en `supabase/migrations/`) son scripts ad-hoc cuyo estado de aplicación en producción es incierto.
-- Hay ~20 archivos `.sql` **sueltos en la raíz del repo** (`fix_*.sql`, `add_*.sql`, `create_*.sql`) — no son migraciones formales, son scripts de debug/fix. No ejecutar sin revisar.
+- `supabase/migrations/` contiene **únicamente migraciones oficiales con prefijo `<timestamp>_*.sql`** (31 archivos), 100% compatibles con Supabase CLI.
+- Los scripts manuales históricos sin timestamp (antes en `supabase/migrations/` o sueltos dentro de `app/`) fueron verificados contra producción el `2026-11-28` (`0 tablas/columnas faltantes`) y archivados ordenadamente en `supabase/legacy-applied/`.
+- Para auditar en cualquier momento el estado real de RLS, RPCs, triggers y tablas en producción, ejecutar:
+  ```bash
+  npm run verify:db
+  ```
 
 ---
 
 ## Migraciones con timestamp (historial oficial)
 
-Aplicadas en orden ascendente. Se asume que todas están aplicadas en producción salvo `20261022*`.
+Aplicadas y verificadas en orden ascendente en producción (incluyendo las tres migraciones de seguridad `20261022*`).
 
 | Archivo | Fecha | Descripción |
 |---|---|---|
@@ -50,14 +53,13 @@ Aplicadas en orden ascendente. Se asume que todas están aplicadas en producció
 | `20261022000100_stripe_webhook_events.sql` | 2026-10-22 | ⚠ Tabla idempotencia Stripe webhooks |
 | `20261022000200_profiles_private_columns_and_rpcs.sql` | 2026-10-22 | ⚠ Bloquea email/phone/birth_date en búsqueda pública + RPC get_my_private_profile |
 
-> ⚠ Las tres migraciones `20261022*` forman parte de `supabase/APLICAR_EN_SUPABASE_2026-10-22.sql`.  
-> **Estado en producción: pendiente de confirmar / probablemente no aplicadas.**
+> ✅ Las tres migraciones `20261022*` fueron verificadas en vivo contra producción el `2026-11-28` (`npm run verify:db` → `0 fallos`).
 
 ---
 
-## Migraciones sin timestamp (estado desconocido)
+## Scripts históricos sin timestamp (`supabase/legacy-applied/`)
 
-Estos archivos están en `supabase/migrations/` pero no tienen prefijo de timestamp. No se sabe si están aplicados en producción.
+Estos archivos fueron ejecutados manualmente en etapas anteriores, su presencia en el esquema de producción fue confirmada el `2026-11-28`, y se trasladaron a `supabase/legacy-applied/` (`from-migrations/` y `from-app/`) para mantener `supabase/migrations/` y `app/` limpios:
 
 | Archivo | Qué hace |
 |---|---|

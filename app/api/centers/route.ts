@@ -2,6 +2,7 @@ import { createClient } from '@/utils/supabase/server'
 import { NextRequest, NextResponse } from 'next/server'
 import { rateLimiters, getClientIdentifier, setRateLimitHeaders } from '@/lib/rate-limit'
 import { isProfessional } from '@/lib/professional-types'
+import { resolveInitialCenterPlan } from '@/lib/plan-permissions'
 
 export async function POST(request: NextRequest) {
   try {
@@ -49,10 +50,10 @@ export async function POST(request: NextRequest) {
     // existe para su tier (los suyos son pt_free/pt_pro/pt_elite) — lo que
     // confunde en el panel de admin y en el checkout de upgrade. Se normaliza
     // aquí según el tipo real de organización.
-    const validCenterPlans = ['free', 'starter', 'pro'];
-    const validProPlans = ['pt_free', 'pt_pro', 'pt_elite'];
-    const validPlans = isProfessional(centerType) ? validProPlans : validCenterPlans;
-    const resolvedPlan = validPlans.includes(plan) ? plan : (isProfessional(centerType) ? 'pt_free' : 'free');
+    // Normaliza el plan inicial para los 2 meses de prueba según el tipo real
+    // de organización (centros reciben 'pro' por defecto durante la prueba gratuita
+    // de lanzamiento; profesionales reciben 'pt_pro').
+    const resolvedPlan = resolveInitialCenterPlan(plan, isProfessional(centerType));
 
     // 2. Ensure Profile Exists (needed for organizations.owner_id FK)
     // Solo se crea si no existe: antes un upsert sobrescribía el username y el

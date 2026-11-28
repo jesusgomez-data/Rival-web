@@ -106,6 +106,7 @@ export async function getDashboardMetrics(centerId: string) {
         { count: totalActive },
         { count: cW },
         { count: cM },
+        { count: totalClasses },
         { data: attendanceData }
     ] = await Promise.all([
         admin.from('members').select('id', { count: 'exact', head: true }).eq('center_id', centerId).gte('created_at', weekISO),
@@ -113,6 +114,7 @@ export async function getDashboardMetrics(centerId: string) {
         admin.from('members').select('id', { count: 'exact', head: true }).eq('center_id', centerId).eq('status', 'active'),
         admin.from('members').select('id', { count: 'exact', head: true }).eq('center_id', centerId).in('status', ['inactive', 'cancelled', 'banned']).gte('updated_at', weekISO),
         admin.from('members').select('id', { count: 'exact', head: true }).eq('center_id', centerId).in('status', ['inactive', 'cancelled', 'banned']).gte('updated_at', monthISO),
+        admin.from('classes').select('id', { count: 'exact', head: true }).eq('organization_id', centerId),
         // Class attendance this week (via class_enrollments linked to this org's classes)
         admin
             .from('class_enrollments')
@@ -127,6 +129,7 @@ export async function getDashboardMetrics(centerId: string) {
     return {
         weeklyAttendance,
         totalActive: totalActive || 0,
+        totalClasses: totalClasses || 0,
         newMembersWeek: nMW || 0,
         newMembersMonth: nMM || 0,
         cancelledWeek: cW || 0,

@@ -11,6 +11,7 @@ import {
 import { acceptServiceBooking, rejectServiceBooking } from '@/app/dashboard/gyms/professional-service-actions'
 import { getProfessionalBalance, requestPayout } from '@/app/dashboard/gyms/payout-actions'
 import { getTypeLabel, getTypeIcon, SERVICE_MODALITIES, BOOKING_STATUS_LABELS } from '@/lib/professional-types'
+import CenterOnboardingChecklist from './CenterOnboardingChecklist'
 
 interface Props {
     id: string
@@ -192,6 +193,22 @@ export default function ProfessionalDashboard({ id, centerDetails, userRole }: P
                 <div className="fixed top-4 right-4 z-50 bg-green-500/90 text-white px-4 py-2.5 rounded-xl font-bold text-sm shadow-xl animate-fade-in">
                     {toast}
                 </div>
+            )}
+
+            {/* Quick-Start Onboarding Checklist (Owners) */}
+            {isOwner && !loading && (
+                <CenterOnboardingChecklist
+                    id={id}
+                    centerName={centerDetails?.name}
+                    logoUrl={centerDetails?.logo_url}
+                    bio={centerDetails?.bio}
+                    address={centerDetails?.address}
+                    isProfessional={true}
+                    totalServices={services.length}
+                    stripeOnboardingComplete={stripeReady}
+                    subscriptionStatus={centerDetails?.subscription_status}
+                    trialEndsAt={centerDetails?.trial_ends_at}
+                />
             )}
 
             {/* ── HEADER ─────────────────────────────────────────────────────── */}

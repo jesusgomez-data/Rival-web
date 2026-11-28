@@ -5,6 +5,7 @@ import { Check, Loader2 } from "lucide-react";
 import clsx from "clsx";
 import { createOrganizationCheckoutSession } from "@/app/dashboard/settings/billing/stripe-actions";
 import { isProfessional } from "@/lib/professional-types";
+import { getCenterCheckoutPriceIds } from "@/lib/stripe-plans";
 
 // Mismos planes/precios que la página de facturación del centro
 // (app/dashboard/gyms/[id]/settings/billing/page.tsx) — se excluye el tier
@@ -66,10 +67,7 @@ export default function TrialEndedPlanPicker({ organizationId, centerType }: { o
     // priceId — antes esto caía silenciosamente en el precio Pro de centros
     // (€99.99) sin importar cuál se pulsara, cobrando de más o de menos según
     // el caso. Mejor bloquear el checkout con un aviso claro que cobrar mal.
-    const PRICE_IDS: Record<string, string> = {
-        starter: process.env.NEXT_PUBLIC_STRIPE_PRICE_STARTER || 'price_1SxdaPCpwHwK9MuevBVancPf',
-        pro: process.env.NEXT_PUBLIC_STRIPE_PRICE_PRO || 'price_1SxdavCpwHwK9Mueeesvlq6T',
-    };
+    const PRICE_IDS: Record<string, string> = getCenterCheckoutPriceIds();
 
     const handleUpgrade = async (planId: string) => {
         const priceId = PRICE_IDS[planId];

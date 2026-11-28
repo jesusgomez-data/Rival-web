@@ -199,11 +199,11 @@ export default function ForCenters() {
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center lg:justify-start">
               <Link href="/center-signup" className="bg-brand-red hover:bg-brand-accent text-white px-8 py-4 rounded-full font-bold text-lg flex items-center justify-center gap-2 transition-all shadow-[0_0_30px_rgba(220,38,38,0.3)] transform hover:scale-105">
-                Empezar Gratis <ArrowRight className="w-5 h-5" />
+                Empezar 2 Meses Gratis <ArrowRight className="w-5 h-5" />
               </Link>
-              <Link href="#features" className="px-8 py-4 rounded-full font-bold text-lg border border-border hover:bg-muted text-foreground transition-all transform hover:scale-105 text-center">
-                Ver Funciones
-              </Link>
+              <a href="#live-demo" className="px-8 py-4 rounded-full font-bold text-lg border border-border hover:bg-muted text-foreground transition-all transform hover:scale-105 text-center">
+                Probar Demo en Vivo
+              </a>
             </div>
           </motion.div>
 
@@ -229,7 +229,7 @@ export default function ForCenters() {
       </section>
 
       {/* Interactive Demo Section */}
-      <section className="py-20 bg-background relative border-t border-border overflow-hidden">
+      <section id="live-demo" className="py-20 bg-background relative border-t border-border overflow-hidden">
         <div className="absolute inset-0 bg-gradient-to-b from-brand-red/5 to-transparent pointer-events-none" />
         <div className="max-w-7xl mx-auto px-6 relative z-10">
           <div className="text-center mb-12">
@@ -368,13 +368,35 @@ export default function ForCenters() {
         <div className="max-w-7xl mx-auto px-6 text-center">
           <h2 className="text-4xl font-heading font-bold text-foreground mb-16">Voces de la <span className="text-brand-red">Industria</span></h2>
           <div className="grid md:grid-cols-3 gap-8 text-left">
-            <div className="p-8 rounded-2xl bg-card border border-border italic text-muted-foreground">
-              "Con Rival ganamos 25 miembros nuevos en el primer mes. El sistema de pruebas es increíble."
+            <div className="p-8 rounded-2xl bg-card border border-border italic text-muted-foreground flex flex-col justify-between">
+              <p>"Con Rival ganamos 25 miembros nuevos en el primer mes gracias a las solicitudes de prueba desde el feed social."</p>
               <div className="mt-6 flex items-center gap-3 not-italic">
                 <div className="w-10 h-10 bg-brand-red rounded-full flex items-center justify-center font-bold text-white">JG</div>
                 <div>
                   <p className="text-foreground font-bold text-sm">Juan García</p>
-                  <p className="text-muted-foreground text-xs">Head Coach, Box Madrid Elite</p>
+                  <p className="text-muted-foreground text-xs">Head Coach · Box Madrid Elite</p>
+                </div>
+              </div>
+            </div>
+
+            <div className="p-8 rounded-2xl bg-card border border-border italic text-muted-foreground flex flex-col justify-between">
+              <p>"La pantalla Box TV Arena cambió el ambiente de las clases de las 19:00. Todos los socios registran sus marcas para verse en el ranking."</p>
+              <div className="mt-6 flex items-center gap-3 not-italic">
+                <div className="w-10 h-10 bg-brand-red rounded-full flex items-center justify-center font-bold text-white">LM</div>
+                <div>
+                  <p className="text-foreground font-bold text-sm">Laura Morales</p>
+                  <p className="text-muted-foreground text-xs">Propietaria · Distrito HYROX Club</p>
+                </div>
+              </div>
+            </div>
+
+            <div className="p-8 rounded-2xl bg-card border border-border italic text-muted-foreground flex flex-col justify-between">
+              <p>"El Churn Radar nos avisa cuando un socio lleva 10 días sin venir. Hemos reducido las bajas mensuales a menos de la mitad."</p>
+              <div className="mt-6 flex items-center gap-3 not-italic">
+                <div className="w-10 h-10 bg-brand-red rounded-full flex items-center justify-center font-bold text-white">DR</div>
+                <div>
+                  <p className="text-foreground font-bold text-sm">Daniel Ruiz</p>
+                  <p className="text-muted-foreground text-xs">Director · Norte Strength Studio</p>
                 </div>
               </div>
             </div>

@@ -37,7 +37,8 @@ Rival-web/
 │   │   ├── classes/              # Clases y reservas
 │   │   ├── cron/
 │   │   │   ├── post-session-notifications/  # 00:00 UTC diario
-│   │   │   └── membership-reminders/        # 08:00 UTC diario
+│   │   │   ├── membership-reminders/        # 08:00 UTC diario
+│   │   │   └── trial-reminders/             # 09:00 UTC diario (14d, 5d, 1d fin de prueba)
 │   │   ├── instagram/            # Webhook Instagram / Meta
 │   │   ├── members/
 │   │   ├── music/

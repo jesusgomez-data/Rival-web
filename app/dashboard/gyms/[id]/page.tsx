@@ -12,6 +12,7 @@ import ActivityFeed from "./ActivityFeed";
 import TeamChat from "./TeamChat";
 import TrainerDashboard from "./TrainerDashboard";
 import ProfessionalDashboard from "./ProfessionalDashboard";
+import CenterOnboardingChecklist from "./CenterOnboardingChecklist";
 import { checkStaffRole } from "../team-actions";
 import { getCenterDetails, getOrganizationCenters, createCenter, deleteCenter } from "../actions";
 import { isProfessional } from "@/lib/professional-types";
@@ -174,6 +175,22 @@ export default function CenterDashboardHome() {
     return (
         <div className="px-2 py-4 sm:p-8 space-y-4 sm:space-y-10 animate-fade-in max-w-7xl mx-auto">
 
+            {/* Quick-Start Onboarding Checklist (Owners & Head Coaches) */}
+            {canViewKPIs && !metricsLoading && (
+                <CenterOnboardingChecklist
+                    id={id}
+                    centerName={centerDetails?.name}
+                    logoUrl={centerDetails?.logo_url}
+                    bio={centerDetails?.bio}
+                    address={centerDetails?.address}
+                    isProfessional={false}
+                    totalClasses={metrics?.totalClasses ?? 0}
+                    totalActiveMembers={metrics?.totalActive ?? currentMonth.members ?? 0}
+                    subscriptionStatus={centerDetails?.subscription_status}
+                    trialEndsAt={centerDetails?.trial_ends_at}
+                />
+            )}
+
             {/* KPI Section Control (Mobile Only) */}
             {canViewKPIs && (
                 <div className="flex lg:hidden items-center justify-between mb-2 px-2">
@@ -276,10 +293,10 @@ export default function CenterDashboardHome() {
                                 description="Venta de servicios y bonos"
                             />
                             <QuickAction
-                                href={`/center-owner/centers/${id}/edit`}
+                                href={`/dashboard/gyms/${id}/settings/profile`}
                                 icon={Settings}
                                 label="Configuración"
-                                description="Ajustes de perfil y pagos"
+                                description="Ajustes de perfil y horarios"
                             />
                             {centerDetails?.center_type !== 'personal_trainer' && (
                                 <QuickAction

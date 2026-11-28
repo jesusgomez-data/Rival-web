@@ -24,17 +24,22 @@ Landing / for-centers
 
 ---
 
-## 2. Registro de centro
+## 2. Registro y activación de centro (Panel Unificado)
 
 ```
-/center-signup
-  ├─ Formulario: nombre, dirección, deporte
+/center-signup (asistente 5 pasos)
+  ├─ Formulario: cuenta, tipo de centro, datos, ubicación GPS, oferta 2 meses gratis
   ├─ POST /api/centers  (rate-limited: lib/rate-limit.ts)
   │    ├─ Verifica autenticación
-  │    ├─ Crea registro en `organizations`
-  │    ├─ Asigna is_trial=true, trial_ends_at=+2 meses, plan='pro'
-  │    └─ Crea rol 'owner' en `center_roles`
-  └─ redirect → /center-owner/[centerId]
+  │    ├─ Crea registro en `organizations` con resolveInitialCenterPlan() -> 'pro' / 'pt_pro'
+  │    ├─ Asigna subscription_status='trial', trial_ends_at=+2 meses
+  │    └─ Crea rol en `center_roles`
+  └─ redirect → /dashboard/gyms/[centerId]
+       ├─ Guía de Activación Rápida en 3 pasos (CenterOnboardingChecklist):
+       │    ├─ Paso 1: Identidad y logo → /dashboard/gyms/[centerId]/settings/profile
+       │    ├─ Paso 2: Primera clase o servicio → /dashboard/gyms/[centerId]/schedule
+       │    └─ Paso 3: Invitar atletas / Check-in QR / Box TV Arena
+       └─ Rutas históricas (/center-owner/*) redirigen automáticamente aquí
 ```
 
 ---
@@ -42,20 +47,17 @@ Landing / for-centers
 ## 3. Pago de plan de centro (Stripe)
 
 ```
-/center-owner → Configuración → Upgrade
-  └─ POST /api/stripe/service-checkout  (requiere auth)
-       ├─ Crea/recupera Stripe Customer
-       ├─ Crea Checkout Session con priceId del plan
+/dashboard/gyms/[centerId]/settings/billing  (o bloqueo al vencer prueba)
+  └─ createOrganizationCheckoutSession()  (requiere rol 'owner')
+       ├─ Verifica Price ID en lib/stripe-plans.ts
+       ├─ Crea Checkout Session con metadata.organizationId en sesión y suscripción
        └─ redirect → Stripe Hosted Checkout
             ├─ Pago exitoso → webhook /api/webhooks/stripe
-            │    ├─ Verifica firma STRIPE_WEBHOOK_SECRET
-            │    ├─ Idempotencia: tabla stripe_webhook_events (evita duplicados)
-            │    ├─ checkout.session.completed
-            │    │    └─ actualiza organizations.plan
-            │    ├─ customer.subscription.updated/deleted
-            │    │    └─ actualiza plan + estado
-            │    └─ invoice.payment_failed
-            │         └─ notificación al owner
+            │    ├─ Verifica firma STRIPE_WEBHOOK_SECRET + idempotencia (stripe_webhook_events)
+            │    ├─ checkout.session.completed → actualiza organizations.plan + subscription_status='active'
+            │    ├─ customer.subscription.updated → sincroniza cambio de plan o estado
+            │    ├─ customer.subscription.deleted → degrada organizations.plan='free'
+            │    └─ invoice.payment_failed → notificación de fallo de cobro
             └─ Pago cancelado → redirect de vuelta
 ```
 

@@ -1,7 +1,8 @@
 'use server'
 import { createAdminClient } from "@/utils/supabase/admin";
-
-import { stripe, STRIPE_PRICES } from "@/utils/stripe/config";
+import { stripe } from "@/utils/stripe/config";
+import { resolveAthleteTierFromPriceId, resolveCenterPlanFromPriceId } from "@/lib/stripe-plans";
+import { requireCenterStaff } from "@/lib/center-auth";
 import { createClient } from "@/utils/supabase/server";
 import { redirect } from "next/navigation";
 
@@ -14,14 +15,22 @@ export async function createCheckoutSession(priceId: string) {
             return { error: "No estás autenticado. Por favor, inicia sesión." };
         }
 
+        if (!resolveAthleteTierFromPriceId(priceId)) {
+            return { error: "Plan de suscripción no válido." };
+        }
+
+        const admin = createAdminClient();
+
         // 1. Get user profile
-        const { data: profile } = await createAdminClient()
+        const { data: profile } = await admin
             .from('profiles')
             .select('id, full_name, email, stripe_customer_id')
             .eq('id', user.id)
             .single();
 
-        // 2. Customer válido para el modo actual (auto-repara test/live)
+        // 2. Customer válido para el modo actual (auto-repara test/live).
+        // Se persiste con admin client porque el trigger protect_profile_privileged_columns
+        // bloquea escrituras directas sobre stripe_customer_id con rol authenticated.
         const { ensureStripeCustomer } = await import("@/utils/stripe/customer");
         const customerId = await ensureStripeCustomer(
             stripe,
@@ -32,7 +41,7 @@ export async function createCheckoutSession(priceId: string) {
                 metadata: { userId: user.id }
             },
             async (id) => {
-                await supabase
+                await admin
                     .from('profiles')
                     .update({ stripe_customer_id: id })
                     .eq('id', user.id);
@@ -51,6 +60,12 @@ export async function createCheckoutSession(priceId: string) {
                 },
             ],
             mode: 'subscription',
+            subscription_data: {
+                metadata: {
+                    userId: user.id,
+                    type: 'athlete_subscription',
+                },
+            },
             success_url: `${appUrl}/dashboard/settings/billing?status=success`,
             cancel_url: `${appUrl}/dashboard/settings/billing?status=canceled`,
             metadata: {
@@ -78,8 +93,10 @@ export async function createPortalSession() {
 
         if (!user) return { error: "Acceso denegado" };
 
+        const admin = createAdminClient();
+
         // 1. Get user profile
-        const { data: profile } = await createAdminClient()
+        const { data: profile } = await admin
             .from('profiles')
             .select('stripe_customer_id')
             .eq('id', user.id)
@@ -100,7 +117,7 @@ export async function createPortalSession() {
                 metadata: { userId: user.id }
             });
             customerId = customer.id;
-            await supabase.from('profiles').update({ stripe_customer_id: customerId }).eq('id', user.id);
+            await admin.from('profiles').update({ stripe_customer_id: customerId }).eq('id', user.id);
         }
 
         const appUrl = (process.env.NEXT_PUBLIC_APP_URL || 'https://rivalfit.app').replace(/\/$/, '');
@@ -118,23 +135,37 @@ export async function createPortalSession() {
 }
 
 export async function createOrganizationCheckoutSession(priceId: string, organizationId: string) {
-    const supabase = await createClient();
-    const { data: { user } } = await supabase.auth.getUser();
+    // SECURITY: Solo el propietario del centro puede contratar o cambiar el plan SaaS.
+    const auth = await requireCenterStaff(organizationId, 'owner');
+    if ('error' in auth) {
+        throw new Error(auth.error);
+    }
 
-    if (!user) throw new Error("No autorizado");
+    if (!resolveCenterPlanFromPriceId(priceId)) {
+        throw new Error("El plan seleccionado no es válido.");
+    }
+
+    const appUrl = (process.env.NEXT_PUBLIC_APP_URL || 'https://rivalfit.app').replace(/\/$/, '');
 
     const session = await stripe.checkout.sessions.create({
-        customer_email: user.email,
+        customer_email: auth.user.email,
         line_items: [{ price: priceId, quantity: 1 }],
         mode: 'subscription',
         subscription_data: {
             proration_behavior: 'create_prorations',
+            // CRÍTICO: persistir organizationId en la suscripción permite que los
+            // webhooks customer.subscription.updated / deleted actualicen el centro.
+            metadata: {
+                userId: auth.user.id,
+                organizationId,
+                type: 'center_subscription',
+            },
         },
-        success_url: `${process.env.NEXT_PUBLIC_APP_URL}/dashboard/gyms/${organizationId}/settings/billing?status=success`,
-        cancel_url: `${process.env.NEXT_PUBLIC_APP_URL}/dashboard/gyms/${organizationId}/settings/billing?status=canceled`,
+        success_url: `${appUrl}/dashboard/gyms/${organizationId}/settings/billing?status=success`,
+        cancel_url: `${appUrl}/dashboard/gyms/${organizationId}/settings/billing?status=canceled`,
         metadata: {
-            userId: user.id,
-            organizationId: organizationId
+            userId: auth.user.id,
+            organizationId,
         },
     });
 
@@ -147,7 +178,8 @@ export async function verifyStripeSubscription() {
 
     if (!user) throw new Error("Acceso denegado");
 
-    const { data: profile } = await createAdminClient()
+    const admin = createAdminClient();
+    const { data: profile } = await admin
         .from('profiles')
         .select('stripe_customer_id')
         .eq('id', user.id)
@@ -159,24 +191,21 @@ export async function verifyStripeSubscription() {
         const subscriptions = await stripe.subscriptions.list({
             customer: profile.stripe_customer_id,
             status: 'active',
-            limit: 1,
+            limit: 5,
             expand: ['data.items.data.price']
         });
 
-        if (subscriptions.data.length === 0) {
-            // No active subscription found
-            return { success: true, tier: 'free' };
+        let tier: 'free' | 'premium' | 'elite' = 'free';
+        for (const sub of subscriptions.data) {
+            const priceId = sub.items.data[0]?.price?.id;
+            const resolved = resolveAthleteTierFromPriceId(priceId);
+            if (resolved) {
+                tier = resolved;
+                break;
+            }
         }
 
-        const sub = subscriptions.data[0];
-        const priceId = sub.items.data[0].price.id;
-
-        let tier = 'free';
-        if (priceId === STRIPE_PRICES.athlete.premium) tier = 'premium';
-        if (priceId === STRIPE_PRICES.athlete.elite) tier = 'elite';
-
-        // Update DB
-        const { error } = await supabase
+        const { error } = await admin
             .from('profiles')
             .update({ subscription_tier: tier })
             .eq('id', user.id);

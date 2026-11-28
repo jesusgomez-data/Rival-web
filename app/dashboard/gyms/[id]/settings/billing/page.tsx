@@ -18,6 +18,7 @@ import {
 } from "@/app/dashboard/gyms/connect-actions";
 import { PLATFORM_FEE_PERCENT } from "@/lib/stripe-config";
 import { isProfessional } from "@/lib/professional-types";
+import { getCenterCheckoutPriceIds } from "@/lib/stripe-plans";
 
 // ─── Platform Plans ────────────────────────────────────────────────────────────
 
@@ -357,11 +358,7 @@ function BillingContent({ organizationId }: { organizationId: string }) {
     // 'starter' cayera en el precio Pro de centros (€99.99), cobrando de más
     // o de menos a un profesional según el plan que pulsara. Mejor bloquear
     // el checkout con un aviso claro que cobrar mal.
-    const PRICE_IDS: Record<string, string> = {
-        starter: process.env.NEXT_PUBLIC_STRIPE_PRICE_STARTER || 'price_1UErlFCuIXDNtJ7AGfpbP5WC',
-        pro: process.env.NEXT_PUBLIC_STRIPE_PRICE_PRO || 'price_1UErlGCuIXDNtJ7AG0zzYZvE',
-        elite: process.env.NEXT_PUBLIC_STRIPE_PRICE_CENTER_ELITE || 'price_1UErlHCuIXDNtJ7AfRw3TpcK',
-    };
+    const PRICE_IDS: Record<string, string> = getCenterCheckoutPriceIds();
 
     const handleUpgrade = async (plan: any) => {
         if (plan.id === org?.plan) return;

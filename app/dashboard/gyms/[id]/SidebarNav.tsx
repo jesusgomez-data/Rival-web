@@ -95,7 +95,7 @@ export default function SidebarNav({
                 { name: 'Equipo',        href: `/dashboard/gyms/${id}/team${query}`,           icon: Shield,     adminOnly: true },
                 { name: 'Radar & Métricas', href: `/dashboard/gyms/${id}/analytics`,           icon: BarChart2,  adminOnly: true, requiredTier: 'pro' },
                 { name: 'Facturación',   href: `/dashboard/gyms/${id}/settings/billing`,       icon: CreditCard, adminOnly: true },
-                { name: 'Editar',        href: `/center-owner/centers/${id}/edit`,             icon: Edit,       adminOnly: true },
+                { name: 'Perfil Centro', href: `/dashboard/gyms/${id}/settings/profile`,       icon: Edit,       adminOnly: true },
             ]
         }
     ];

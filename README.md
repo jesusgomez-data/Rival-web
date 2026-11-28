@@ -1,128 +1,64 @@
-# 🏋️ RIVAL - Social Fitness Network with B2B Module
+# 🏋️ RIVAL FIT — Red Social Fitness & SaaS B2B para Centros
 
-**Status**: Alpha v2 (MVP + B2B Phase 1 Development)  
-**Last Updated**: January 24, 2026
-
----
-
-## 🎯 Project Overview
-
-**RIVAL** is a next-generation fitness social network that combines:
-- **B2C**: Individual athletes compete, track workouts, join communities
-- **B2B**: Fitness centers manage operations, attract members, monetize
+**Estado**: Producción Ready (Pre-Comercialización / Beta Piloto)  
+**Última revisión**: 2026-11-28
 
 ---
 
-## 🚀 Quick Start
+## 🎯 Visión General
+
+**Rival Fit** une dos mundos en una sola plataforma:
+- **B2C (Atletas)**: Red social deportiva, tracking de PRs, WODs con IA, competiciones (HYROX, DEKA), duelos, estadísticas corporales y nutrición.
+- **B2B (Centros, Boxes y Profesionales)**: Panel unificado (`/dashboard/gyms/[id]`), agenda de clases con lista de espera, Check-in QR, **Box TV Arena** en vivo, programador WOD con IA, **Churn Radar**, tienda y cobros recurrentes con Stripe & Stripe Connect.
+
+---
+
+## 🚀 Arranque Rápido y Verificación
 
 ```bash
-# Install dependencies
+# Instalar dependencias
 npm install
 
-# Create .env.local with Supabase credentials
+# Configurar variables de entorno
 cp .env.example .env.local
 
-# Run development server
+# Servidor de desarrollo
 npm run dev
+
+# Verificación de calidad antes de desplegar
+npm test           # Suite de pruebas unitarias (Vitest)
+npm run typecheck  # Verificación estricta de TypeScript
+npm run verify:db  # Auditoría de solo lectura contra Supabase (RLS, RPCs, esquema)
 ```
 
-Visit **http://localhost:3000** (User app) or **http://localhost:3000/for-centers** (B2B)
+Rutas principales:
+- **Landing Atletas**: `http://localhost:3000`
+- **Landing Centros B2B (con Demo en Vivo)**: `http://localhost:3000/for-centers`
+- **Alta Centro (2 meses Pro gratis)**: `http://localhost:3000/center-signup`
 
 ---
 
-## 📁 Key Features
+## 📚 Documentación Oficial (`docs/`)
 
-### ✅ For Individual Athletes (B2C)
-- Social feed with posts, likes, comments
-- Workout tracking with PR detection
-- Leaderboards and rankings
-- Follow system and duels
-- Notifications bell
-- Community features
-
-### ✅ For Fitness Centers (B2B) - NEW!
-- **Landing page** (`/for-centers`) with pricing and features
-- **4-step signup** (email → type → location → plan)
-- **Center dashboard** with overview stats
-- **Database schema** with 12 tables for full center management
-- **Role-based access** (Head Coach, Coach, Member, Lead)
+| Documento | Propósito |
+|---|---|
+| [docs/ops/ARQUITECTURA.md](./docs/ops/ARQUITECTURA.md) | Stack técnico, mapa completo del repositorio y servicios externos |
+| [docs/ops/DEPLOY.md](./docs/ops/DEPLOY.md) | Variables de entorno, comandos de verificación y despliegue en Vercel |
+| [docs/producto/FLUJOS.md](./docs/producto/FLUJOS.md) | Flujos de usuario (Atleta, Centro Unificado, Onboarding, Stripe, WODs) |
+| [docs/producto/PLANES.md](./docs/producto/PLANES.md) | Matriz oficial de planes y precios (USD) para Centros y Atletas |
+| [docs/producto/PLAYBOOK-LANZAMIENTO-PILOTO.md](./docs/producto/PLAYBOOK-LANZAMIENTO-PILOTO.md) | Protocolo pre-vuelo, QA manual y estrategia de Centros Piloto |
+| [docs/base-de-datos/SCHEMA.md](./docs/base-de-datos/SCHEMA.md) | Esquema de tablas PostgreSQL y políticas RLS |
+| [docs/base-de-datos/MIGRACIONES.md](./docs/base-de-datos/MIGRACIONES.md) | Historial oficial de migraciones en `supabase/migrations/` |
+| [docs/seguridad/AUDITORIA-2026-10-22.md](./docs/seguridad/AUDITORIA-2026-10-22.md) | Registro de auditoría de seguridad y verificaciones en producción |
 
 ---
 
-## 📚 Documentation
+## 🛠️ Stack Principal
 
-| Document | Purpose |
-|----------|---------|
-| [**B2B_EXPANSION_PLAN.md**](./B2B_EXPANSION_PLAN.md) | Strategic doc (45K+ words) with market analysis, features, pricing, roadmap, KPIs |
-| [**B2B_MVP_SETUP.md**](./B2B_MVP_SETUP.md) | Step-by-step implementation guide with setup instructions |
-| [**supabase_schema.sql**](./supabase_schema.sql) | Complete database schema for B2B operations |
-
----
-
-## 🛠️ Tech Stack
-
-- **Frontend**: Next.js 16, React 19, TypeScript, Tailwind CSS 4
-- **Backend**: Supabase (PostgreSQL), Next.js API Routes
-- **Auth**: Supabase Auth with RLS
-- **Hosting**: Vercel
-- **Payments** (coming): Stripe Connect
-
----
-
-## 📊 Monetization Model
-
-**B2B Plans**:
-- Free: €0/mo (100 members, basic features)
-- Starter: €49.99/mo (500 members, trial system, store)
-- Pro: €149.99/mo (2K members, IA, benchmarks)
-- Enterprise: €499.99+/mo (unlimited, white label)
-
-**Revenue**: 30% subscriptions + 70% store commissions
-
----
-
-## 🚦 Project Status
-
-| Phase | Status | Timeline |
-|-------|--------|----------|
-| Phase 1 (MVP) | 🟢 In Progress | Weeks 1-4 |
-| Phase 2 (Leads & IA) | 🔴 Pending | Weeks 5-8 |
-| Phase 3 (Scale) | 🔴 Planned | Weeks 9+ |
-
----
-
-## 📋 Next Steps
-
-1. **Setup Supabase**: Create project and run schema SQL (1-2h)
-2. **Connect Frontend**: Integrate form with database (2h)
-3. **Build Profiles**: Implement center social profiles (3h)
-4. **Classes Module**: Create scheduling system (3-4h)
-
-See [**B2B_MVP_SETUP.md**](./B2B_MVP_SETUP.md) for detailed instructions.
-
----
-
-## 💡 Key Architecture
-
-```
-User (B2C) ←→ Organization (B2B)
-   ↓                ↓
-Profiles         Centers
-   ↓                ↓
-Workouts    Classes/Memberships
-   ↓                ↓
-Feed Posts     Center Posts
-   ↓                ↓
-Follows      Trial Requests
-            (Leads Management)
-```
-
----
-
-**For more details, see the full documentation files above.**
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- **Frontend**: Next.js 16 (App Router), React 19, TypeScript 5, Tailwind CSS 4, Framer Motion 12
+- **Backend & Auth**: Supabase (PostgreSQL + RLS + Triggers de seguridad)
+- **Pagos**: Stripe Subscriptions + Stripe Connect Express
+- **IA**: Google Gemini + Groq
+- **Comunicaciones**: Resend (Email transaccional) + Web Push (VAPID)
+- **Calidad & Observabilidad**: Vitest, Sentry, Upstash Redis Rate Limiting
+- **Móvil**: PWA + Capacitor 8 (Android)

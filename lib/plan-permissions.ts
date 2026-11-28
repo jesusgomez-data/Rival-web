@@ -135,11 +135,35 @@ export const CENTER_TIER_MATRIX: Record<CenterPlanId, PlanConfig> = {
 };
 
 /**
- * Normaliza y obtiene la configuración del plan de un centro
+ * Normaliza y obtiene la configuración del plan de un centro.
+ * Mantiene compatibilidad histórica con el alias `enterprise` -> `elite`.
  */
 export function getCenterPlanConfig(planId?: string | null): PlanConfig {
-  const normalized = (planId?.toLowerCase() || 'free') as CenterPlanId;
+  const raw = planId?.trim().toLowerCase() || 'free';
+  const normalized = (raw === 'enterprise' ? 'elite' : raw) as CenterPlanId;
   return CENTER_TIER_MATRIX[normalized] || CENTER_TIER_MATRIX.free;
+}
+
+/**
+ * Determina el plan inicial asignado a una nueva organización durante sus
+ * 2 meses de prueba gratuita (`subscription_status = 'trial'`).
+ * - Si el usuario entra por la oferta de lanzamiento ("2 meses gratis / acceso completo",
+ *   que envía `free` o vacío), se le asigna `pro` (`pt_pro` para profesionales) durante
+ *   la prueba para que pueda experimentar todas las funciones clave antes de decidir.
+ * - Si seleccionó explícitamente un tier concreto (`starter`, `pro`, `elite`), se respeta.
+ */
+export function resolveInitialCenterPlan(
+  requestedPlan?: string | null,
+  isProfessionalCenter = false
+): string {
+  const raw = requestedPlan?.trim().toLowerCase() || '';
+  if (isProfessionalCenter) {
+    if (raw === 'pt_elite' || raw === 'elite') return 'pt_elite';
+    return 'pt_pro';
+  }
+  if (raw === 'elite' || raw === 'enterprise') return 'elite';
+  if (raw === 'starter') return 'starter';
+  return 'pro';
 }
 
 /**

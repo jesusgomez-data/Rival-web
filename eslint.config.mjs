@@ -12,6 +12,12 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Non-app folders (Capacitor build artifacts, archived code, ad-hoc scripts):
+    "android/**",
+    "_archive/**",
+    "scratch/**",
+    "scripts/**",
+    "supabase/functions/**",
   ]),
   // Demote accumulated legacy violations to warnings so the build passes.
   // New code still gets linted; exceeding the --max-warnings baseline in
