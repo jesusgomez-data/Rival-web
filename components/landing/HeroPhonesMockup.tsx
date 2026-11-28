@@ -18,7 +18,6 @@ export default function HeroPhonesMockup() {
 
       {/* Decorative tech rings */}
       <div className="absolute -inset-4 rounded-full border border-white/[0.04] pointer-events-none" />
-      <div className="absolute -inset-14 rounded-full border border-dashed border-white/[0.02] pointer-events-none animate-spin-slow" />
 
       {/* ========================================================= */}
       {/* TELÉFONO 1: BOX / GIMNASIO ADMIN (Vista real por dentro)    */}

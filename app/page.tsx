@@ -626,7 +626,7 @@ export default function UnifiedLanding() {
                         </div>
 
                         {/* LADO DERECHO (Visual: El Mockup de los 2 teléfonos solapados) - 40% del ancho en Desktop (lg:col-span-5) */}
-                        <div className="lg:col-span-5 flex items-center justify-center relative w-full mt-6 lg:mt-0 overflow-hidden">
+                        <div className="lg:col-span-5 flex items-center justify-center relative w-full mt-6 lg:mt-0">
                             <HeroPhonesMockup />
                         </div>
 
