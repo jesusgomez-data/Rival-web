@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
+import { showToast } from "@/components/GlobalToast";
 import { Send, Bot, User as UserIcon, Loader2, Dumbbell, PlayCircle, BarChart2, Calendar, Activity, TrendingUp, Award, Zap, X, Check, Clock, Trophy, RefreshCw } from "lucide-react";
 import clsx from "clsx";
 import Link from "next/link";
@@ -143,7 +144,7 @@ export default function CoachPage() {
                 recent_activity_score: recentActivityScore,
                 injuries: profile?.injuries,
                 is_colaborador: profile?.is_colaborador,
-                prs_summary: prs ? prs.slice(0, 5).map((pr:any) => `${pr.movement_name}: ${pr.weight_kg}kg`).join(', ') : '',
+                prs_summary: prs ? prs.slice(0, 5).map((pr:any) => `${pr.exercise_name || pr.movement_name || 'Ejercicio'}: ${pr.weight_kg}kg`).join(', ') : '',
                 stats_summary: `Fatiga: ${fatigue}%, Ejercicios recientes: ${activityCount}`
             }, history);
 
@@ -194,6 +195,8 @@ export default function CoachPage() {
             });
             setScheduleSuccess(`✅ Entreno guardado para el ${dateFormatted}`);
             setTimeout(() => setScheduleSuccess(null), 4000);
+        } else {
+            showToast((res as any).error || 'No se pudo agendar el entrenamiento', 'error');
         }
     };
 
@@ -204,6 +207,8 @@ export default function CoachPage() {
         if (!res.error) {
             setScheduleSuccess('🔥 WOD publicado en tu feed');
             setTimeout(() => setScheduleSuccess(null), 3000);
+        } else {
+            showToast(res.error || 'No se pudo publicar el WOD', 'error');
         }
     };
 
@@ -275,7 +280,7 @@ export default function CoachPage() {
                                     <div className={clsx(
                                         "p-4 rounded-2xl text-sm leading-relaxed shadow-md",
                                         msg.role === 'user'
-                                            ? "bg-white text-black font-medium rounded-tr-none shadow-white/5"
+                                            ? "bg-white text-black border border-border font-medium rounded-tr-none shadow-sm"
                                             : "bg-gray-100 dark:bg-black/60 border border-gray-200 dark:border-white/10 text-gray-800 dark:text-gray-200 rounded-tl-none shadow-black/40"
                                     )}>
                                         {msg.content}
@@ -335,7 +340,7 @@ export default function CoachPage() {
                                                             value={selectedDate}
                                                             min={new Date().toISOString().split('T')[0]}
                                                             onChange={e => setSelectedDate(e.target.value)}
-                                                            className="flex-1 bg-white/5 border border-white/10 text-white text-xs rounded-lg px-3 py-2 focus:outline-none focus:border-brand-red/50 [color-scheme:dark]"
+                                                            className="flex-1 bg-card border border-border text-foreground text-xs rounded-lg px-3 py-2 focus:outline-none focus:border-brand-red/50 dark:[color-scheme:dark]"
                                                         />
                                                         <button
                                                             onClick={() => msg.workout && handleSchedule(msg.workout)}

@@ -267,7 +267,7 @@ export default function CreatePost({ currentUser, onSuccess, initialPostType, in
                 }
 
                 if (editingPostId) {
-                    res = await updatePost(editingPostId, content, finalMediaUrl || undefined, undefined, mediaType || undefined, coverUrl ?? undefined);
+                    res = await updatePost(editingPostId, content, finalMediaUrl || undefined, undefined, mediaType || undefined, uploadedThumbnailUrl ?? coverUrl ?? undefined);
                 } else {
                     formData.append("content", content);
                     if (finalMediaUrl) {

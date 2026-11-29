@@ -698,7 +698,7 @@ function SessionContent() {
                             return {
                                 ...ex,
                                 video_url: ex.video_url || found?.video_url,
-                                sets: ex.sets.map((s: WorkoutSet, i: number) => ({
+                                sets: (ex.sets && ex.sets.length > 0 ? ex.sets : [{ order: 1, weight: 0, reps: 0, completed: false, unit: 'kg', measure: 'reps' } as WorkoutSet]).map((s: WorkoutSet, i: number) => ({
                                     ...s,
                                     order: i + 1,
                                     weight: s.weight || 0,
@@ -749,9 +749,12 @@ function SessionContent() {
                         }]);
                     }
                     setSportMode(plan.sport);
-                });
+                }).finally(() => setIsLoadingData(false));
 
-            } catch (e) { console.error("Error parsing plan", e) }
+            } catch (e) {
+                console.error("Error parsing plan", e);
+                setIsLoadingData(false);
+            }
         }
     }, [searchParams]);
 

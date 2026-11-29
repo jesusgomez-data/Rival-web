@@ -30,16 +30,16 @@ export default function GymPassportStamps({ stamps: initialStamps, isOwner, onSt
     const [isAddModalOpen, setIsAddModalOpen] = useState(false);
     const [saving, setSaving] = useState(false);
 
-    // Sync with initial props & localStorage
+    // Sync with initial props & localStorage (only for owner to prevent leaking stamps onto other profiles)
     useEffect(() => {
         if (initialStamps && initialStamps.length > 0) {
             setStamps(initialStamps);
-            if (typeof window !== 'undefined') {
+            if (isOwner && typeof window !== 'undefined') {
                 try {
                     localStorage.setItem('rivalfit_gym_stamps', JSON.stringify(initialStamps));
                 } catch (e) {}
             }
-        } else if (typeof window !== 'undefined') {
+        } else if (isOwner && typeof window !== 'undefined') {
             try {
                 const cached = localStorage.getItem('rivalfit_gym_stamps');
                 if (cached) {
@@ -50,8 +50,10 @@ export default function GymPassportStamps({ stamps: initialStamps, isOwner, onSt
                     }
                 }
             } catch (e) {}
+        } else {
+            setStamps(initialStamps || []);
         }
-    }, [initialStamps]);
+    }, [initialStamps, isOwner]);
 
     // Form state
     const [gymName, setGymName] = useState('');

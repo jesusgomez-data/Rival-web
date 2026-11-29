@@ -352,14 +352,14 @@ export default function CenterDashboardHome() {
                                         <div className="flex items-center gap-1">
                                             <Link
                                                 href={`/dashboard/gyms/${id}/sedes/${center.id}`}
-                                                className="text-[10px] font-black uppercase tracking-widest p-2 opacity-0 group-hover:opacity-100 transition-opacity text-purple-500 hover:text-purple-400"
+                                                className="text-[10px] font-black uppercase tracking-widest p-2 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity text-purple-500 hover:text-purple-400"
                                             >
                                                 Gestionar
                                             </Link>
                                             {userRole === 'owner' && (
                                                 <button
                                                     onClick={() => handleDeleteCenter(center.id, center.name)}
-                                                    className="p-2 opacity-0 group-hover:opacity-100 transition-opacity text-red-500/50 hover:text-red-500"
+                                                    className="p-2 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity text-red-500/70 hover:text-red-500"
                                                     title="Eliminar Sede"
                                                 >
                                                     <Trash2 className="w-4 h-4" />

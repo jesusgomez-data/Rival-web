@@ -61,7 +61,11 @@ export default function CheckinManager({ centerId, initialClasses, stats, member
     async function handleToggleAttendance(enrollmentId: string, currentAttended: boolean) {
         startTransition(async () => {
             const newVal = !currentAttended;
-            await markMemberAttended(enrollmentId, newVal, centerId);
+            const res = await markMemberAttended(enrollmentId, newVal, centerId);
+            if (res?.error) {
+                window.dispatchEvent(new CustomEvent('center-toast', { detail: { message: res.error, type: 'error' } }));
+                return;
+            }
             setClassData((prev: any) => ({
                 ...prev,
                 enrollments: prev.enrollments.map((e: any) =>
@@ -82,12 +86,14 @@ export default function CheckinManager({ centerId, initialClasses, stats, member
         if (!selectedClass) return;
         startTransition(async () => {
             const res = await quickEnrollAndCheckin(centerId, member.id, selectedClass.id);
-            if (!res.error) {
-                await loadClassData(selectedClass);
-                setSuccessIds(prev => new Set([...prev, member.id]));
-                setLocalStats(s => ({ ...s, todayAttended: s.todayAttended + 1 }));
-                setTimeout(() => setSuccessIds(prev => { const n = new Set(prev); n.delete(member.id); return n; }), 2000);
+            if (res?.error) {
+                window.dispatchEvent(new CustomEvent('center-toast', { detail: { message: res.error, type: 'error' } }));
+                return;
             }
+            await loadClassData(selectedClass);
+            setSuccessIds(prev => new Set([...prev, member.id]));
+            setLocalStats(s => ({ ...s, todayAttended: s.todayAttended + 1 }));
+            setTimeout(() => setSuccessIds(prev => { const n = new Set(prev); n.delete(member.id); return n; }), 2000);
         });
     }
 
@@ -376,11 +382,18 @@ export default function CheckinManager({ centerId, initialClasses, stats, member
                             />
                         </div>
 
-                        {/* Instructions */}
-                        <div className="text-center space-y-2">
+                        {/* Instructions + Print */}
+                        <div className="text-center space-y-3">
                             <p className="text-xs text-gray-400 leading-relaxed font-semibold">
                                 Pide a los atletas que escaneen este código con la cámara de su móvil para registrar su asistencia al instante.
                             </p>
+                            <button
+                                type="button"
+                                onClick={() => window.print()}
+                                className="w-full py-3 rounded-xl bg-brand-red hover:bg-red-600 text-white keep-white font-black text-xs uppercase tracking-widest transition-all"
+                            >
+                                Imprimir Cartel QR
+                            </button>
                             <p className="text-[10px] text-gray-600 font-bold uppercase tracking-widest">
                                 RIVAL FIT · SISTEMA B2B
                             </p>

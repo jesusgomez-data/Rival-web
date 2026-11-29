@@ -180,6 +180,7 @@ function CollapsibleCreatePost({ currentUser, language, refresh }: { currentUser
     const searchParams = useSearchParams();
     const shouldOpenCreate = searchParams.get('create') === 'true';
     const newPostType = searchParams.get('newPost') as 'wod' | 'pr' | null;
+    const [selectedTab, setSelectedTab] = useState<'standard' | 'wod' | 'pr'>(newPostType || 'standard');
 
     const openEditor = (detail: { postId: string; content: string; wodData: any; mediaUrl: any; mediaType: any; cover_url: any }) => {
         const { postId, content, wodData, mediaUrl, mediaType, cover_url } = detail;
@@ -240,27 +241,30 @@ function CollapsibleCreatePost({ currentUser, language, refresh }: { currentUser
     return (
         <div ref={containerRef} className="mb-6 scroll-mt-4">
             {!isOpen ? (
-                <div className="bg-[#0e0e0e] border border-white/[0.07] rounded-3xl overflow-hidden shadow-2xl">
+                <div className="bg-card border border-border rounded-3xl overflow-hidden shadow-lg">
                     {/* Top row: avatar + placeholder */}
                     <button
-                        onClick={() => setIsOpen(true)}
-                        className="w-full flex items-center gap-3 px-4 pt-4 pb-3 hover:bg-white/[0.02] transition-colors"
+                        onClick={() => {
+                            setSelectedTab('standard');
+                            setIsOpen(true);
+                        }}
+                        className="w-full flex items-center gap-3 px-4 pt-4 pb-3 hover:bg-muted/50 transition-colors"
                     >
-                        <div className="w-9 h-9 rounded-full border border-white/10 bg-black/40 overflow-hidden relative shrink-0">
+                        <div className="w-9 h-9 rounded-full border border-border bg-muted overflow-hidden relative shrink-0">
                             {currentUser?.user_metadata?.avatar_url ? (
                                 <Image src={currentUser.user_metadata.avatar_url} alt="User" fill className="object-cover" />
                             ) : (
-                                <div className="w-full h-full flex items-center justify-center text-[10px] bg-zinc-800 font-black text-zinc-500">ME</div>
+                                <div className="w-full h-full flex items-center justify-center text-[10px] bg-muted font-black text-muted-foreground">ME</div>
                             )}
                         </div>
-                        <span className="flex-1 text-left text-white/25 text-sm font-medium">¿Qué vas a publicar hoy?</span>
+                        <span className="flex-1 text-left text-muted-foreground text-sm font-medium">¿Qué vas a publicar hoy?</span>
                         <div className="w-7 h-7 rounded-xl bg-brand-red flex items-center justify-center shadow-[0_0_12px_rgba(220,38,38,0.4)] shrink-0">
-                            <Plus className="w-4 h-4 text-white" />
+                            <Plus className="w-4 h-4 text-white keep-white" />
                         </div>
                     </button>
 
                     {/* Content type quick-pick row */}
-                    <div className="grid grid-cols-4 border-t border-white/[0.05] divide-x divide-white/[0.05]">
+                    <div className="grid grid-cols-4 border-t border-border divide-x divide-border">
                         {POST_ACTIONS.map(action => (
                             <button
                                 key={action.tab}
@@ -270,15 +274,16 @@ function CollapsibleCreatePost({ currentUser, language, refresh }: { currentUser
                                         document.getElementById('story-bar')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
                                         window.dispatchEvent(new CustomEvent('open-story-creator'));
                                     } else {
+                                        setSelectedTab(action.tab as 'standard' | 'wod' | 'pr');
                                         setIsOpen(true);
                                         setTimeout(() => containerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80);
                                     }
                                 }}
-                                className="flex flex-col items-center gap-1.5 py-3 px-2 hover:bg-white/[0.04] transition-colors active:bg-white/[0.06]"
+                                className="flex flex-col items-center gap-1.5 py-3 px-2 hover:bg-muted/50 transition-colors active:bg-muted"
                             >
                                 <span className="text-xl leading-none">{action.emoji}</span>
                                 <span className={`text-[10px] font-black uppercase leading-none ${action.color}`}>{action.label}</span>
-                                <span className="text-[8px] text-white/20 font-medium leading-none">{action.sub}</span>
+                                <span className="text-[8px] text-muted-foreground font-medium leading-none">{action.sub}</span>
                             </button>
                         ))}
                     </div>
@@ -299,6 +304,7 @@ function CollapsibleCreatePost({ currentUser, language, refresh }: { currentUser
                             onClick={() => {
                                 setIsOpen(false);
                                 setRepostData(null);
+                                setEditMode(null);
                             }}
                             className="text-[9px] md:text-[10px] font-black uppercase tracking-widest text-gray-500 hover:text-white transition-all flex items-center gap-1.5 group bg-white/5 px-2.5 py-1.5 rounded-full border border-white/5 hover:border-white/20 shadow-sm shrink-0"
                         >
@@ -316,7 +322,7 @@ function CollapsibleCreatePost({ currentUser, language, refresh }: { currentUser
                         }}
                         initialPostType={
                             editMode ? (repostData?.media_type === 'wod' || repostData?.post_type === 'wod' ? 'wod' : repostData?.media_type === 'pr' ? 'pr' : 'standard') :
-                            (repostData && (repostData.media_type === 'wod' || repostData.post_type === 'wod') ? 'wod' : (newPostType || 'standard'))
+                            (repostData && (repostData.media_type === 'wod' || repostData.post_type === 'wod') ? 'wod' : (selectedTab || newPostType || 'standard'))
                         }
                         initialData={repostData}
                         editingPostId={editMode?.id}
@@ -387,6 +393,7 @@ export default function DashboardHome() {
         repostMap: {} as Record<string, any>,
     });
     const [refreshKey, setRefreshKey] = useState(0);
+    const [feedLimit, setFeedLimit] = useState(15);
     const [feedLoading, setFeedLoading] = useState(true);
     // Cache the auth user to avoid repeated auth.getUser() calls across loadData + fetchFeed
     const currentUserRef = useRef<any>(null);
@@ -603,14 +610,14 @@ export default function DashboardHome() {
                 .select(`
                     id, user_id, caption, media_url, media_type, post_type,
                     wod_data, workout_id, music_url, music_title, music_artist,
-                    created_at, view_count,
+                    cover_url, thumbnail_url, created_at, view_count,
                     profiles:user_id (id, username, full_name, avatar_url, level, is_official),
                     workouts:workout_id (*),
                     likes:likes(count),
                     comments:comments(count)
                 `)
                 .order('created_at', { ascending: false })
-                .limit(15);
+                .limit(feedLimit);
 
             let followedIds = followedIdsRef.current;
             let officialIds = officialIdsRef.current;
@@ -741,7 +748,7 @@ export default function DashboardHome() {
                     caption: p.caption,
                     initialLikes: p.likes_count || 0,
                     hasLikedInitial: p.has_liked || false,
-                    commentsCount: p.comments_count || 0,
+                    commentsCount: p.comments?.[0]?.count ?? p.comments_count ?? 0,
                     currentUserId: data.currentUser?.id,
                     authorId: p.user_id,
                 }))
@@ -759,6 +766,13 @@ export default function DashboardHome() {
         window.addEventListener('open-reels', handler)
         return () => window.removeEventListener('open-reels', handler)
     }, [data.feedPosts, data.currentUser])
+
+    // Auto-refresh feed when background UploadContext finishes creating a post
+    useEffect(() => {
+        const onPostCreated = () => setRefreshKey(k => k + 1);
+        window.addEventListener('feed-post-created', onPostCreated);
+        return () => window.removeEventListener('feed-post-created', onPostCreated);
+    }, []);
 
     if (loading) {
         return (
@@ -1033,6 +1047,21 @@ export default function DashboardHome() {
                                         </div>
                                     )});
                                 })()}
+                                {data.feedPosts.length >= feedLimit && (
+                                    <div className="pt-2 pb-6 flex justify-center">
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                setFeedLimit(prev => prev + 15);
+                                                setRefreshKey(k => k + 1);
+                                            }}
+                                            disabled={feedLoading}
+                                            className="px-6 py-3 rounded-2xl bg-card border border-border hover:border-brand-red/40 text-xs font-black uppercase tracking-widest text-foreground transition-all disabled:opacity-50"
+                                        >
+                                            {feedLoading ? 'Cargando...' : 'Cargar más publicaciones'}
+                                        </button>
+                                    </div>
+                                )}
                             </div>
                         ) : (
                             <FeedEmptyGuide onExplore={() => { window.location.href = '/dashboard/explore'; }} />
@@ -1114,7 +1143,7 @@ export default function DashboardHome() {
                                                 </div>
                                             </div>
                                             {isPending && !isChallenger && (
-                                                <button onClick={async () => { await acceptDuel(duel.id); window.location.reload(); }} className="mt-4 w-full py-3 bg-brand-red text-white rounded-xl text-xs font-black uppercase tracking-widest shadow-glow hover:scale-105 active:scale-95 transition-all">
+                                                <button onClick={async () => { await acceptDuel(duel.id); loadData(); }} className="mt-4 w-full py-3 bg-brand-red text-white keep-white rounded-xl text-xs font-black uppercase tracking-widest shadow-glow hover:scale-105 active:scale-95 transition-all">
                                                     {language === 'es' ? 'Aceptar Duelo' : 'Accept Duel'}
                                                 </button>
                                             )}

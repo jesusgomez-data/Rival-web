@@ -38,15 +38,6 @@ export default function ScheduleManager({ centerId, initialClasses, coaches, use
 
     const isMultiCenter = organizationDetails?.is_multi_center;
     const canEdit = userRole === 'owner' || userRole === 'head_coach';
-    const [isSyncing, setIsSyncing] = useState(false);
-
-    const handleSyncCalendar = () => {
-        setIsSyncing(true);
-        setTimeout(() => {
-            setIsSyncing(false);
-            alert("Sincronización con Google Calendar activada correctamente. Tus clases aparecerán en tu calendario personal.");
-        }, 1500);
-    };
 
     // Form State
     const [formData, setFormData] = useState({
@@ -118,15 +109,18 @@ export default function ScheduleManager({ centerId, initialClasses, coaches, use
         });
         setIsSaving(false);
         if (res.error) {
-            alert(res.error);
+            window.dispatchEvent(new CustomEvent('center-toast', { detail: { message: res.error, type: 'error' } }));
         } else {
             setShowModal(false);
             const [y, m, d] = formData.date.split('-').map(Number);
             const newDate = new Date(y, m - 1, d);
             setCurrentDate(newDate);
             const { start, end } = getWeekRange(newDate);
-            const fresh = await getClassesRange(centerId, start.toISOString(), end.toISOString());
+            const idToFetch = selectedCenterId || centerId;
+            const isSede = !!selectedCenterId;
+            const fresh = await getClassesRange(idToFetch, start.toISOString(), end.toISOString(), isSede);
             setClasses(fresh);
+            window.dispatchEvent(new CustomEvent('center-toast', { detail: { message: 'Clase creada correctamente ✓', type: 'success' } }));
         }
     }
 
@@ -220,19 +214,11 @@ export default function ScheduleManager({ centerId, initialClasses, coaches, use
                     {canEdit && (
                         <div className="flex items-center gap-2">
                             <button
-                                onClick={handleSyncCalendar}
-                                disabled={isSyncing}
-                                className="hidden sm:flex items-center gap-2 bg-muted border border-border text-foreground px-3 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-muted/80 transition-all"
-                            >
-                                <RefreshCw className={`w-3.5 h-3.5 text-brand-red ${isSyncing ? 'animate-spin' : ''}`} />
-                                {isSyncing ? 'Sincronizando...' : 'Google Sync'}
-                            </button>
-                            <button
                                 onClick={() => openCreateModal()}
-                                className="bg-brand-red text-white px-4 py-2 rounded-xl text-xs font-black uppercase tracking-widest flex items-center gap-2 hover:bg-red-600 transition-all shadow-lg shadow-brand-red/20"
+                                className="bg-brand-red text-white keep-white px-4 py-2 rounded-xl text-xs font-black uppercase tracking-widest flex items-center gap-2 hover:bg-red-600 transition-all shadow-lg shadow-brand-red/20"
                             >
                                 <Plus className="w-4 h-4" />
-                                {organizationDetails?.center_type === 'personal_trainer' ? 'Nueva Cita' : '+ Add Class'}
+                                {organizationDetails?.center_type === 'personal_trainer' ? 'Nueva Cita' : 'Nueva Clase'}
                             </button>
                         </div>
                     )}
@@ -293,7 +279,7 @@ export default function ScheduleManager({ centerId, initialClasses, coaches, use
                                         <div className="text-[10px] uppercase font-bold tracking-widest text-muted-foreground">
                                             {d.toLocaleDateString('es-ES', { weekday: 'short' })}
                                         </div>
-                                        <div className={`text-xl font-black mt-0.5 ${isToday(d) ? 'text-brand-red' : isTuesday(d) ? 'text-red-500' : 'text-foreground'}`}>
+                                        <div className={`text-xl font-black mt-0.5 ${isToday(d) ? 'text-brand-red' : 'text-foreground'}`}>
                                             {d.getDate()}
                                         </div>
                                     </div>

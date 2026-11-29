@@ -19,6 +19,7 @@ import type { EmojiClickData } from 'emoji-picker-react';
 import { createClient } from "@/utils/supabase/client";
 import { clsx } from "clsx";
 import { useTheme } from "../ThemeContext";
+import { showToast } from "@/components/GlobalToast";
 import { isImageUrl } from "@/lib/utils";
 import { useStories } from "./stories/StoryContext";
 import MentionText from "@/components/MentionText";
@@ -106,9 +107,14 @@ function ShareButton({
     }, []);
 
     const handleShareLink = () => {
-        const url = `${window.location.origin}/dashboard`;
-        if (navigator.share) navigator.share({ title: 'RIVAL', url });
-        else { navigator.clipboard.writeText(url); alert("Copiado!"); }
+        const url = postId
+            ? `${window.location.origin}/dashboard/post/${postId}`
+            : `${window.location.origin}/dashboard`;
+        if (navigator.share) navigator.share({ title: 'RIVAL', url }).catch(() => {});
+        else {
+            navigator.clipboard.writeText(url).catch(() => {});
+            showToast("Enlace copiado al portapapeles", "success");
+        }
         setIsOpen(false);
     };
 
@@ -222,16 +228,16 @@ function ShareButton({
                         <div className="flex justify-center pt-3 pb-1 md:hidden">
                             <div className="w-10 h-1 rounded-full bg-white/20" />
                         </div>
-                        <button onClick={handleShareLink} className="w-full text-left px-5 py-4 text-[10px] font-black uppercase tracking-widest text-gray-300 hover:bg-white/10 hover:text-white flex items-center gap-3">
+                        <button onClick={handleShareLink} className="w-full text-left px-5 py-4 text-[10px] font-black uppercase tracking-widest text-foreground hover:bg-muted flex items-center gap-3">
                             <Share2 className="w-4 h-4" /> Compartir enlace
                         </button>
-                        <button onClick={handleShareToStory} className="w-full text-left px-5 py-4 text-[10px] font-black uppercase tracking-widest text-gray-300 hover:bg-white/10 hover:text-white flex items-center gap-3 border-t border-white/5">
+                        <button onClick={handleShareToStory} className="w-full text-left px-5 py-4 text-[10px] font-black uppercase tracking-widest text-foreground hover:bg-muted flex items-center gap-3 border-t border-border">
                             <Plus className="w-4 h-4" /> Enviar a Mis Historias
                         </button>
-                        <button onClick={() => { setIsOpen(false); onRepostClick?.(); }} className="w-full text-left px-5 py-4 text-[10px] font-black uppercase tracking-widest text-brand-red hover:bg-brand-red/10 flex items-center gap-3 border-t border-white/5">
+                        <button onClick={() => { setIsOpen(false); onRepostClick?.(); }} className="w-full text-left px-5 py-4 text-[10px] font-black uppercase tracking-widest text-brand-red hover:bg-brand-red/10 flex items-center gap-3 border-t border-border">
                             <Repeat className="w-4 h-4" /> Repostear
                         </button>
-                        <button onClick={() => { setIsOpen(false); onMessageClick?.(); }} className="w-full text-left px-5 py-4 text-[10px] font-black uppercase tracking-widest text-gray-300 hover:bg-white/10 hover:text-white flex items-center gap-3 border-t border-white/5">
+                        <button onClick={() => { setIsOpen(false); onMessageClick?.(); }} className="w-full text-left px-5 py-4 text-[10px] font-black uppercase tracking-widest text-foreground hover:bg-muted flex items-center gap-3 border-t border-border">
                             <MessageSquare className="w-4 h-4" /> Enviar Mensaje
                         </button>
                         <button
@@ -1458,7 +1464,7 @@ const FeedPost = memo(function FeedPost({ postId, username, user, action, time, 
                     ref={audioRef}
                     src={music_url}
                     loop
-                    preload="auto"
+                    preload="none"
                     playsInline
                     onPlay={() => setIsPlaying(true)}
                     onPause={() => setIsPlaying(false)}
@@ -1542,9 +1548,11 @@ const FeedPost = memo(function FeedPost({ postId, username, user, action, time, 
                     </button>
                     {showMenu && (
                         <div className="absolute right-0 top-full mt-2 w-52 bg-card border border-border rounded-2xl shadow-2xl z-[101] overflow-hidden animate-in zoom-in-95">
-                            <button onClick={handleEditClick} className="w-full px-5 py-4 text-left text-[11px] font-black text-white hover:bg-brand-red flex items-center gap-3 border-b border-white/5">
-                                <Edit2 className="w-4 h-4" /> EDITAR
-                            </button>
+                            {isOwner && (
+                                <button onClick={handleEditClick} className="w-full px-5 py-4 text-left text-[11px] font-black text-foreground hover:bg-brand-red hover:text-white flex items-center gap-3 border-b border-border transition-colors">
+                                    <Edit2 className="w-4 h-4" /> EDITAR
+                                </button>
+                            )}
                             {/* Solo tiene sentido "descargar" cuando el post tiene una foto/video
                                 real detras (photoUrl resuelto). Un post de WOD/PR/resultado de
                                 clase no tiene un archivo de medios que bajar — su "image" es el

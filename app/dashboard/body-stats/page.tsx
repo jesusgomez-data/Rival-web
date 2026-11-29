@@ -247,15 +247,23 @@ export default function BodyStatsPage() {
             {/* Header */}
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
                 <div>
-                    <h1 className="text-4xl font-heading font-black text-white tracking-tighter uppercase italic">Body Stats</h1>
-                    <p className="text-gray-500 text-sm mt-1">Progreso físico real. Sin filtros, sin excusas.</p>
+                    <h1 className="text-4xl font-heading font-black text-foreground tracking-tighter uppercase italic">Salud &amp; Medidas</h1>
+                    <p className="text-muted-foreground text-sm mt-1">Progreso físico real. Sin filtros, sin excusas.</p>
                 </div>
-                <button
-                    onClick={() => setShowLogModal(true)}
-                    className="flex items-center gap-2 bg-brand-red text-white px-6 py-3 rounded-2xl font-black text-sm uppercase tracking-widest hover:bg-red-600 transition-all shadow-[0_0_20px_rgba(220,38,38,0.3)]"
-                >
-                    <Plus className="w-4 h-4" /> Registrar Medición
-                </button>
+                <div className="flex flex-wrap gap-3">
+                    <a
+                        href="/dashboard/nutrition"
+                        className="flex items-center gap-2 bg-card border border-border text-foreground px-4 py-3 rounded-2xl font-black text-xs uppercase tracking-widest hover:border-brand-red/40 transition-all"
+                    >
+                        Nutrición &amp; Macros
+                    </a>
+                    <button
+                        onClick={() => setShowLogModal(true)}
+                        className="flex items-center gap-2 bg-brand-red text-white keep-white px-6 py-3 rounded-2xl font-black text-sm uppercase tracking-widest hover:bg-red-600 transition-all shadow-[0_0_20px_rgba(220,38,38,0.3)]"
+                    >
+                        <Plus className="w-4 h-4" /> Registrar Medición
+                    </button>
+                </div>
             </div>
 
             {/* Stats Row */}
@@ -353,13 +361,13 @@ export default function BodyStatsPage() {
                                         </p>
                                     </div>
                                     <div className="flex items-center gap-2">
-                                        {i > 0 && history[i - 1]?.weight_kg && entry.weight_kg && (
+                                        {i < history.length - 1 && history[i + 1]?.weight_kg && entry.weight_kg && (
                                             <span className={clsx("text-sm font-black flex items-center gap-1",
-                                                entry.weight_kg < history[i - 1].weight_kg ? "text-green-500" : "text-red-400")}>
-                                                {entry.weight_kg < history[i - 1].weight_kg
+                                                entry.weight_kg < history[i + 1].weight_kg ? "text-green-500" : "text-red-400")}>
+                                                {entry.weight_kg < history[i + 1].weight_kg
                                                     ? <ArrowDownRight className="w-4 h-4" />
                                                     : <ArrowUpRight className="w-4 h-4" />}
-                                                {Math.abs(entry.weight_kg - history[i - 1].weight_kg).toFixed(1)} kg
+                                                {Math.abs(entry.weight_kg - history[i + 1].weight_kg).toFixed(1)} kg
                                             </span>
                                         )}
                                         <span className="text-[10px] text-gray-600 font-bold">Ver →</span>

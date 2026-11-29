@@ -3027,7 +3027,7 @@ export default function StoryBar({ currentUser, hideBar = false }: { currentUser
                     {/* Next story in current deck */}
                     {currentUserStories?.stories?.[activeStoryIndex + 1] && (
                         currentUserStories.stories[activeStoryIndex + 1].media_type === 'video' ? (
-                            <video src={currentUserStories.stories[activeStoryIndex + 1].media_url} preload="auto" muted />
+                            <video src={currentUserStories.stories[activeStoryIndex + 1].media_url} preload="metadata" muted />
                         ) : (
                             <img src={currentUserStories.stories[activeStoryIndex + 1].media_url} alt="" />
                         )
@@ -3035,7 +3035,7 @@ export default function StoryBar({ currentUser, hideBar = false }: { currentUser
                     {/* First story of next user's deck */}
                     {userStories[selectedUserIndex + 1]?.stories?.[0] && (
                         userStories[selectedUserIndex + 1].stories[0].media_type === 'video' ? (
-                            <video src={userStories[selectedUserIndex + 1].stories[0].media_url} preload="auto" muted />
+                            <video src={userStories[selectedUserIndex + 1].stories[0].media_url} preload="metadata" muted />
                         ) : (
                             <img src={userStories[selectedUserIndex + 1].stories[0].media_url} alt="" />
                         )

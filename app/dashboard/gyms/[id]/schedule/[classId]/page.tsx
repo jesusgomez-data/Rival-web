@@ -58,7 +58,7 @@ export default async function ClassDetailPage({ params }: { params: { id: string
                                 </div>
                                 <div className="flex items-center gap-2">
                                     <User className="w-4 h-4 text-brand-red shrink-0" />
-                                    <span className="truncate">Coach {classData.coach?.full_name || classData.coach_name || 'Jesus Gomez'}</span>
+                                    <span className="truncate">Coach: {classData.coach?.full_name || classData.coach_name || 'Sin asignar'}</span>
                                 </div>
                             </div>
                         </div>

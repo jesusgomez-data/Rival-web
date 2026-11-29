@@ -795,29 +795,19 @@ function WodCard({ data, userName, publishDate, postId, completionsCount = 0, ha
 
                             <div className="flex flex-col gap-2">
                                 <div className="flex gap-2">
-                                    {hasCompleted && (
+                                    {postId && (
                                         <button
-                                            onClick={() => {
-                                                if (postId) {
-                                                    setShowWODTracker(true);
-                                                } else {
-                                                    window.dispatchEvent(new CustomEvent('repost-wod', {
-                                                        detail: {
-                                                            ...data,
-                                                            post_type: 'wod',
-                                                            postId: postId
-                                                        }
-                                                    }));
-                                                }
-                                            }}
+                                            onClick={() => setShowWODTracker(true)}
                                             className={cn(
-                                                "flex-1 bg-white/5 hover:bg-white/10 border border-white/5 rounded-2xl px-6 py-4 flex items-center justify-center gap-2 transition-all active:scale-95 group/track",
-                                                "border-green-500/50 hover:bg-green-500/5"
+                                                "flex-1 border rounded-2xl px-6 py-4 flex items-center justify-center gap-2 transition-all active:scale-95 group/track",
+                                                hasCompleted
+                                                    ? "bg-white/5 border-green-500/50 hover:bg-green-500/10"
+                                                    : "bg-brand-red hover:bg-red-600 border-brand-red text-white keep-white shadow-glow"
                                             )}
                                         >
-                                            <Edit2 className="w-4 h-4 text-green-500" />
-                                            <span className="text-[8px] font-black text-gray-300 uppercase tracking-widest whitespace-nowrap">
-                                                EDITAR MI RESULTADO
+                                            <Edit2 className={cn("w-4 h-4", hasCompleted ? "text-green-500" : "text-white")} />
+                                            <span className={cn("text-[9px] font-black uppercase tracking-widest whitespace-nowrap", hasCompleted ? "text-gray-300" : "text-white")}>
+                                                {hasCompleted ? 'EDITAR MI RESULTADO' : 'REGISTRAR RESULTADO'}
                                             </span>
                                         </button>
                                     )}

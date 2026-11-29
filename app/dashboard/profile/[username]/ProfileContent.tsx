@@ -91,7 +91,7 @@ export default function ProfileContent({
 
     useEffect(() => {
         async function fetchCalendar() {
-            if (!user) return;
+            if (!user || !canViewContent || activeTab !== 'calendar') return;
             setLoadingCalendar(true);
             try {
                 // Anyone can view the scheduled workouts of the profile owner,
@@ -111,7 +111,7 @@ export default function ProfileContent({
             }
         }
         fetchCalendar();
-    }, [profile.id, user]);
+    }, [profile.id, user, canViewContent, activeTab]);
 
     const handleDiscardWorkout = async (workout: any) => {
         if (!user || user.id !== profile.id) return;

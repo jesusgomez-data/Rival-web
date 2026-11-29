@@ -235,7 +235,10 @@ export default function WodManager({ centerId, initialPosts, center, userRole }:
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        if (!warmup.trim() && blocks.length === 0) return;
+        if (!warmup.trim() && blocks.length === 0) {
+            window.dispatchEvent(new CustomEvent('center-toast', { detail: { message: 'Añade al menos un bloque o calentamiento antes de publicar el WOD.', type: 'error' } }));
+            return;
+        }
         setIsPosting(true);
 
         const formData = new FormData();

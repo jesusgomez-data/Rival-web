@@ -8,6 +8,7 @@
  */
 
 import { useState, useEffect, useRef } from "react";
+import { showToast } from "@/components/GlobalToast";
 import { X, Dumbbell, Clock, Zap, Loader2, Repeat, Weight, Hash } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import PartnerTagField, { type TaggedProfile } from "@/components/PartnerTagField";
@@ -220,15 +221,15 @@ export default function WODTrackerModal({
       const data = await response.json();
 
       if (data.success) {
-        alert(isEditing ? "¡Resultado actualizado! 🎉" : "¡WOD completado! 🎉");
+        showToast(isEditing ? "¡Resultado actualizado! 🎉" : "¡WOD completado! 🎉", "success");
         onSuccess?.();
         onClose();
       } else {
-        alert(data.error || "Error al guardar");
+        showToast(data.error || "Error al guardar", "error");
       }
     } catch (error) {
       console.error("Error:", error);
-      alert("Error al completar WOD");
+      showToast("Error al completar WOD", "error");
     } finally {
       setIsSubmitting(false);
     }
@@ -249,7 +250,7 @@ export default function WODTrackerModal({
           initial={{ scale: 0.9, y: 20 }}
           animate={{ scale: 1, y: 0 }}
           exit={{ scale: 0.9, y: 20 }}
-          className="bg-gradient-to-br from-gray-900 to-black border border-white/10 rounded-3xl p-6 max-w-md w-full"
+          className="dark-section bg-gradient-to-br from-gray-900 to-black border border-white/10 rounded-3xl p-6 max-w-md w-full"
           onClick={(e) => e.stopPropagation()}
         >
           {/* Header */}

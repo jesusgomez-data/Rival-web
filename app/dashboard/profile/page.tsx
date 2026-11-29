@@ -22,8 +22,8 @@ import StoryBar from "../stories/StoryBar";
 import { createStory } from "../stories/actions";
 import { Plus, Brain } from "lucide-react";
 import { clsx } from "clsx";
-import SkillTree from "./SkillTree";
-import HealthHub from "./HealthHub";
+const SkillTree = dynamic(() => import("./SkillTree"), { ssr: false });
+const HealthHub = dynamic(() => import("./HealthHub"), { ssr: false });
 import AthleteCard from "@/components/AthleteCard";
 import { getAthleteCardStats } from "../wellness-actions";
 import { getUserBadges, getUserGear, addGearItem, toggleGearActive, deleteGearItem, checkAndAwardBadges, seedDemoGear } from "./badge-actions";
@@ -488,7 +488,7 @@ export default function ProfilePage() {
                     throw error;
                 }
             } else {
-                setProfile((prev: any) => ({ ...prev, username: formData.username }));
+                setProfile((prev: any) => ({ ...prev, ...formData, featured_rms: featuredRms }));
                 showToast('success', 'Perfil guardado correctamente ✓');
                 window.dispatchEvent(new CustomEvent('profile-updated'));
                 router.refresh();
@@ -1124,6 +1124,14 @@ export default function ProfilePage() {
                                 <Edit2 className="w-3 h-3 text-red-500" /> EDITAR ID
                             </button>
 
+                            <button
+                                onClick={() => setIdentityTab(identityTab === 'settings' ? 'activity' : 'settings')}
+                                className="flex items-center justify-center gap-1.5 bg-card hover:bg-muted text-foreground text-[10px] font-black uppercase tracking-widest px-3 py-2 rounded-xl border border-border transition-all active:scale-95 cursor-pointer"
+                                title="Editar perfil, privacidad y ajustes"
+                            >
+                                <Settings className="w-3 h-3 text-brand-red" /> AJUSTES
+                            </button>
+
                             {hasOrgs && (
                                 <Link
                                     href="/dashboard/gyms"
@@ -1153,10 +1161,14 @@ export default function ProfilePage() {
 
                         {/* Coach */}
                         {activeCoach ? (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[8px] sm:text-[9px] font-black uppercase tracking-wider bg-[#0d1017] text-emerald-300 border border-emerald-500/30 hover:border-emerald-500/50 transition-all shadow-inner shrink-0">
+                            <button
+                                type="button"
+                                onClick={() => setIdentityTab('affiliations')}
+                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[8px] sm:text-[9px] font-black uppercase tracking-wider bg-[#0d1017] text-emerald-300 border border-emerald-500/30 hover:border-emerald-500/60 transition-all shadow-inner shrink-0 cursor-pointer"
+                            >
                                 <HeartHandshake className="w-2.5 h-2.5 text-emerald-400" />
                                 COACH: {activeCoach.professional?.full_name}
-                            </span>
+                            </button>
                         ) : (
                             <button
                                 onClick={() => setIdentityTab('affiliations')}
@@ -1170,13 +1182,14 @@ export default function ProfilePage() {
             </div>
 
             {/* ── UNIFIED TAB NAVIGATION (ICON-ONLY RIVALFIT STYLE) ── */}
-            <div className="sticky top-[60px] z-30 -mx-4 md:mx-0 bg-black/95 backdrop-blur-xl border-b border-white/[0.08]">
-                <div className="grid grid-cols-4 w-full">
+            <div className="sticky top-[60px] z-30 -mx-4 md:mx-0 bg-card/95 backdrop-blur-xl border-b border-border">
+                <div className="grid grid-cols-5 w-full">
                     {[
                         { id: 'activity', label: 'Entrenamientos & Actividad', icon: List },
                         { id: 'gallery', label: 'Galería & Medallas', icon: LayoutGrid },
                         { id: 'prs', label: 'Récords & Rendimiento', icon: Activity },
                         { id: 'competitions', label: 'Competencias & Agenda', icon: Calendar },
+                        { id: 'settings', label: 'Ajustes y Editar Perfil', icon: Settings },
                     ].map((tab) => {
                         const Icon = tab.icon;
                         const isActive = identityTab === tab.id;
@@ -1185,7 +1198,7 @@ export default function ProfilePage() {
                                 key={tab.id}
                                 onClick={() => setIdentityTab(tab.id as any)}
                                 className={`relative flex items-center justify-center py-4 transition-colors cursor-pointer group ${
-                                    isActive ? 'text-white' : 'text-gray-500 hover:text-gray-300'
+                                    isActive ? 'text-foreground' : 'text-muted-foreground hover:text-foreground'
                                 }`}
                                 title={tab.label}
                             >

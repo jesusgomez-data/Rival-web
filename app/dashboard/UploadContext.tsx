@@ -268,6 +268,9 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
 
             if (res?.error) throw new Error(res.error);
             setUploads(prev => prev.map(u => u.id === id ? { ...u, status: 'completed', progress: 100 } : u));
+            if (typeof window !== 'undefined') {
+                window.dispatchEvent(new CustomEvent('feed-post-created'));
+            }
             if (data.postType === 'pr' && res?.prDetails && res.prDetails.isNewPR) {
                 setCelebrationPRs([res.prDetails]);
                 setCelebrationUser(res.prDetails.userName || data.currentUser?.username || data.currentUser?.full_name || data.currentUser?.email?.split('@')[0] || "Atleta");
@@ -376,6 +379,9 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
             if (dbError) throw dbError;
 
             setUploads(prev => prev.map(u => u.id === id ? { ...u, status: 'completed', progress: 100, caption: '¡Historia subida!' } : u));
+            if (typeof window !== 'undefined') {
+                window.dispatchEvent(new CustomEvent('story-created'));
+            }
             setTimeout(() => setUploads(prev => prev.filter(u => u.id !== id)), 5000);
 
         } catch (error: any) {

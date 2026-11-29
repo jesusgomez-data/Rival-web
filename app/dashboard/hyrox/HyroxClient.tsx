@@ -398,11 +398,11 @@ export default function HyroxClient({ initialResults, competitions, isAdmin, ini
                     <div className="h-48">
                         <ResponsiveContainer width="100%" height="100%">
                             <LineChart data={chartData} margin={{ top: 5, right: 10, left: -20, bottom: 0 }}>
-                                <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
+                                <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
                                 <XAxis dataKey="date" tick={{ fontSize: 10, fill: '#888' }} />
                                 <YAxis tick={{ fontSize: 10, fill: '#888' }} domain={['dataMin - 3', 'dataMax + 3']} />
                                 <Tooltip
-                                    contentStyle={{ background: '#111', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 12, fontSize: 12 }}
+                                    contentStyle={{ background: 'var(--card)', border: '1px solid var(--border)', color: 'var(--foreground)', borderRadius: 12, fontSize: 12 }}
                                     formatter={(v: any) => [`${v} min`, 'Tiempo']}
                                 />
                                 <Line type="monotone" dataKey="minutos" stroke="#E11D48" strokeWidth={2.5} dot={{ fill: '#E11D48', r: 4 }} />

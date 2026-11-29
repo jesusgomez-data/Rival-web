@@ -266,7 +266,7 @@ export default function CenterProfileSettingsPage({ params }: { params: Promise<
             )}
 
             {/* ── Cover / Header ── */}
-            <div className={`relative rounded-3xl overflow-hidden border border-white/10 shadow-2xl ${isRepositioning ? 'cursor-ns-resize' : ''}`}>
+            <div className={`dark-section relative rounded-3xl overflow-hidden border border-white/10 shadow-2xl ${isRepositioning ? 'cursor-ns-resize' : ''}`}>
                 <div className="h-64 sm:h-72 relative select-none"
                     onMouseDown={handleMouseDown} onMouseMove={handleMouseMove}
                     onMouseUp={handleMouseUp} onMouseLeave={handleMouseUp}>

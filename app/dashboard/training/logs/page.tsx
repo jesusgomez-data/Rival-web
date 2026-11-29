@@ -120,8 +120,8 @@ function WorkoutLogsContent() {
                     <p className="text-gray-500 text-sm mb-6">
                         {dateFilter ? `No se encontraron entrenamientos para el día ${dateFilter}.` : 'Todavía no has registrado ninguna sesión, soldado.'}
                     </p>
-                    <Link href="/dashboard" className="bg-white text-black px-8 py-3 rounded-xl font-black text-xs uppercase tracking-widest hover:bg-brand-red hover:text-white transition-all">
-                        Publicar un Entrenamiento
+                    <Link href="/dashboard/training/session" className="inline-block bg-brand-red text-white keep-white px-8 py-3 rounded-xl font-black text-xs uppercase tracking-widest hover:bg-red-600 transition-all">
+                        Registrar un Entrenamiento
                     </Link>
                 </div>
             ) : (

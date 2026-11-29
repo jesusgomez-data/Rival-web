@@ -98,8 +98,8 @@ export default function NutritionPage() {
         await updateNutritionLog({
             target_calories: parseInt(targetForm.calories) || suggestedTDEE,
             target_protein_g: parseInt(targetForm.protein) || suggestedProtein,
-            target_carbs_g: parseInt(targetForm.carbs) || 0,
-            target_fat_g: parseInt(targetForm.fat) || 0,
+            target_carbs_g: targetForm.carbs !== '' ? (parseInt(targetForm.carbs) || 0) : targets.carbs,
+            target_fat_g: targetForm.fat !== '' ? (parseInt(targetForm.fat) || 0) : targets.fat,
             target_water_ml: parseInt(targetForm.water) || 2500,
         });
         const todayLog = await getTodayNutrition();
@@ -119,14 +119,17 @@ export default function NutritionPage() {
         <div className="space-y-8 pb-20 max-w-5xl mx-auto">
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
                 <div>
-                    <h1 className="text-4xl font-heading font-black text-white tracking-tighter uppercase italic">Nutrición</h1>
-                    <p className="text-gray-500 text-sm mt-1 capitalize">{today}</p>
+                    <h1 className="text-4xl font-heading font-black text-foreground tracking-tighter uppercase italic">Nutrición</h1>
+                    <p className="text-muted-foreground text-sm mt-1 capitalize">{today}</p>
                 </div>
-                <div className="flex gap-3">
-                    <button onClick={() => setShowSetupModal(true)} className="flex items-center gap-2 bg-white/5 border border-white/10 text-gray-300 px-4 py-3 rounded-2xl font-black text-sm uppercase tracking-widest hover:bg-white/10 transition-all">
+                <div className="flex flex-wrap gap-3">
+                    <a href="/dashboard/body-stats" className="flex items-center gap-2 bg-card border border-border text-foreground px-4 py-3 rounded-2xl font-black text-xs uppercase tracking-widest hover:border-brand-red/40 transition-all">
+                        Salud &amp; Medidas
+                    </a>
+                    <button onClick={() => setShowSetupModal(true)} className="flex items-center gap-2 bg-card border border-border text-foreground px-4 py-3 rounded-2xl font-black text-sm uppercase tracking-widest hover:bg-muted transition-all">
                         <Settings className="w-4 h-4" /> Metas
                     </button>
-                    <button onClick={() => setShowLogModal(true)} className="flex items-center gap-2 bg-brand-red text-white px-6 py-3 rounded-2xl font-black text-sm uppercase tracking-widest hover:bg-red-600 transition-all shadow-[0_0_20px_rgba(220,38,38,0.3)]">
+                    <button onClick={() => setShowLogModal(true)} className="flex items-center gap-2 bg-brand-red text-white keep-white px-6 py-3 rounded-2xl font-black text-sm uppercase tracking-widest hover:bg-red-600 transition-all shadow-[0_0_20px_rgba(220,38,38,0.3)]">
                         <Plus className="w-4 h-4" /> Registrar
                     </button>
                 </div>

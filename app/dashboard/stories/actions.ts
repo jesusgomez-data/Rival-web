@@ -260,8 +260,7 @@ export async function getActiveStories() {
                 story_likes (user_id),
                 story_views (
                     user_id,
-                    created_at,
-                    profiles:user_id (id, username, full_name, avatar_url)
+                    created_at
                 )
             `)
             .gt('expires_at', now)
@@ -288,25 +287,23 @@ export async function getActiveStories() {
                 }
             }
 
-            // Enhance story object with likes/views info
+            // Enhance story object without leaking raw story_likes / story_views arrays to client
             const isOwner = story.user_id === user?.id || story.author?.id === user?.id
-            const showDetails = isOwner;
+            const { story_likes: rawLikes, story_views: rawViews, ...cleanStory } = story;
 
             const enhancedStory = {
-                ...story,
+                ...cleanStory,
                 music_url: story.music_url || (story.metadata as any)?.music?.url || null,
                 music_title: story.music_title || (story.metadata as any)?.music?.title || null,
                 music_artist: story.music_artist || (story.metadata as any)?.music?.artist || null,
-                likes_count: story.story_likes?.length || 0,
-                has_liked: story.story_likes?.some((l: any) => l.user_id === user?.id),
-                has_seen: story.story_views?.some((v: any) => v.user_id === user?.id),
-                views_count: story.story_views?.length || 0,
-                // For the owner, we include initial viewer profiles (first 3) for the "face pile" UI.
-                // Complete details will be fetched on demand via getStoryViewers when clicking.
-                viewer_details: isOwner ? (story.story_views?.slice(0, 3).map((v: any) => ({
+                likes_count: rawLikes?.length || 0,
+                has_liked: rawLikes?.some((l: any) => l.user_id === user?.id) || false,
+                has_seen: rawViews?.some((v: any) => v.user_id === user?.id) || false,
+                views_count: rawViews?.length || 0,
+                viewer_details: isOwner ? (rawViews?.slice(0, 3).map((v: any) => ({
                     user_id: v.user_id,
                     created_at: v.created_at,
-                    profiles: null // We'll need a join check or just accept null for now and solve in StoryBar facepile
+                    profiles: null
                 })) || []) : []
             }
 
