@@ -1,18 +1,18 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-import { 
-  Tv, 
-  Trophy, 
-  Flame, 
-  Play, 
-  Pause, 
-  RotateCcw, 
-  Maximize2, 
-  Minimize2, 
-  Users, 
-  Clock, 
-  Activity, 
+import {
+  Tv,
+  Trophy,
+  Flame,
+  Play,
+  Pause,
+  RotateCcw,
+  Maximize2,
+  Minimize2,
+  Users,
+  Clock,
+  Activity,
   Sparkles,
   Volume2,
   VolumeX,
@@ -39,14 +39,14 @@ export default function BoxTvClient({
 }: BoxTvClientProps) {
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [activeTimerMode, setActiveTimerMode] = useState<"CLOCK" | "FOR_TIME" | "AMRAP" | "EMOM">("CLOCK");
-  
+
   // Timer State
   const [timerSeconds, setTimerSeconds] = useState(0);
   const [timerRunning, setTimerRunning] = useState(false);
   const [amrapTargetMinutes, setAmrapTargetMinutes] = useState(12);
   const [emomRound, setEmomRound] = useState(1);
   const [soundEnabled, setSoundEnabled] = useState(true);
-  
+
   // Live Clock
   const [currentTime, setCurrentTime] = useState<string>("");
 
@@ -143,45 +143,62 @@ export default function BoxTvClient({
   };
 
   const primaryWod = todayWods.length > 0 ? todayWods[0] : null;
+  const amrapProgress =
+    activeTimerMode === "AMRAP" && amrapTargetMinutes > 0
+      ? Math.min(100, (timerSeconds / (amrapTargetMinutes * 60)) * 100)
+      : activeTimerMode === "EMOM"
+        ? ((timerSeconds % 60) / 60) * 100
+        : 0;
 
   return (
     <div
       ref={tvContainerRef}
-      className={`dark-section bg-[#06080b] text-white flex flex-col font-sans select-none overflow-y-auto ${
-        isFullscreen ? "fixed inset-0 z-[9999] w-screen h-screen" : "min-h-screen rounded-2xl"
+      className={`dark-section relative bg-[#040406] text-white flex flex-col font-sans select-none overflow-hidden ${
+        isFullscreen ? "fixed inset-0 z-[9999] w-screen h-screen" : "min-h-[85vh] rounded-3xl border border-brand-red/20 shadow-[0_25px_80px_-20px_rgba(0,0,0,0.9)]"
       }`}
     >
-      
-      {/* ── TOP HUD HEADER (TV BROADCAST STYLE) ── */}
-      <header className="h-20 bg-[#0c1017] border-b border-white/10 px-6 sm:px-10 flex items-center justify-between shrink-0 shadow-2xl">
-        <div className="flex items-center gap-4">
+      {/* ── ATMOSPHERIC ARENA BACKDROP ── */}
+      <div className="absolute inset-0 pointer-events-none z-0 overflow-hidden">
+        <div className="absolute inset-0 bg-grid-tech opacity-25" />
+        <div className="absolute -top-32 -left-24 w-[480px] h-[480px] rounded-full bg-brand-red/15 blur-[140px]" />
+        <div className="absolute -bottom-32 -right-24 w-[460px] h-[460px] rounded-full bg-brand-orange/12 blur-[140px]" />
+        <div className="absolute top-0 inset-x-0 h-[3px] bg-gradient-to-r from-brand-red via-brand-orange to-brand-red" />
+      </div>
+
+      {/* ── TOP BROADCAST HEADER ── */}
+      <header className="relative z-10 h-20 sm:h-24 bg-[#08090d]/90 backdrop-blur-xl border-b border-white/10 px-5 sm:px-8 flex items-center justify-between gap-4 shrink-0">
+        <div className="flex items-center gap-4 min-w-0">
           {org.logo_url ? (
-            <div className="w-12 h-12 rounded-xl overflow-hidden border border-white/20 bg-black">
-              <Image src={org.logo_url} alt="" width={48} height={48} className="object-cover w-full h-full" />
+            <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl overflow-hidden border-2 border-brand-red/50 bg-black shadow-[0_0_20px_rgba(239,68,68,0.25)] shrink-0">
+              <Image src={org.logo_url} alt={org.name} width={56} height={56} className="object-cover w-full h-full" />
             </div>
           ) : (
-            <div className="w-12 h-12 rounded-xl bg-brand-orange/20 border border-brand-orange/40 flex items-center justify-center text-brand-orange font-black text-xl">
+            <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-gradient-to-br from-brand-red to-brand-orange flex items-center justify-center text-white font-heading font-black italic text-2xl sm:text-3xl shadow-[0_0_24px_rgba(239,68,68,0.4)] shrink-0">
               {org.name?.[0]?.toUpperCase() || "R"}
             </div>
           )}
-          <div>
-            <div className="flex items-center gap-2">
-              <h1 className="text-xl sm:text-2xl font-outfit font-black uppercase tracking-wider text-white">
+          <div className="min-w-0">
+            <div className="flex items-center gap-3 flex-wrap">
+              <h1 className="text-2xl sm:text-4xl font-heading font-black italic uppercase tracking-wide text-white leading-none truncate">
                 {org.name}
               </h1>
-              <span className="inline-flex items-center gap-1 text-[9px] font-mono font-bold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20">
-                <Radio className="w-2.5 h-2.5 animate-pulse text-emerald-400" /> LIVE ARENA
+              <span className="inline-flex items-center gap-1.5 text-[10px] font-mono font-black text-white bg-brand-red px-2.5 py-1 rounded-md shadow-[0_0_16px_rgba(239,68,68,0.5)] uppercase tracking-widest shrink-0">
+                <span className="w-1.5 h-1.5 rounded-full bg-white animate-ping" />
+                ARENA EN VIVO
               </span>
             </div>
-            <p className="text-[10px] font-mono text-zinc-400 uppercase tracking-widest">
-              RIVAL FIT BOX TV // SISTEMA DE PANTALLA
-            </p>
+            <div className="flex items-center gap-2 mt-1">
+              <Image src="/logo.svg" alt="RivalFit" width={14} height={14} className="w-3.5 h-3.5 opacity-80" />
+              <p className="text-[10px] font-mono font-bold text-zinc-400 uppercase tracking-[0.25em] truncate">
+                RIVAL<span className="text-brand-red">FIT</span> // BOX TV BROADCAST
+              </p>
+            </div>
           </div>
         </div>
 
         {/* Controls Bar */}
-        <div className="flex items-center gap-3">
-          <div className="hidden sm:flex items-center bg-black/60 p-1 rounded-xl border border-white/10 text-xs font-mono font-bold">
+        <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
+          <div className="hidden md:flex items-center bg-black/70 p-1 rounded-xl border border-white/10 text-[11px] font-mono font-black">
             {(["CLOCK", "FOR_TIME", "AMRAP", "EMOM"] as const).map((mode) => (
               <button
                 key={mode}
@@ -191,123 +208,229 @@ export default function BoxTvClient({
                   setTimerRunning(false);
                   setEmomRound(1);
                 }}
-                className={`px-3 py-1.5 rounded-lg uppercase transition-all ${
+                className={`px-3.5 py-2 rounded-lg uppercase tracking-wider transition-all cursor-pointer ${
                   activeTimerMode === mode
-                    ? "bg-brand-orange text-white shadow-[0_0_12px_rgba(255,107,0,0.5)]"
-                    : "text-zinc-400 hover:text-white"
+                    ? "bg-brand-red text-white shadow-[0_0_16px_rgba(239,68,68,0.5)]"
+                    : "text-zinc-400 hover:text-white hover:bg-white/5"
                 }`}
               >
-                {mode === "FOR_TIME" ? "FOR TIME" : mode}
+                {mode === "CLOCK" ? "RELOJ" : mode === "FOR_TIME" ? "FOR TIME" : mode}
               </button>
             ))}
           </div>
 
           <button
             onClick={toggleFullscreen}
-            className="p-3 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-white transition-all active:scale-95"
-            title="Pantalla Completa"
+            className="flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-white/5 hover:bg-brand-red border border-white/10 hover:border-brand-red text-white text-[11px] font-mono font-black uppercase tracking-wider transition-all active:scale-95 cursor-pointer"
+            title={isFullscreen ? "Salir de Pantalla Completa" : "Pantalla Completa"}
           >
-            {isFullscreen ? <Minimize2 className="w-5 h-5" /> : <Maximize2 className="w-5 h-5" />}
+            {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
+            <span className="hidden sm:inline">{isFullscreen ? "Salir" : "Pantalla Completa"}</span>
           </button>
         </div>
       </header>
 
-      {/* ── MAIN STAGE: SPLIT WOD & TIMER & LEADERBOARD ── */}
-      <main className="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-6 p-6 sm:p-8 min-h-0 overflow-y-auto">
-        
-        {/* LEFT COLUMN: WOD OF THE DAY (7 COLS) */}
-        <div className="lg:col-span-7 flex flex-col gap-6">
-          
-          {/* Main WOD Card */}
-          <div className="bg-[#0b0e14] border border-white/10 rounded-[2rem] p-7 sm:p-9 flex-1 flex flex-col justify-between shadow-2xl relative overflow-hidden">
-            <div className="absolute top-0 right-0 w-80 h-80 bg-brand-orange/10 rounded-full blur-[100px] pointer-events-none" />
+      {/* ── MAIN ARENA STAGE ── */}
+      <main className="relative z-10 flex-1 grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 p-5 sm:p-7 min-h-0 overflow-y-auto">
 
-            <div className="space-y-6 relative z-10">
-              <div className="flex items-center justify-between pb-4 border-b border-white/10">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-orange-500/10 border border-orange-500/20 flex items-center justify-center text-brand-orange">
-                    <Flame className="w-6 h-6" />
+        {/* LEFT COLUMN: WOD DEL DÍA — PIZARRA DE COMBATE (7 COLS) */}
+        <div className="lg:col-span-7 flex flex-col min-h-0">
+          <div className="relative bg-[#090a0f]/90 backdrop-blur-md border border-white/10 rounded-3xl p-6 sm:p-8 flex-1 flex flex-col justify-between shadow-2xl overflow-hidden">
+            {/* Corner HUD Brackets (Firma Visual RivalFit) */}
+            <span className="pointer-events-none absolute top-3 left-3 w-4 h-4 border-t-2 border-l-2 border-brand-red/70 rounded-tl-sm" />
+            <span className="pointer-events-none absolute top-3 right-3 w-4 h-4 border-t-2 border-r-2 border-brand-red/70 rounded-tr-sm" />
+            <span className="pointer-events-none absolute bottom-3 left-3 w-4 h-4 border-b-2 border-l-2 border-brand-red/70 rounded-bl-sm" />
+            <span className="pointer-events-none absolute bottom-3 right-3 w-4 h-4 border-b-2 border-r-2 border-brand-red/70 rounded-br-sm" />
+
+            {/* Subtle Watermark */}
+            <div className="pointer-events-none absolute -bottom-10 -right-6 font-heading font-black italic text-[11rem] leading-none text-white/[0.025] uppercase tracking-tighter">
+              RIVAL
+            </div>
+
+            <div className="space-y-6 relative z-10 flex-1 flex flex-col">
+              {/* WOD Header */}
+              <div className="flex items-start justify-between gap-4 pb-5 border-b border-white/10">
+                <div className="flex items-center gap-4">
+                  <div className="w-12 h-12 rounded-2xl bg-brand-red/15 border border-brand-red/40 flex items-center justify-center text-brand-red shadow-[0_0_20px_rgba(239,68,68,0.2)] shrink-0">
+                    <Flame className="w-7 h-7" />
                   </div>
                   <div>
-                    <span className="text-[10px] font-mono font-bold text-brand-orange uppercase tracking-widest block">
-                      ENTRENAMIENTO DEL DÍA
-                    </span>
-                    <h2 className="text-2xl sm:text-3xl font-outfit font-black uppercase tracking-tight text-white">
+                    <div className="flex items-center gap-2 mb-1">
+                      <span className="w-6 h-0.5 bg-brand-red rounded-full" />
+                      <span className="text-[10px] font-mono font-black text-brand-red uppercase tracking-[0.25em]">
+                        ENTRENAMIENTO DEL DÍA
+                      </span>
+                    </div>
+                    <h2 className="text-3xl sm:text-5xl font-heading font-black italic uppercase tracking-wide text-white leading-none">
                       {primaryWod?.title || "WOD DIARIO"}
                     </h2>
                   </div>
                 </div>
 
-                <div className="text-right">
-                  <span className="text-xs font-mono font-black text-amber-400 bg-amber-400/10 px-3 py-1 rounded-full border border-amber-400/20 uppercase">
-                    FORMATO RX / SCALED
-                  </span>
-                </div>
+                <span className="shrink-0 text-[10px] sm:text-xs font-mono font-black text-brand-orange bg-brand-orange/10 px-3.5 py-1.5 rounded-lg border border-brand-orange/30 uppercase tracking-widest">
+                  RX // SCALED
+                </span>
               </div>
 
               {/* WOD Content Display */}
-              <div className="space-y-4">
+              <div className="flex-1 flex flex-col justify-center">
                 {primaryWod ? (
-                  <div className="prose prose-invert max-w-none text-zinc-200 text-base sm:text-lg leading-relaxed font-medium whitespace-pre-line bg-black/40 p-6 rounded-2xl border border-white/5 font-mono">
+                  <div className="bg-black/50 border border-white/10 rounded-2xl p-6 sm:p-8 text-zinc-100 text-lg sm:text-2xl leading-relaxed font-semibold whitespace-pre-line font-sans shadow-inner">
                     {primaryWod.content}
                   </div>
                 ) : (
-                  <div className="bg-black/40 p-8 rounded-2xl border border-white/5 text-center space-y-3 font-mono">
-                    <Dumbbell className="w-8 h-8 text-zinc-600 mx-auto" />
-                    <p className="text-zinc-400 text-sm font-bold uppercase">No hay WOD publicado hoy aún</p>
-                    <p className="text-zinc-500 text-xs">Publica un WOD desde la sección Entrenamientos para proyectarlo aquí en vivo.</p>
+                  <div className="space-y-6">
+                    <div className="bg-gradient-to-br from-brand-red/10 via-black/60 to-black/80 p-8 rounded-2xl border border-brand-red/20 text-center space-y-3">
+                      <div className="w-14 h-14 rounded-2xl bg-brand-red/15 border border-brand-red/30 flex items-center justify-center mx-auto">
+                        <Dumbbell className="w-7 h-7 text-brand-red" />
+                      </div>
+                      <p className="font-heading font-black italic text-3xl sm:text-4xl uppercase tracking-wide text-white">
+                        PRÓXIMO COMBATE EN BREVE
+                      </p>
+                      <p className="text-zinc-400 text-sm max-w-md mx-auto">
+                        Publica el WOD del día desde <strong className="text-white">Entrenamientos</strong> para proyectarlo aquí en pantalla gigante.
+                      </p>
+                    </div>
+
+                    {/* Si hay clases hoy, mostrar la cartelera de sesiones en la TV */}
+                    {todayClasses.length > 0 && (
+                      <div className="space-y-2.5">
+                        <p className="text-[10px] font-mono font-black text-zinc-400 uppercase tracking-[0.25em]">
+                          CARTELERA DE CLASES DE HOY
+                        </p>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          {todayClasses.slice(0, 4).map((cls: any) => (
+                            <div
+                              key={cls.id}
+                              className="bg-black/50 border border-white/10 rounded-xl px-4 py-3 flex items-center justify-between gap-3"
+                            >
+                              <div className="min-w-0">
+                                <p className="font-heading font-black italic uppercase text-lg text-white truncate">
+                                  {cls.name}
+                                </p>
+                                <p className="text-[11px] font-mono text-zinc-400 truncate">
+                                  {cls.coach?.full_name || "Coach del Box"}
+                                </p>
+                              </div>
+                              <span className="shrink-0 font-mono font-black text-sm text-brand-orange bg-brand-orange/10 border border-brand-orange/25 px-2.5 py-1 rounded-lg">
+                                {new Date(cls.scheduled_time).toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" })}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
                   </div>
                 )}
               </div>
             </div>
 
-            {/* Bottom Telemetry Info */}
-            <div className="pt-6 border-t border-white/10 flex flex-wrap items-center justify-between gap-4 text-xs font-mono text-zinc-400">
+            {/* Bottom Telemetry Bar inside WOD Card */}
+            <div className="relative z-10 pt-5 mt-6 border-t border-white/10 flex flex-wrap items-center justify-between gap-4 text-xs font-mono text-zinc-400">
               <div className="flex items-center gap-2">
-                <Users className="w-4 h-4 text-brand-orange" />
-                <span>Atletas en sala: <strong>{classResults.length} participantes</strong></span>
+                <Users className="w-4 h-4 text-brand-red" />
+                <span>Marcas registradas hoy: <strong className="text-white">{classResults.length}</strong></span>
               </div>
               <div className="flex items-center gap-2">
-                <Clock className="w-4 h-4 text-emerald-400" />
-                <span>Clases programadas hoy: <strong>{todayClasses.length} sesiones</strong></span>
+                <Clock className="w-4 h-4 text-brand-orange" />
+                <span>Sesiones hoy: <strong className="text-white">{todayClasses.length}</strong></span>
               </div>
             </div>
           </div>
-
         </div>
 
-        {/* RIGHT COLUMN: TACTICAL TIMER & LEADERBOARD (5 COLS) */}
-        <div className="lg:col-span-5 flex flex-col gap-6">
-          
-          {/* ── GIANT TACTICAL TIMER ── */}
-          <div className="bg-[#0b0e14] border border-white/10 rounded-[2rem] p-7 flex flex-col items-center justify-center text-center shadow-2xl relative overflow-hidden">
-            <span className="text-[10px] font-mono font-black uppercase tracking-[0.3em] text-brand-orange mb-1">
-              {activeTimerMode === "CLOCK" ? "RELOJ PRINCIPAL BOX" : `MODO // ${activeTimerMode}`}
-            </span>
+        {/* RIGHT COLUMN: ARENA TIMER & LIVE LEADERBOARD (5 COLS) */}
+        <div className="lg:col-span-5 flex flex-col gap-5 sm:gap-6 min-h-0">
 
-            {/* Timer Digits */}
-            <div className="text-6xl sm:text-8xl font-mono font-black tracking-tight text-white py-2 tabular-nums">
+          {/* ── GIANT STADIUM TIMER ── */}
+          <div className="relative bg-[#090a0f]/95 backdrop-blur-md border border-white/10 rounded-3xl p-6 sm:p-7 flex flex-col items-center justify-center text-center shadow-2xl overflow-hidden">
+            <div
+              className={`absolute top-0 inset-x-0 h-1 transition-all duration-500 ${
+                timerRunning
+                  ? "bg-gradient-to-r from-brand-red via-brand-orange to-brand-red"
+                  : "bg-white/10"
+              }`}
+            />
+
+            <div className="flex items-center gap-2 mb-1">
+              <span className={`w-2 h-2 rounded-full ${timerRunning ? "bg-brand-red animate-ping" : "bg-brand-orange"}`} />
+              <span className="text-[11px] font-mono font-black uppercase tracking-[0.3em] text-brand-orange">
+                {activeTimerMode === "CLOCK"
+                  ? "HORA OFICIAL DEL BOX"
+                  : activeTimerMode === "FOR_TIME"
+                    ? "CRONÓMETRO // FOR TIME"
+                    : `MODO // ${activeTimerMode}`}
+              </span>
+            </div>
+
+            {/* Giant Stadium Digits */}
+            <div
+              className={`text-7xl sm:text-8xl xl:text-[6.2rem] font-heading italic font-black tracking-wider leading-none py-2 tabular-nums transition-all ${
+                timerRunning
+                  ? "text-white drop-shadow-[0_0_28px_rgba(239,68,68,0.45)]"
+                  : "text-white"
+              }`}
+            >
               {activeTimerMode === "CLOCK" ? currentTime || "00:00:00" : formatTimerDisplay(timerSeconds)}
             </div>
 
+            {/* AMRAP target adjuster */}
+            {activeTimerMode === "AMRAP" && !timerRunning && (
+              <div className="flex items-center gap-2 mt-1 mb-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAmrapTargetMinutes((m) => Math.max(1, m - 1));
+                    setTimerSeconds(0);
+                  }}
+                  className="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/15 border border-white/10 text-xs font-mono font-black text-zinc-300 cursor-pointer"
+                >
+                  -1 MIN
+                </button>
+                <span className="text-xs font-mono font-black text-brand-orange px-2">
+                  OBJETIVO: {amrapTargetMinutes} MIN
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAmrapTargetMinutes((m) => Math.min(60, m + 1));
+                    setTimerSeconds(0);
+                  }}
+                  className="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/15 border border-white/10 text-xs font-mono font-black text-zinc-300 cursor-pointer"
+                >
+                  +1 MIN
+                </button>
+              </div>
+            )}
+
             {activeTimerMode === "EMOM" && (
-              <div className="text-xs font-mono font-bold text-amber-400 bg-amber-400/10 px-3 py-1 rounded-full border border-amber-400/20 mb-3">
-                MINUTO / RONDA {emomRound}
+              <div className="text-xs font-mono font-black text-amber-400 bg-amber-400/10 px-3.5 py-1 rounded-lg border border-amber-400/30 mb-2 tracking-widest uppercase">
+                RONDA // MINUTO {emomRound}
+              </div>
+            )}
+
+            {/* Progress bar for AMRAP / EMOM */}
+            {(activeTimerMode === "AMRAP" || activeTimerMode === "EMOM") && (
+              <div className="w-full h-1.5 bg-white/10 rounded-full overflow-hidden mt-2 mb-1">
+                <div
+                  className="h-full bg-gradient-to-r from-brand-red to-brand-orange transition-all duration-500"
+                  style={{ width: `${amrapProgress}%` }}
+                />
               </div>
             )}
 
             {/* Timer Buttons */}
             {activeTimerMode !== "CLOCK" && (
-              <div className="flex items-center gap-3 mt-4">
+              <div className="flex items-center gap-3 mt-4 w-full justify-center">
                 <button
                   onClick={() => setTimerRunning(!timerRunning)}
-                  className={`px-6 py-3 rounded-xl font-outfit font-black text-xs uppercase tracking-wider flex items-center gap-2 shadow-xl transition-all active:scale-95 ${
+                  className={`px-7 py-3 rounded-xl font-heading italic font-black text-lg uppercase tracking-wider flex items-center gap-2 shadow-xl transition-all active:scale-95 cursor-pointer ${
                     timerRunning
                       ? "bg-amber-500 text-black hover:bg-amber-400"
-                      : "bg-emerald-500 text-black hover:bg-emerald-400"
+                      : "bg-brand-red text-white hover:bg-red-600 shadow-[0_0_24px_rgba(239,68,68,0.4)]"
                   }`}
                 >
-                  {timerRunning ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
+                  {timerRunning ? <Pause className="w-5 h-5" /> : <Play className="w-5 h-5 fill-current" />}
                   <span>{timerRunning ? "Pausar" : "Iniciar"}</span>
                 </button>
 
@@ -317,85 +440,118 @@ export default function BoxTvClient({
                     setTimerSeconds(0);
                     setEmomRound(1);
                   }}
-                  className="p-3 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-zinc-300 hover:text-white transition-all"
+                  className="p-3.5 rounded-xl bg-white/5 hover:bg-white/15 border border-white/10 text-zinc-300 hover:text-white transition-all cursor-pointer"
                   title="Reiniciar Cronómetro"
                 >
-                  <RotateCcw className="w-4 h-4" />
+                  <RotateCcw className="w-5 h-5" />
                 </button>
               </div>
             )}
           </div>
 
-          {/* ── LIVE ATHLETE LEADERBOARD PODIUM ── */}
-          <div className="bg-[#0b0e14] border border-white/10 rounded-[2rem] p-7 flex-1 flex flex-col justify-between shadow-2xl overflow-hidden">
-            <div>
-              <div className="flex items-center justify-between pb-3 border-b border-white/10 mb-4">
-                <div className="flex items-center gap-2">
-                  <Trophy className="w-5 h-5 text-amber-400" />
-                  <h3 className="text-lg font-outfit font-black uppercase tracking-wide text-white">
-                    Ranking de la Clase
+          {/* ── LIVE ARENA LEADERBOARD ── */}
+          <div className="relative bg-[#090a0f]/95 backdrop-blur-md border border-white/10 rounded-3xl p-6 sm:p-7 flex-1 flex flex-col justify-between shadow-2xl overflow-hidden min-h-[260px]">
+            <div className="flex-1 flex flex-col min-h-0">
+              <div className="flex items-center justify-between pb-3.5 border-b border-white/10 mb-4">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-8 h-8 rounded-lg bg-amber-500/15 border border-amber-500/30 flex items-center justify-center">
+                    <Trophy className="w-4 h-4 text-amber-400" />
+                  </div>
+                  <h3 className="text-2xl font-heading font-black italic uppercase tracking-wide text-white leading-none">
+                    RANKING EN VIVO
                   </h3>
                 </div>
-                <span className="text-[9px] font-mono font-black text-zinc-400 uppercase">
-                  TOP ATLETAS HOY
+                <span className="text-[10px] font-mono font-black text-brand-red bg-brand-red/10 border border-brand-red/25 px-2.5 py-1 rounded uppercase tracking-widest">
+                  TOP HOY
                 </span>
               </div>
 
               {/* Leaderboard List */}
-              <div className="space-y-2.5 max-h-[300px] overflow-y-auto font-mono">
+              <div className="space-y-2.5 overflow-y-auto pr-1 flex-1">
                 {classResults.length > 0 ? (
-                  classResults.slice(0, 6).map((res, index) => (
+                  classResults.slice(0, 8).map((res, index) => (
                     <div
                       key={res.id || index}
-                      className={`flex items-center justify-between p-3 rounded-xl border ${
+                      className={`relative flex items-center justify-between px-4 py-3 rounded-xl border transition-all overflow-hidden ${
                         index === 0
-                          ? "bg-amber-500/10 border-amber-500/30 text-amber-300"
+                          ? "bg-gradient-to-r from-amber-500/20 via-amber-500/10 to-transparent border-amber-400/40"
                           : index === 1
-                          ? "bg-zinc-500/10 border-zinc-500/30 text-zinc-300"
-                          : index === 2
-                          ? "bg-orange-700/10 border-orange-700/30 text-orange-400"
-                          : "bg-black/30 border-white/5 text-zinc-400"
+                            ? "bg-gradient-to-r from-slate-300/15 via-slate-300/5 to-transparent border-slate-300/30"
+                            : index === 2
+                              ? "bg-gradient-to-r from-orange-600/20 via-orange-600/5 to-transparent border-orange-500/35"
+                              : "bg-black/40 border-white/5"
                       }`}
                     >
-                      <div className="flex items-center gap-3">
-                        <span className="font-black text-sm w-5 text-center">
-                          {index === 0 ? "🥇" : index === 1 ? "🥈" : index === 2 ? "🥉" : `${index + 1}º`}
+                      <div className="flex items-center gap-3 min-w-0">
+                        <span
+                          className={`font-heading italic font-black text-xl w-7 text-center shrink-0 ${
+                            index === 0
+                              ? "text-amber-400"
+                              : index === 1
+                                ? "text-slate-200"
+                                : index === 2
+                                  ? "text-orange-400"
+                                  : "text-zinc-500"
+                          }`}
+                        >
+                          #{index + 1}
                         </span>
-                        <span className="font-bold text-xs uppercase text-white truncate max-w-[140px]">
+                        <span className="font-bold text-sm uppercase text-white truncate">
                           {res.user?.full_name || res.user?.username || "Atleta"}
                         </span>
                         {res.is_rx && (
-                          <span className="text-[8px] font-bold bg-brand-orange/20 text-brand-orange px-1.5 py-0.5 rounded">
+                          <span className="shrink-0 text-[9px] font-mono font-black bg-brand-red text-white px-1.5 py-0.5 rounded uppercase">
                             RX
                           </span>
                         )}
                       </div>
 
-                      <span className="font-black text-xs">
-                        {res.score || res.time || "COMPLETADO"}
+                      <span className="font-heading italic font-black text-xl text-brand-orange tracking-wide shrink-0 ml-3">
+                        {res.score || res.time || "DONE"}
                       </span>
                     </div>
                   ))
                 ) : (
-                  <div className="text-center py-8 space-y-2">
-                    <Activity className="w-6 h-6 text-zinc-600 mx-auto" />
-                    <p className="text-zinc-500 text-xs uppercase font-bold">Esperando registros de marcas...</p>
-                    <p className="text-zinc-600 text-[10px]">Los resultados enviados por los atletas aparecerán aquí en tiempo real.</p>
+                  <div className="h-full flex flex-col items-center justify-center py-8 text-center space-y-2.5">
+                    <div className="w-11 h-11 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center">
+                      <Activity className="w-5 h-5 text-brand-red animate-pulse" />
+                    </div>
+                    <p className="font-heading italic font-black text-xl uppercase tracking-wide text-zinc-300">
+                      ESPERANDO MARCAS EN SALA
+                    </p>
+                    <p className="text-zinc-500 text-xs max-w-xs">
+                      Cuando tus atletas suban su resultado en RivalFit aparecerán automáticamente en este podio.
+                    </p>
                   </div>
                 )}
               </div>
             </div>
-
-            <div className="pt-4 border-t border-white/5 flex items-center justify-between text-[9px] font-mono text-zinc-500">
-              <span>Sincronización en tiempo real</span>
-              <span className="text-brand-orange font-bold">RIVAL FIT PRO</span>
-            </div>
           </div>
-
         </div>
-
       </main>
 
+      {/* ── BOTTOM BROADCAST TICKER ── */}
+      <footer className="relative z-10 h-11 bg-[#08090d]/95 border-t border-white/10 px-6 flex items-center justify-between text-[10px] font-mono uppercase tracking-[0.2em] text-zinc-400 shrink-0">
+        <div className="flex items-center gap-2.5">
+          <span className="w-2 h-2 rounded-full bg-brand-red animate-pulse" />
+          <span className="font-black text-white">RIVAL<span className="text-brand-red">FIT</span> ARENA</span>
+        </div>
+        <div className="hidden md:flex items-center gap-4 text-zinc-400 truncate max-w-xl">
+          {todayClasses.length > 0 ? (
+            todayClasses.slice(0, 3).map((cls: any) => (
+              <span key={cls.id} className="truncate">
+                <strong className="text-brand-orange">
+                  {new Date(cls.scheduled_time).toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" })}
+                </strong>{" "}
+                {cls.name}
+              </span>
+            ))
+          ) : (
+            <span>REGISTRA TU MARCA EN LA APP PARA SALIR EN LA TV DEL BOX</span>
+          )}
+        </div>
+        <span className="font-black text-zinc-300">RIVALFIT.APP</span>
+      </footer>
     </div>
   );
 }
