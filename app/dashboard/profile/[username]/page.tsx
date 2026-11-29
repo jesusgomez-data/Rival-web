@@ -73,7 +73,7 @@ export default async function PublicProfilePage(props: { params: Promise<{ usern
                 likes:likes(user_id),
                 comments:comments(count)
             `);
-            return q.eq('user_id', profile.id).order('created_at', { ascending: false });
+            return q.eq('user_id', profile.id).order('created_at', { ascending: false }).limit(24);
         })(),
         user ? supabase.from('profiles').select('is_official').eq('id', user.id).single() : Promise.resolve({ data: null }),
         (async () => {

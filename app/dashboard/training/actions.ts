@@ -123,10 +123,10 @@ export async function countTrainingDaysInRange(userId: string, startDate: string
     return new Set(allDates).size
 }
 
-export async function getMissions() {
+export async function getMissionsWithStreak() {
     const supabase = await createClient()
     const { data: { user } } = await supabase.auth.getUser()
-    if (!user) return []
+    if (!user) return { missions: [], streak: 0 }
 
     const currentWeekStart = getMonday();
     const weekStartDate = new Date(currentWeekStart);
@@ -148,7 +148,7 @@ export async function getMissions() {
 
     if (missionsError || !missions) {
         console.error('Error fetching missions:', missionsError)
-        return []
+        return { missions: [], streak: realStreak }
     }
 
     if (progressError) {
@@ -215,7 +215,12 @@ export async function getMissions() {
         await awardXp(user.id, totalXp);
     }
 
-    return finalMissions;
+    return { missions: finalMissions, streak: realStreak };
+}
+
+export async function getMissions() {
+    const res = await getMissionsWithStreak();
+    return res.missions;
 }
 
 export async function updateMissionProgress(userId: string, type: 'volume_kg' | 'sessions_count' | 'social_interactions', amount: number) {

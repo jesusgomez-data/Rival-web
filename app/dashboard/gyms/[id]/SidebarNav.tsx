@@ -80,18 +80,18 @@ export default function SidebarNav({
             ]
         },
         {
-            label: 'Negocio & IA',
+            label: 'Comunidad & Sala',
             items: [
-                { name: 'Membresías',    href: `/dashboard/gyms/${id}/memberships${query}`,    icon: Star,       adminOnly: true },
-                { name: 'Tienda',        href: `/dashboard/gyms/${id}/store${query}`,          icon: ShoppingBag, requiredTier: 'starter' },
                 { name: 'Pantalla Box TV', href: `/dashboard/gyms/${id}/tv`,                    icon: Tv,          requiredTier: 'pro' },
                 { name: 'Muro Social',   href: `/dashboard/gyms/${id}/feed${query}`,           icon: Zap },
                 { name: 'Comunicados',   href: `/dashboard/gyms/${id}/communications${query}`, icon: Megaphone,  adminOnly: true, requiredTier: 'starter' },
             ]
         },
         {
-            label: 'Admin & Suite Pro',
+            label: 'Negocio & Gestión',
             items: [
+                { name: 'Membresías',    href: `/dashboard/gyms/${id}/memberships${query}`,    icon: Star,       adminOnly: true },
+                { name: 'Tienda',        href: `/dashboard/gyms/${id}/store${query}`,          icon: ShoppingBag, requiredTier: 'starter' },
                 { name: 'Equipo',        href: `/dashboard/gyms/${id}/team${query}`,           icon: Shield,     adminOnly: true },
                 { name: 'Radar & Métricas', href: `/dashboard/gyms/${id}/analytics`,           icon: BarChart2,  adminOnly: true, requiredTier: 'pro' },
                 { name: 'Facturación',   href: `/dashboard/gyms/${id}/settings/billing`,       icon: CreditCard, adminOnly: true },
@@ -124,12 +124,12 @@ export default function SidebarNav({
             <div className="px-3 pt-3 pb-1 hidden lg:block">
                 <Link 
                     href={`/dashboard/gyms/${id}/settings/billing`}
-                    className="group block bg-black/40 hover:bg-black/60 border border-white/10 hover:border-brand-orange/40 rounded-xl p-2.5 transition-all"
+                    className="group block bg-white dark:bg-black/40 hover:bg-gray-100 dark:hover:bg-black/60 border border-gray-200 dark:border-white/10 hover:border-brand-orange/40 rounded-xl p-2.5 transition-all"
                 >
                     <div className="flex items-center justify-between">
                         <div className="flex items-center gap-1.5">
                             <span className="w-2 h-2 rounded-full bg-brand-orange animate-pulse" />
-                            <span className="text-[10px] font-mono font-black uppercase text-white tracking-wider">
+                            <span className="text-[10px] font-mono font-black uppercase text-gray-900 dark:text-white tracking-wider">
                                 {planConfig.code}
                             </span>
                         </div>

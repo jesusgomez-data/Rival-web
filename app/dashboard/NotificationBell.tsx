@@ -20,123 +20,172 @@ interface Notification {
     link?: string;
 }
 
+// ── Shared singleton store so mounting NotificationBell twice (mobile + desktop)
+//    never duplicates auth.getUser(), getNotifications(), Realtime channels or intervals.
+type NotifSnapshot = { notifications: Notification[]; unreadCount: number };
+let notifState: NotifSnapshot = { notifications: [], unreadCount: 0 };
+const notifListeners = new Set<() => void>();
+let activeSubscribers = 0;
+let teardownShared: (() => void) | null = null;
+let sharedLoading = false;
+
+function emitNotifState(next: NotifSnapshot) {
+    notifState = next;
+    notifListeners.forEach((fn) => fn());
+}
+
+async function refreshSharedNotifications() {
+    if (sharedLoading) return;
+    sharedLoading = true;
+    try {
+        const data = await getNotifications();
+        emitNotifState({
+            notifications: data,
+            unreadCount: data.filter((n: any) => !n.is_read).length,
+        });
+    } catch {} finally {
+        sharedLoading = false;
+    }
+}
+
+function startSharedNotifications() {
+    const supabase = createClient();
+    let channel: any = null;
+    let realtimeConnected = false;
+    let disposed = false;
+
+    async function setupRealtime() {
+        const { data: { user } } = await supabase.auth.getUser();
+        if (!user || disposed) return;
+
+        channel = supabase
+            .channel(`notifications-live-${user.id}`)
+            .on(
+                'postgres_changes',
+                {
+                    event: 'INSERT',
+                    schema: 'public',
+                    table: 'notifications',
+                    filter: `user_id=eq.${user.id}`
+                },
+                (payload: any) => {
+                    const n = payload.new as Notification;
+                    if (notifState.notifications.some(x => x.id === n.id)) return;
+                    emitNotifState({
+                        notifications: [n, ...notifState.notifications],
+                        unreadCount: notifState.unreadCount + 1,
+                    });
+                    try {
+                        if (n.type === 'message') playReceiveSound();
+                        else if (n.type === 'follow') playContactOnlineSound();
+                        else if (n.type === 'pr_achievement') playEmojiSound('🏆');
+                        else if (n.type === 'like') playEmojiSound('❤️');
+                        else if (n.type === 'duel') playEmojiSound('⚔️');
+                        else playReceiveSound();
+                    } catch {}
+                }
+            )
+            .on(
+                'postgres_changes',
+                {
+                    event: 'UPDATE',
+                    schema: 'public',
+                    table: 'notifications',
+                    filter: `user_id=eq.${user.id}`
+                },
+                (payload: any) => {
+                    const nextList = notifState.notifications.map(n =>
+                        n.id === payload.new.id ? { ...n, ...payload.new } : n
+                    );
+                    const nextUnread = payload.new.is_read && !payload.old?.is_read
+                        ? Math.max(0, notifState.unreadCount - 1)
+                        : notifState.unreadCount;
+                    emitNotifState({ notifications: nextList, unreadCount: nextUnread });
+                }
+            )
+            .on('broadcast', { event: 'new_notification' }, ({ payload }: any) => {
+                if (!payload?.id) return;
+                if (notifState.notifications.some(x => x.id === payload.id)) return;
+                emitNotifState({
+                    notifications: [payload, ...notifState.notifications],
+                    unreadCount: notifState.unreadCount + 1,
+                });
+                try {
+                    if (payload.type === 'message') playReceiveSound();
+                    else playContactOnlineSound();
+                } catch {}
+            })
+            .subscribe((status: string) => {
+                realtimeConnected = status === 'SUBSCRIBED';
+            });
+    }
+
+    refreshSharedNotifications();
+    setupRealtime();
+
+    const onVisible = () => {
+        if (document.visibilityState === 'visible') refreshSharedNotifications();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+
+    // Only poll as fallback if Realtime is not connected
+    const poll = setInterval(() => {
+        if (!realtimeConnected && document.visibilityState === 'visible') {
+            refreshSharedNotifications();
+        }
+    }, 60_000);
+
+    return () => {
+        disposed = true;
+        if (channel) supabase.removeChannel(channel);
+        document.removeEventListener('visibilitychange', onVisible);
+        clearInterval(poll);
+    };
+}
+
 export default function NotificationBell() {
     const router = useRouter();
-    const [notifications, setNotifications] = useState<Notification[]>([]);
+    const [snapshot, setSnapshot] = useState<NotifSnapshot>(notifState);
     const [isOpen, setIsOpen] = useState(false);
-    const [unreadCount, setUnreadCount] = useState(0);
 
-    const loadNotifications = useCallback(async () => {
-        const data = await getNotifications();
-        setNotifications(data);
-        setUnreadCount(data.filter((n: any) => !n.is_read).length);
-    }, []);
+    const notifications = snapshot.notifications;
+    const unreadCount = snapshot.unreadCount;
 
     useEffect(() => {
-        const supabase = createClient();
-        let channel: any = null;
+        const listener = () => setSnapshot({ ...notifState });
+        notifListeners.add(listener);
+        setSnapshot({ ...notifState });
 
-        async function setupRealtime() {
-            const { data: { user } } = await supabase.auth.getUser();
-            if (!user) return;
-
-            // ── 1. postgres_changes for reliable delivery ──────────────────
-            channel = supabase
-                .channel(`notifications-live-${user.id}`)
-                .on(
-                    'postgres_changes',
-                    {
-                        event: 'INSERT',
-                        schema: 'public',
-                        table: 'notifications',
-                        filter: `user_id=eq.${user.id}`
-                    },
-                    (payload: any) => {
-                        const n = payload.new as Notification;
-                        setNotifications(prev => {
-                            if (prev.find(x => x.id === n.id)) return prev;
-                            return [n, ...prev];
-                        });
-                        setUnreadCount(prev => prev + 1);
-                        // ── MSN Messenger sounds per notification type ──
-                        try {
-                            if (n.type === 'message') playReceiveSound();
-                            else if (n.type === 'follow') playContactOnlineSound();
-                            else if (n.type === 'pr_achievement') playEmojiSound('🏆');
-                            else if (n.type === 'like') playEmojiSound('❤️');
-                            else if (n.type === 'duel') playEmojiSound('⚔️');
-                            else playReceiveSound();
-                        } catch {}
-                    }
-                )
-                .on(
-                    'postgres_changes',
-                    {
-                        event: 'UPDATE',
-                        schema: 'public',
-                        table: 'notifications',
-                        filter: `user_id=eq.${user.id}`
-                    },
-                    (payload: any) => {
-                        setNotifications(prev =>
-                            prev.map(n => n.id === payload.new.id ? { ...n, ...payload.new } : n)
-                        );
-                        setUnreadCount(prev => {
-                            // payload.new.is_read became true → one less unread
-                            if (payload.new.is_read && !payload.old?.is_read) return Math.max(0, prev - 1);
-                            return prev;
-                        });
-                    }
-                )
-                // ── 2. Broadcast channel — instant server-push (no RLS delay) ──
-                .on('broadcast', { event: 'new_notification' }, ({ payload }: any) => {
-                    if (!payload?.id) return;
-                    setNotifications(prev => {
-                        if (prev.find(x => x.id === payload.id)) return prev;
-                        return [payload, ...prev];
-                    });
-                    setUnreadCount(prev => prev + 1);
-                    // MSN sound for broadcast notifications too
-                    try {
-                        if (payload.type === 'message') playReceiveSound();
-                        else playContactOnlineSound();
-                    } catch {}
-                })
-                .subscribe();
+        activeSubscribers += 1;
+        if (activeSubscribers === 1) {
+            teardownShared = startSharedNotifications();
         }
 
-        loadNotifications();
-        setupRealtime();
-
-        // ── 3. Fallback: refresh on tab focus ──────────────────────────────
-        const onVisible = () => {
-            if (document.visibilityState === 'visible') loadNotifications();
-        };
-        document.addEventListener('visibilitychange', onVisible);
-
-        // ── 4. Fallback: poll every 30s while tab is active ───────────────
-        const poll = setInterval(() => {
-            if (document.visibilityState === 'visible') loadNotifications();
-        }, 30_000);
-
         return () => {
-            if (channel) supabase.removeChannel(channel);
-            document.removeEventListener('visibilitychange', onVisible);
-            clearInterval(poll);
+            notifListeners.delete(listener);
+            activeSubscribers -= 1;
+            if (activeSubscribers === 0 && teardownShared) {
+                teardownShared();
+                teardownShared = null;
+            }
         };
-    }, [loadNotifications]);
+    }, []);
 
-    const handleMarkAllAsRead = async () => {
-        setNotifications(prev => prev.map(n => ({ ...n, is_read: true })));
-        setUnreadCount(0);
+    const handleMarkAllAsRead = useCallback(async () => {
+        emitNotifState({
+            notifications: notifState.notifications.map(n => ({ ...n, is_read: true })),
+            unreadCount: 0,
+        });
         await markAllAsRead();
-    };
+    }, []);
 
-    const handleMarkAsRead = async (id: string) => {
+    const handleMarkAsRead = useCallback(async (id: string) => {
         await markAsRead(id);
-        setNotifications(prev => prev.map(n => n.id === id ? { ...n, is_read: true } : n));
-        setUnreadCount(prev => Math.max(0, prev - 1));
-    };
+        emitNotifState({
+            notifications: notifState.notifications.map(n => n.id === id ? { ...n, is_read: true } : n),
+            unreadCount: Math.max(0, notifState.unreadCount - 1),
+        });
+    }, []);
 
     const getTypeIcon = (type: string) => {
         switch (type) {

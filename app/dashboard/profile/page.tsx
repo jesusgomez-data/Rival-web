@@ -14,7 +14,9 @@ import { useRouter } from "next/navigation";
 import { getCombatStats } from "../explore/duel-actions";
 import { getUserOrganizations } from "../gyms/actions";
 import UserMediaGallery from "../UserMediaGallery";
-import EmojiPicker, { Theme, EmojiClickData } from 'emoji-picker-react';
+import dynamic from "next/dynamic";
+import type { Theme, EmojiClickData } from 'emoji-picker-react';
+const EmojiPicker = dynamic(() => import('emoji-picker-react'), { ssr: false });
 import { useStories } from "../stories/StoryContext";
 import StoryBar from "../stories/StoryBar";
 import { createStory } from "../stories/actions";
@@ -1506,7 +1508,7 @@ export default function ProfilePage() {
                                     </button>
                                     {showEmojiPicker && (
                                         <div className="absolute right-0 top-full mt-2 z-50">
-                                            <EmojiPicker theme={Theme.DARK} onEmojiClick={onEmojiClick} width={300} height={400} />
+                                            <EmojiPicker theme={'dark' as Theme} onEmojiClick={onEmojiClick} width={300} height={400} />
                                             <div className="fixed inset-0 z-[-1]" onClick={() => setShowEmojiPicker(false)}></div>
                                         </div>
                                     )}

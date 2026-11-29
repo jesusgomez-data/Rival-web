@@ -54,13 +54,16 @@ export default async function SedeDashboard({ params }: { params: Promise<{ id: 
                 </div>
 
                 <div className="flex items-center gap-3">
-                    <button className="bg-white/5 hover:bg-white/10 text-white px-4 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest border border-white/5 transition-all flex items-center gap-2">
+                    <Link
+                        href={`/dashboard/gyms/${orgId}/settings/profile?centerId=${sedeId}`}
+                        className="bg-white/5 hover:bg-white/10 text-white px-4 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest border border-white/5 transition-all flex items-center gap-2"
+                    >
                         <Settings className="w-4 h-4" /> Configurar Sede
-                    </button>
+                    </Link>
                     <Link
                         href={`/gym/${orgId}?center=${sedeId}`}
                         target="_blank"
-                        className="bg-brand-red hover:bg-red-600 text-white px-4 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all flex items-center gap-2 shadow-glow"
+                        className="bg-brand-red hover:bg-red-600 text-white keep-white px-4 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all flex items-center gap-2 shadow-glow"
                     >
                         <Zap className="w-4 h-4" /> Ver Perfil Público
                     </Link>
@@ -109,33 +112,48 @@ export default async function SedeDashboard({ params }: { params: Promise<{ id: 
                 />
             </div>
 
-            {/* Placeholder Stats */}
+            {/* Analytics & Direct Links */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <div className="bg-card border border-border p-6 rounded-2xl md:col-span-2">
-                    <h3 className="text-lg font-black italic uppercase text-white mb-4 flex items-center gap-2">
-                        <Activity className="w-5 h-5 text-brand-red" /> Rendimiento de Sede
-                    </h3>
-                    <div className="h-48 flex items-center justify-center border border-dashed border-border rounded-xl">
-                        <p className="text-muted-foreground text-xs font-bold uppercase tracking-tighter">Analíticas de sede próximamente</p>
+                <div className="bg-card border border-border p-6 rounded-2xl md:col-span-2 flex flex-col justify-between gap-4">
+                    <div>
+                        <h3 className="text-lg font-black italic uppercase text-foreground mb-2 flex items-center gap-2">
+                            <Activity className="w-5 h-5 text-brand-red" /> Rendimiento de Sede
+                        </h3>
+                        <p className="text-xs text-muted-foreground leading-relaxed">
+                            Consulta la asistencia por clase, ingresos, retención y radar de bajas de <strong>{center.name}</strong> en el panel de Analytics.
+                        </p>
                     </div>
+                    <Link
+                        href={`/dashboard/gyms/${orgId}/analytics?centerId=${sedeId}`}
+                        className="inline-flex items-center justify-center gap-2 self-start bg-brand-red hover:bg-red-600 text-white keep-white px-5 py-3 rounded-xl text-xs font-black uppercase tracking-widest transition-all"
+                    >
+                        Abrir Radar &amp; Analytics <ChevronRight className="w-4 h-4" />
+                    </Link>
                 </div>
 
                 <div className="space-y-4">
-                    <div className="bg-card border border-border p-4 rounded-2xl">
+                    <Link
+                        href={`/dashboard/gyms/${orgId}/members?centerId=${sedeId}`}
+                        className="block bg-card border border-border hover:border-brand-red/40 p-5 rounded-2xl transition-all"
+                    >
                         <div className="flex justify-between items-start mb-2">
                             <Users className="w-5 h-5 text-purple-500" />
-                            <span className="text-[10px] font-black text-green-500 uppercase">+2 hoy</span>
+                            <ChevronRight className="w-4 h-4 text-muted-foreground" />
                         </div>
                         <p className="text-muted-foreground text-[10px] font-black uppercase tracking-widest mb-1">Atletas en Sede</p>
-                        <h4 className="text-xl font-black text-white italic">--</h4>
-                    </div>
-                    <div className="bg-card border border-border p-4 rounded-2xl">
+                        <h4 className="text-sm font-black text-foreground italic uppercase">Ver miembros activos</h4>
+                    </Link>
+                    <Link
+                        href={`/dashboard/gyms/${orgId}/checkin?centerId=${sedeId}`}
+                        className="block bg-card border border-border hover:border-brand-red/40 p-5 rounded-2xl transition-all"
+                    >
                         <div className="flex justify-between items-start mb-2">
                             <Clock className="w-5 h-5 text-brand-red" />
+                            <ChevronRight className="w-4 h-4 text-muted-foreground" />
                         </div>
-                        <p className="text-muted-foreground text-[10px] font-black uppercase tracking-widest mb-1">Clases hoy</p>
-                        <h4 className="text-xl font-black text-white italic">--</h4>
-                    </div>
+                        <p className="text-muted-foreground text-[10px] font-black uppercase tracking-widest mb-1">Control de Acceso</p>
+                        <h4 className="text-sm font-black text-foreground italic uppercase">Abrir Check-in QR</h4>
+                    </Link>
                 </div>
             </div>
         </div>

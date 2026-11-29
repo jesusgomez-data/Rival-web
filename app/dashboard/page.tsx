@@ -14,7 +14,7 @@ import FollowButton from "./explore/FollowButton";
 import FeedPost from "./FeedPost";
 import StoryBar from "./stories/StoryBar";
 import { getMyDuels, acceptDuel } from "./explore/duel-actions";
-import { getMissions, getWorkoutStreak } from "./training/actions";
+import { getMissionsWithStreak } from "./training/actions";
 import InfoTooltip from "@/components/InfoTooltip";
 import { getMonday } from "@/utils/date";
 import { getTodayCheckin } from "./wellness-actions";
@@ -396,7 +396,7 @@ export default function DashboardHome() {
     // Track when the page was hidden to detect long background intervals (black screen fix)
     const hiddenAtRef = useRef<number | null>(null);
 
-    // ── Black screen fix for Capacitor/PWA: reload if app was backgrounded > 5 min ──
+    // ── Silent refresh when returning from background (> 2 min), without jarring full page reload ──
     useEffect(() => {
         const onVisibilityChange = () => {
             if (document.hidden) {
@@ -404,11 +404,7 @@ export default function DashboardHome() {
             } else {
                 const hiddenMs = hiddenAtRef.current ? Date.now() - hiddenAtRef.current : 0;
                 hiddenAtRef.current = null;
-                // If backgrounded for more than 5 minutes, do a hard reload to clear the black screen
-                if (hiddenMs > 5 * 60 * 1000) {
-                    window.location.reload();
-                } else if (hiddenMs > 30 * 1000) {
-                    // Backgrounded between 30s and 5min → just refresh the feed silently
+                if (hiddenMs > 2 * 60 * 1000) {
                     setRefreshKey(prev => prev + 1);
                 }
             }
@@ -494,9 +490,8 @@ export default function DashboardHome() {
                     .order('xp_points', { ascending: false })
                     .limit(4),
                 supabase.from('profiles').select('id').eq('is_official', true),
-                getMissions(),
-                getMyDuels(),
-                getWorkoutStreak()
+                getMissionsWithStreak(),
+                getMyDuels()
             ]).then(([
                 membershipsResult,
                 workoutsResult,
@@ -505,10 +500,11 @@ export default function DashboardHome() {
                 followsResult,
                 trendingResult,
                 officialResult,
-                missionsData,
-                duelsData,
-                realStreak
+                missionsAndStreak,
+                duelsData
             ]) => {
+                const missionsData = missionsAndStreak?.missions || [];
+                const realStreak = missionsAndStreak?.streak || 0;
                 const memberships = membershipsResult.data;
                 const workouts = workoutsResult.count;
                 const classes = classesResult.count;

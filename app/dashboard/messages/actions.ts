@@ -94,26 +94,28 @@ export async function getUnreadMessageCount() {
     }).length
 }
 
-export async function getMessages(conversationId: string) {
+export async function getMessages(conversationId: string, limit = 100) {
     const supabase = await createClient()
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) return { messages: [], lastReadAt: null }
 
-    const { data: messages } = await supabase
-        .from('messages')
-        .select('*')
-        .eq('conversation_id', conversationId)
-        .order('created_at', { ascending: true })
-
-    const { data: otherParticipant } = await supabase
-        .from('conversation_participants')
-        .select('last_read_at')
-        .eq('conversation_id', conversationId)
-        .neq('user_id', user.id)
-        .maybeSingle()
+    const [{ data: messages }, { data: otherParticipant }] = await Promise.all([
+        supabase
+            .from('messages')
+            .select('*')
+            .eq('conversation_id', conversationId)
+            .order('created_at', { ascending: false })
+            .limit(limit),
+        supabase
+            .from('conversation_participants')
+            .select('last_read_at')
+            .eq('conversation_id', conversationId)
+            .neq('user_id', user.id)
+            .maybeSingle(),
+    ])
 
     return {
-        messages: messages || [],
+        messages: (messages || []).reverse(),
         lastReadAt: otherParticipant?.last_read_at || null
     }
 }

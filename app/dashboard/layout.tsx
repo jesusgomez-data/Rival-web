@@ -7,6 +7,7 @@ import { getUserProfile } from "./training/actions";
 import { getUnreadMessageCount } from "./messages/actions";
 import GlobalSearch from "./GlobalSearch";
 import {
+    Activity,
     Home,
     Dumbbell,
     Users,
@@ -51,11 +52,11 @@ import dynamic from "next/dynamic";
 import { getSavedAccounts, saveAccount, switchToAccount, clearActiveSessionLocally, broadcastActiveAccount, ACTIVE_ACCOUNT_KEY, type SavedAccount } from "@/utils/supabase/multi-account";
 
 // ── Non-critical layout components — loaded after paint ──────────────────────
-const PendingReviewPrompt = dynamic(() => import("./PendingReviewPrompt"),       { ssr: false, loading: () => null });
-const SupportModal        = dynamic(() => import("./gyms/SupportModal"),          { ssr: false, loading: () => null });
-const AnalyticsTracker    = dynamic(() => import("./admin/AnalyticsTracker"),     { ssr: false, loading: () => null });
-const DebugConsole        = dynamic(() => import("@/components/DebugConsole"),    { ssr: false, loading: () => null });
-const LiveActivityTicker  = dynamic(() => import("@/components/LiveActivityTicker"), { ssr: false, loading: () => null });
+const PendingReviewPrompt = dynamic(() => import("./PendingReviewPrompt"), { ssr: false, loading: () => null });
+const SupportModal = dynamic(() => import("./gyms/SupportModal"), { ssr: false, loading: () => null });
+const AnalyticsTracker = dynamic(() => import("./admin/AnalyticsTracker"), { ssr: false, loading: () => null });
+const DebugConsole = dynamic(() => import("@/components/DebugConsole"), { ssr: false, loading: () => null });
+const LiveActivityTicker = dynamic(() => import("@/components/LiveActivityTicker"), { ssr: false, loading: () => null });
 
 // ── Black Screen Fix for Capacitor/PWA ───────────────────────────────────────
 // When the app is minimized on Android/iOS and the WebView is resumed after a 
@@ -361,12 +362,12 @@ function DashboardContent({ children }: { children: React.ReactNode }) {
                         // Manual filtering for reliability
                         if (newNotif.user_id === user.id && newNotif.type === 'message') {
                             playNotificationSound();
-                            
+
                             // Only refresh count and show browser notif if NOT in messages tab
                             if (!pathnameRef.current?.startsWith('/dashboard/messages')) {
                                 getUnreadMessageCount().then(count => {
                                     if (isMounted) setUnreadMessages(count);
-                                }).catch(() => {});
+                                }).catch(() => { });
 
                                 if (typeof Notification !== 'undefined' && Notification.permission === "granted") {
                                     new Notification("Rival Fit", {
@@ -397,7 +398,7 @@ function DashboardContent({ children }: { children: React.ReactNode }) {
                             } else {
                                 setUnreadMessages(count);
                             }
-                        }).catch(() => {});
+                        }).catch(() => { });
                     }
                 )
                 .on(
@@ -435,7 +436,7 @@ function DashboardContent({ children }: { children: React.ReactNode }) {
         } else {
             getUnreadMessageCount().then(unread => {
                 setUnreadMessages(unread);
-            }).catch(() => {});
+            }).catch(() => { });
         }
     }, [pathname]);
 
@@ -446,7 +447,7 @@ function DashboardContent({ children }: { children: React.ReactNode }) {
         const interval = setInterval(() => {
             if (document.hidden) return;
             if (!pathnameRef.current?.startsWith('/dashboard/messages')) {
-                getUnreadMessageCount().then(count => setUnreadMessages(count)).catch(() => {});
+                getUnreadMessageCount().then(count => setUnreadMessages(count)).catch(() => { });
             }
         }, 20000);
         return () => clearInterval(interval);
@@ -472,7 +473,7 @@ function DashboardContent({ children }: { children: React.ReactNode }) {
         if (isActive) return;
         setIsSwitcherOpen(false);
         setIsMobileSwitcherOpen(false);
-        
+
         const success = await switchToAccount(userId);
         if (success) {
             window.location.reload();
@@ -485,7 +486,7 @@ function DashboardContent({ children }: { children: React.ReactNode }) {
     const handleAddAccount = async () => {
         setIsSwitcherOpen(false);
         setIsMobileSwitcherOpen(false);
-        
+
         if (profile) {
             const { data: sessionData } = await supabase.auth.getSession();
             if (sessionData?.session) {
@@ -500,7 +501,7 @@ function DashboardContent({ children }: { children: React.ReactNode }) {
                 );
             }
         }
-        
+
         await clearActiveSessionLocally();
         router.push("/login?add_account=true");
     };
@@ -508,11 +509,11 @@ function DashboardContent({ children }: { children: React.ReactNode }) {
     const handleLogoutAccount = async (userId: string, isCurrent: boolean) => {
         setIsSwitcherOpen(false);
         setIsMobileSwitcherOpen(false);
-        
+
         try {
             const { unregisterPushSubscription } = await import('@/components/pwa/PushNotificationManager');
             await unregisterPushSubscription();
-        } catch (e) {}
+        } catch (e) { }
 
         const { removeAccount } = await import('@/utils/supabase/multi-account');
         if (isCurrent) {
@@ -535,7 +536,7 @@ function DashboardContent({ children }: { children: React.ReactNode }) {
         try {
             const { unregisterPushSubscription } = await import('@/components/pwa/PushNotificationManager');
             await unregisterPushSubscription();
-        } catch (e) {}
+        } catch (e) { }
 
         await clearActiveSessionLocally();
         Sentry.setUser(null);
@@ -590,7 +591,7 @@ function DashboardContent({ children }: { children: React.ReactNode }) {
         }
 
         return items;
-         
+
     }, [isAdmin, t, isBusinessUser, isBusinessOnly, businessOrgId]);
 
     const isBusinessCenterRoute = pathname?.startsWith('/dashboard/gyms/') && pathname.split('/').length > 3;
@@ -602,363 +603,363 @@ function DashboardContent({ children }: { children: React.ReactNode }) {
         <>
             <div className="min-h-screen bg-background flex font-sans text-foreground selection:bg-brand-red selection:text-white transition-colors duration-300 overflow-x-clip">
                 <AnalyticsTracker />
-            {/* Sidebar Toggle Button (Floating) - Only for Admin, not for business centers */}
-            {hideSidebarDefault && !isBusinessCenterRoute && (
-                <button
-                    onClick={() => setIsMenuOpen(!isMenuOpen)}
-                    className={clsx(
-                        "fixed top-1/2 -translate-y-1/2 z-[101] bg-brand-red text-white p-2 rounded-r-2xl shadow-[0_0_20px_rgba(220,38,38,0.5)] transition-all duration-300",
-                        isMenuOpen ? "left-64" : "left-0"
-                    )}
-                >
-                    {isMenuOpen ? <ChevronLeft className="w-5 h-5" /> : <ChevronRight className="w-5 h-5" />}
-                </button>
-            )}
+                {/* Sidebar Toggle Button (Floating) - Only for Admin, not for business centers */}
+                {hideSidebarDefault && !isBusinessCenterRoute && (
+                    <button
+                        onClick={() => setIsMenuOpen(!isMenuOpen)}
+                        className={clsx(
+                            "fixed top-1/2 -translate-y-1/2 z-[101] bg-brand-red text-white p-2 rounded-r-2xl shadow-[0_0_20px_rgba(220,38,38,0.5)] transition-all duration-300",
+                            isMenuOpen ? "left-64" : "left-0"
+                        )}
+                    >
+                        {isMenuOpen ? <ChevronLeft className="w-5 h-5" /> : <ChevronRight className="w-5 h-5" />}
+                    </button>
+                )}
 
-            {/* Sidebar Navigation (Desktop) */}
-            {showSidebar && (
-                <aside className="hidden lg:flex flex-col w-64 border-r border-border bg-card/95 backdrop-blur-xl h-screen fixed left-0 top-0 z-50 shadow-[4px_0_30px_rgba(0,0,0,0.15)]">
-                    <div className="p-6 flex items-center justify-between border-b border-border">
-                        <div className="flex items-center gap-3">
-                            <Image src="/logo.svg" alt="Rival Logo" width={32} height={32} className="w-8 h-8" />
-                            <span className="font-heading font-bold text-2xl tracking-tight text-foreground uppercase italic">RIVAL</span>
+                {/* Sidebar Navigation (Desktop) */}
+                {showSidebar && (
+                    <aside className="hidden lg:flex flex-col w-64 border-r border-border bg-card/95 backdrop-blur-xl h-screen fixed left-0 top-0 z-50 shadow-[4px_0_30px_rgba(0,0,0,0.15)]">
+                        <div className="p-6 flex items-center justify-between border-b border-border">
+                            <div className="flex items-center gap-3">
+                                <Image src="/logo.svg" alt="Rival Logo" width={32} height={32} className="w-8 h-8" />
+                                <span className="font-heading font-bold text-2xl tracking-tight text-foreground uppercase italic">RIVAL</span>
+                            </div>
                         </div>
-                    </div>
 
-                    <nav className="flex-1 px-4 py-4 space-y-1 overflow-y-auto">
-                        {navItems.map((item) => {
-                            const Icon = item.icon;
-                            let isActive = pathname === item.href;
-                            if (item.href.includes('?')) {
-                                const [basePath, query] = item.href.split('?');
-                                const urlParams = new URLSearchParams(query);
-                                isActive = pathname === basePath && searchParams.get('type') === urlParams.get('type');
-                            } else if (pathname === '/dashboard/gyms') {
-                                isActive = pathname === item.href && !searchParams.get('type');
-                            }
-                            return (
-                                <Link
-                                    key={item.href}
-                                    href={item.href}
-                                    className={clsx(
-                                        "flex items-center gap-3 px-4 py-2.5 rounded-xl font-medium transition-all duration-200 group relative overflow-hidden",
-                                        isActive
-                                            ? "bg-gradient-to-r from-brand-red to-red-700 text-white keep-white shadow-[0_4px_20px_rgba(220,38,38,0.35)] scale-[1.02]"
-                                            : "text-gray-400 hover:bg-foreground/5 hover:text-foreground hover:translate-x-1"
-                                    )}
-                                >
-                                    {isActive && (
-                                        <span className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-6 bg-white/90 rounded-r-full shadow-[0_0_8px_rgba(255,255,255,0.6)]" />
-                                    )}
-                                    <div className="relative">
-                                        <Icon className={clsx("w-5 h-5", isActive ? "text-white" : "group-hover:text-foreground")} />
-                                        {item.href === "/dashboard/messages" && unreadMessages > 0 && (
-                                            <span className="absolute -top-1.5 -right-1.5 w-4 h-4 bg-white text-brand-red text-[8px] font-black rounded-full flex items-center justify-center border border-brand-red animate-bounce">
-                                                {unreadMessages}
-                                            </span>
+                        <nav className="flex-1 px-4 py-4 space-y-1 overflow-y-auto">
+                            {navItems.map((item) => {
+                                const Icon = item.icon;
+                                let isActive = pathname === item.href;
+                                if (item.href.includes('?')) {
+                                    const [basePath, query] = item.href.split('?');
+                                    const urlParams = new URLSearchParams(query);
+                                    isActive = pathname === basePath && searchParams.get('type') === urlParams.get('type');
+                                } else if (pathname === '/dashboard/gyms') {
+                                    isActive = pathname === item.href && !searchParams.get('type');
+                                }
+                                return (
+                                    <Link
+                                        key={item.href}
+                                        href={item.href}
+                                        className={clsx(
+                                            "flex items-center gap-3 px-4 py-2.5 rounded-xl font-medium transition-all duration-200 group relative overflow-hidden",
+                                            isActive
+                                                ? "bg-gradient-to-r from-brand-red to-red-700 text-white keep-white shadow-[0_4px_20px_rgba(220,38,38,0.35)] scale-[1.02]"
+                                                : "text-gray-400 hover:bg-foreground/5 hover:text-foreground hover:translate-x-1"
                                         )}
-                                    </div>
-                                    {item.name}
-                                </Link>
-                            )
-                        })}
-                    </nav>
-
-                    <div className="p-4 border-t border-border space-y-4 bg-card/50 backdrop-blur-sm relative">
-                        <div className="px-2">
-                            <SupportModal />
-                        </div>
-
-                        <button
-                            onClick={handleLogout}
-                            className="w-full text-gray-500 hover:text-brand-red flex items-center gap-3 px-2 py-2 text-[9px] font-black uppercase tracking-[0.2em] transition-colors group/logout"
-                        >
-                            <LogOut className="w-4 h-4 group-hover/logout:-translate-x-1 transition-transform" /> {t.navDashboard.logout}
-                        </button>
-
-                        {/* Training button hidden temporarily */}
-
-                        <div 
-                            ref={switcherRef}
-                            onClick={() => setIsSwitcherOpen(!isSwitcherOpen)}
-                            className="flex items-center gap-3 px-2 py-2 group bg-foreground/5 rounded-2xl border border-transparent hover:border-brand-red/30 transition-all cursor-pointer relative"
-                        >
-                            {/* Desktop Switcher Popover */}
-                            {isSwitcherOpen && (
-                                <div 
-                                    onClick={(e) => e.stopPropagation()}
-                                    className="absolute bottom-[90px] left-0 right-0 bg-card border border-border rounded-2xl shadow-[0_10px_30px_rgba(0,0,0,0.5)] p-2 z-[200] animate-in slide-in-from-bottom-2 fade-in duration-200"
-                                >
-                                    <div className="px-3 py-1.5 text-[10px] font-black text-gray-500 uppercase tracking-widest border-b border-border/50 mb-1">
-                                        Cuentas
-                                    </div>
-                                    
-                                    <div className="space-y-0.5 max-h-48 overflow-y-auto pr-1">
-                                        {savedAccounts.map((account) => {
-                                            const isActive = account.userId === profile?.id;
-                                            return (
-                                                <div
-                                                    key={account.userId}
-                                                    onClick={() => handleAccountSwitch(account.userId, isActive)}
-                                                    className={clsx(
-                                                        "w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-left transition-all group/acc cursor-pointer",
-                                                        isActive 
-                                                            ? "bg-brand-red/10 border border-brand-red/20" 
-                                                            : "hover:bg-white/5"
-                                                    )}
-                                                >
-                                                    <div className="w-7 h-7 rounded-full overflow-hidden relative shrink-0">
-                                                        {account.avatarUrl ? (
-                                                            <Image src={account.avatarUrl} alt={account.username} fill className="object-cover" />
-                                                        ) : (
-                                                            <div className="w-full h-full bg-gray-800 flex items-center justify-center">
-                                                                <User className="w-3.5 h-3.5 text-gray-500" />
-                                                            </div>
-                                                        )}
-                                                    </div>
-                                                    <div className="flex-1 min-w-0">
-                                                        <p className="text-[11px] font-bold text-foreground truncate leading-none mb-0.5">{account.fullName || 'Atleta'}</p>
-                                                        <p className="text-[9px] text-gray-400 truncate leading-none">@{account.username}</p>
-                                                    </div>
-                                                    <div className="flex items-center shrink-0">
-                                                        {isActive ? (
-                                                            <span className="w-1.5 h-1.5 rounded-full bg-brand-red shrink-0" />
-                                                        ) : (
-                                                            <button 
-                                                                onClick={(e) => {
-                                                                    e.stopPropagation();
-                                                                    handleLogoutAccount(account.userId, false);
-                                                                }}
-                                                                className="text-[8px] font-bold text-gray-500 hover:text-brand-red uppercase tracking-wider px-1.5 py-0.5 hover:bg-brand-red/10 rounded-md transition-all opacity-0 group-hover/acc:opacity-100"
-                                                            >
-                                                                Quitar
-                                                            </button>
-                                                        )}
-                                                    </div>
-                                                </div>
-                                            );
-                                        })}
-                                    </div>
-
-                                    <div className="border-t border-border/50 my-1" />
-
-                                    <button
-                                        onClick={handleAddAccount}
-                                        className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-left hover:bg-white/5 transition-all text-[10px] font-black uppercase tracking-wider text-gray-400 hover:text-foreground"
                                     >
-                                        <PlusCircle className="w-4 h-4 text-gray-400" />
-                                        <span>Agregar Cuenta</span>
-                                    </button>
+                                        {isActive && (
+                                            <span className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-6 bg-white/90 rounded-r-full shadow-[0_0_8px_rgba(255,255,255,0.6)]" />
+                                        )}
+                                        <div className="relative">
+                                            <Icon className={clsx("w-5 h-5", isActive ? "text-white" : "group-hover:text-foreground")} />
+                                            {item.href === "/dashboard/messages" && unreadMessages > 0 && (
+                                                <span className="absolute -top-1.5 -right-1.5 w-4 h-4 bg-white text-brand-red text-[8px] font-black rounded-full flex items-center justify-center border border-brand-red animate-bounce">
+                                                    {unreadMessages}
+                                                </span>
+                                            )}
+                                        </div>
+                                        {item.name}
+                                    </Link>
+                                )
+                            })}
+                        </nav>
 
-                                    <button
-                                        onClick={handleLogout}
-                                        className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-left hover:bg-brand-red/10 transition-all text-[10px] font-black uppercase tracking-wider text-gray-400 hover:text-brand-red"
-                                    >
-                                        <LogOut className="w-4 h-4" />
-                                        <span>Cerrar sesión activa</span>
-                                    </button>
-                                </div>
-                            )}
-
-                            <div
-                                onClick={(e) => {
-                                    const hasStory = userStories.some((us: any) => us.user.id === profile?.id);
-                                    if (hasStory) {
-                                        e.preventDefault();
-                                        e.stopPropagation();
-                                        openStory(profile?.id);
-                                    }
-                                }}
-                                className={clsx(
-                                    "w-9 h-9 rounded-full overflow-hidden relative border transition-all shrink-0",
-                                    userStories.some((us: any) => us.user.id === profile?.id)
-                                        ? "ring-2 ring-brand-red shadow-glow"
-                                        : "bg-gray-700 border-border group-hover:border-brand-red"
-                                )}
-                            >
-                                {profile?.avatar_url ? (
-                                    <Image src={profile.avatar_url} alt="User" fill className="object-cover" />
-                                ) : (
-                                    <div className="w-full h-full flex items-center justify-center bg-gray-800">
-                                        <User className="w-4 h-4 text-gray-500" />
-                                    </div>
-                                )}
+                        <div className="p-4 border-t border-border space-y-4 bg-card/50 backdrop-blur-sm relative">
+                            <div className="px-2">
+                                <SupportModal />
                             </div>
-                            <div className="flex-1 min-w-0">
-                                <div className="flex items-center gap-1.5 leading-none mb-1">
-                                    <p className="text-xs font-bold text-foreground truncate">{profile?.full_name || 'Atleta'}</p>
-                                </div>
-                                <p className="text-[9px] text-gray-400 truncate font-black uppercase tracking-widest leading-none">{profile?.level ? `Soldado Lvl ${profile.level}` : 'Recluta'}</p>
-                            </div>
-                            {!isBusinessUser && (
-                                <span 
-                                    onClick={(e) => {
-                                        e.stopPropagation();
-                                        router.push("/dashboard/profile");
-                                    }}
-                                    className="p-2 hover:bg-white/10 rounded-lg transition-colors shrink-0"
-                                >
-                                    <Settings className="w-4 h-4 text-gray-500 group-hover:text-foreground transition-colors" />
-                                </span>
-                            )}
-                        </div>
-                    </div>
-                </aside>
-            )}
-
-            <main className={clsx("flex-1 min-h-screen relative bg-background w-full overflow-x-clip transition-all duration-300", showSidebar && "lg:ml-64")}>
-                {/* Mobile Header Bar */}
-                {showMobileNav && (
-                    <div className="lg:hidden flex flex-col sticky top-0 bg-background z-[1000]">
-                        <div style={{ height: 'max(12px, env(safe-area-inset-top))' }} className="w-full bg-background" />
-                        <div className="h-20 flex items-center justify-between px-6">
-                        <div className="flex items-center gap-4">
-                            <div className="flex items-center gap-2">
-                                <Image src="/logo.svg" alt="Rival Logo" width={28} height={28} className="w-7 h-7" />
-                                <span className="font-heading font-bold text-xl text-foreground uppercase italic tracking-tight">RIVAL</span>
-                            </div>
-
-                            {/* Icons moved next to logo */}
-                            <div className="flex items-center gap-1 ml-2 pl-3">
-                                <ThemeToggle className="bg-transparent border-none p-1.5" />
-                                <NotificationBell />
-                            </div>
-                        </div>
-
-                        <div className="flex items-center gap-1">
-                            <button onClick={() => setShowMobileSearch(!showMobileSearch)} className="p-2.5 text-gray-400 hover:text-white transition-colors">
-                                {showMobileSearch ? <X className="w-6 h-6" /> : <SearchIcon className="w-6 h-6" />}
-                            </button>
 
                             <button
-                                onClick={() => {
-                                    setIsMenuOpen(!isMenuOpen);
-                                    setShowMobileSearch(false);
-                                }}
-                                className="p-2.5 text-gray-400 hover:text-white transition-colors"
+                                onClick={handleLogout}
+                                className="w-full text-gray-500 hover:text-brand-red flex items-center gap-3 px-2 py-2 text-[9px] font-black uppercase tracking-[0.2em] transition-colors group/logout"
                             >
-                                {isMenuOpen ? <X className="w-6 h-6 text-brand-red" /> : <Menu className="w-6 h-6" />}
+                                <LogOut className="w-4 h-4 group-hover/logout:-translate-x-1 transition-transform" /> {t.navDashboard.logout}
                             </button>
 
-                            <button 
-                                onClick={() => setIsMobileSwitcherOpen(true)}
-                                className="ml-2 relative shrink-0"
+                            {/* Training button hidden temporarily */}
+
+                            <div
+                                ref={switcherRef}
+                                onClick={() => setIsSwitcherOpen(!isSwitcherOpen)}
+                                className="flex items-center gap-3 px-2 py-2 group bg-foreground/5 rounded-2xl border border-transparent hover:border-brand-red/30 transition-all cursor-pointer relative"
                             >
-                                <div className="w-9 h-9 rounded-full overflow-hidden border-2 border-border">
-                                    {profile?.avatar_url ? (
-                                        <Image src={profile.avatar_url} alt="Profile" fill className="object-cover rounded-full" />
-                                    ) : (
-                                        <div className="w-full h-full bg-gray-800 flex items-center justify-center rounded-full">
-                                            <User className="w-4 h-4 text-gray-400" />
+                                {/* Desktop Switcher Popover */}
+                                {isSwitcherOpen && (
+                                    <div
+                                        onClick={(e) => e.stopPropagation()}
+                                        className="absolute bottom-[90px] left-0 right-0 bg-card border border-border rounded-2xl shadow-[0_10px_30px_rgba(0,0,0,0.5)] p-2 z-[200] animate-in slide-in-from-bottom-2 fade-in duration-200"
+                                    >
+                                        <div className="px-3 py-1.5 text-[10px] font-black text-gray-500 uppercase tracking-widest border-b border-border/50 mb-1">
+                                            Cuentas
                                         </div>
-                                    )}
-                                </div>
-                            </button>
-                        </div>
-                    </div>
-                </div>
-                )}
 
-                {/* Mobile Search Overlay */}
-                {showMobileSearch && showMobileNav && (
-                    <div 
-                        style={{ top: 'calc(80px + max(12px, env(safe-area-inset-top)))' }}
-                        className="lg:hidden px-6 pb-6 pt-2 bg-background/95 backdrop-blur-xl border-b border-border sticky z-[190] animate-in slide-in-from-top-2 fade-in"
-                    >
-                        <GlobalSearch />
-                    </div>
-                )}
+                                        <div className="space-y-0.5 max-h-48 overflow-y-auto pr-1">
+                                            {savedAccounts.map((account) => {
+                                                const isActive = account.userId === profile?.id;
+                                                return (
+                                                    <div
+                                                        key={account.userId}
+                                                        onClick={() => handleAccountSwitch(account.userId, isActive)}
+                                                        className={clsx(
+                                                            "w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-left transition-all group/acc cursor-pointer",
+                                                            isActive
+                                                                ? "bg-brand-red/10 border border-brand-red/20"
+                                                                : "hover:bg-white/5"
+                                                        )}
+                                                    >
+                                                        <div className="w-7 h-7 rounded-full overflow-hidden relative shrink-0">
+                                                            {account.avatarUrl ? (
+                                                                <Image src={account.avatarUrl} alt={account.username} fill className="object-cover" />
+                                                            ) : (
+                                                                <div className="w-full h-full bg-gray-800 flex items-center justify-center">
+                                                                    <User className="w-3.5 h-3.5 text-gray-500" />
+                                                                </div>
+                                                            )}
+                                                        </div>
+                                                        <div className="flex-1 min-w-0">
+                                                            <p className="text-[11px] font-bold text-foreground truncate leading-none mb-0.5">{account.fullName || 'Atleta'}</p>
+                                                            <p className="text-[9px] text-gray-400 truncate leading-none">@{account.username}</p>
+                                                        </div>
+                                                        <div className="flex items-center shrink-0">
+                                                            {isActive ? (
+                                                                <span className="w-1.5 h-1.5 rounded-full bg-brand-red shrink-0" />
+                                                            ) : (
+                                                                <button
+                                                                    onClick={(e) => {
+                                                                        e.stopPropagation();
+                                                                        handleLogoutAccount(account.userId, false);
+                                                                    }}
+                                                                    className="text-[8px] font-bold text-gray-500 hover:text-brand-red uppercase tracking-wider px-1.5 py-0.5 hover:bg-brand-red/10 rounded-md transition-all opacity-0 group-hover/acc:opacity-100"
+                                                                >
+                                                                    Quitar
+                                                                </button>
+                                                            )}
+                                                        </div>
+                                                    </div>
+                                                );
+                                            })}
+                                        </div>
 
-                {/* Mobile Menu Overlay */}
-                {isMenuOpen && showMobileNav && (
-                    <div 
-                        style={{ top: 'calc(80px + max(12px, env(safe-area-inset-top)))' }}
-                        className="fixed inset-x-0 bottom-0 bg-background z-[999] lg:hidden overflow-y-auto pb-32 animate-in fade-in slide-in-from-right-4 duration-300"
-                    >
-                        <div className="p-6 space-y-8">
-                            {/* Profile Summary Removed by User Request */}
+                                        <div className="border-t border-border/50 my-1" />
 
-                            {/* Menu Items Grid */}
-                            <div className="grid grid-cols-1 gap-2.5">
-                                {navItems.map((item) => {
-                                    const Icon = item.icon;
-                                    let isActive = pathname === item.href;
-                                    if (item.href.includes('?')) {
-                                        const [basePath, query] = item.href.split('?');
-                                        const urlParams = new URLSearchParams(query);
-                                        isActive = pathname === basePath && searchParams.get('type') === urlParams.get('type');
-                                    } else if (pathname === '/dashboard/gyms') {
-                                        isActive = pathname === item.href && !searchParams.get('type');
-                                    }
-                                    return (
-                                        <Link
-                                            key={item.href}
-                                            href={item.href}
-                                            onClick={() => setIsMenuOpen(false)}
-                                            className={clsx(
-                                                "flex items-center gap-4 px-6 py-4.5 rounded-2xl font-black transition-all group border",
-                                                isActive ? "bg-brand-red border-brand-red text-white shadow-glow-sm" : "bg-white/[0.02] border-white/5 text-gray-400 active:bg-white/5"
-                                            )}
+                                        <button
+                                            onClick={handleAddAccount}
+                                            className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-left hover:bg-white/5 transition-all text-[10px] font-black uppercase tracking-wider text-gray-400 hover:text-foreground"
                                         >
-                                            <Icon className={clsx("w-6 h-6", isActive ? "text-white" : "group-active:text-white")} />
-                                            <div className="flex-1 flex items-center justify-between">
-                                                <span className="uppercase text-[11px] tracking-widest">{item.name}</span>
-                                            </div>
-                                            <ChevronRight className={clsx("w-4 h-4 opacity-20", isActive && "opacity-100")} />
-                                        </Link>
-                                    )
-                                })}
-                                <div className="px-2 pt-2">
-                                    <SupportModal />
-                                </div>
-                            </div>
+                                            <PlusCircle className="w-4 h-4 text-gray-400" />
+                                            <span>Agregar Cuenta</span>
+                                        </button>
 
-                            {/* Menu Actions */}
-                            <div className="space-y-4 pt-4 border-t border-white/5">
-                                {/* Training button hidden temporarily */}
-                                <button
-                                    onClick={() => { setIsMenuOpen(false); handleLogout(); }}
-                                    className="w-full bg-white/[0.02] text-gray-500 py-4.5 rounded-2xl font-black flex items-center justify-center gap-3 uppercase text-[10px] tracking-widest border border-white/5"
+                                        <button
+                                            onClick={handleLogout}
+                                            className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-left hover:bg-brand-red/10 transition-all text-[10px] font-black uppercase tracking-wider text-gray-400 hover:text-brand-red"
+                                        >
+                                            <LogOut className="w-4 h-4" />
+                                            <span>Cerrar sesión activa</span>
+                                        </button>
+                                    </div>
+                                )}
+
+                                <div
+                                    onClick={(e) => {
+                                        const hasStory = userStories.some((us: any) => us.user.id === profile?.id);
+                                        if (hasStory) {
+                                            e.preventDefault();
+                                            e.stopPropagation();
+                                            openStory(profile?.id);
+                                        }
+                                    }}
+                                    className={clsx(
+                                        "w-9 h-9 rounded-full overflow-hidden relative border transition-all shrink-0",
+                                        userStories.some((us: any) => us.user.id === profile?.id)
+                                            ? "ring-2 ring-brand-red shadow-glow"
+                                            : "bg-gray-700 border-border group-hover:border-brand-red"
+                                    )}
                                 >
-                                    <LogOut className="w-4 h-4" /> Cerrar Sesión
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-                )}
-
-                {/* Main Content Area */}
-                <div className={clsx("mx-auto w-full transition-all duration-300",
-                    (hideSidebarDefault || isBusinessCenterRoute) && !isMenuOpen ? "h-full p-0 max-w-none" : "px-0 pt-6 pb-32 lg:p-8 max-w-7xl"
-                )}>
-                    {showMobileNav && (
-                        <header className="hidden lg:flex items-center justify-between mb-8">
-                            <div className="flex-1 max-w-xl">
-                                <GlobalSearch />
-                            </div>
-                            <div className="flex items-center gap-4">
-                                <ThemeToggle />
-                                <NotificationBell />
-                                <Link href="/dashboard/profile" className="w-9 h-9 rounded-full bg-brand-gray border border-white/10 hover:border-brand-red transition-all shrink-0 overflow-hidden flex items-center justify-center group/profile">
                                     {profile?.avatar_url ? (
-                                        <Image src={profile.avatar_url} alt="Profile" width={36} height={36} className="w-full h-full object-cover group-hover/profile:scale-110 transition-transform" />
+                                        <Image src={profile.avatar_url} alt="User" fill className="object-cover" />
                                     ) : (
-                                        <div className="w-full h-full bg-gradient-to-br from-brand-red/20 to-brand-red/5 flex items-center justify-center text-brand-red font-black text-xs italic">
-                                            {(profile?.full_name || 'A')[0].toUpperCase()}
+                                        <div className="w-full h-full flex items-center justify-center bg-gray-800">
+                                            <User className="w-4 h-4 text-gray-500" />
                                         </div>
                                     )}
-                                </Link>
+                                </div>
+                                <div className="flex-1 min-w-0">
+                                    <div className="flex items-center gap-1.5 leading-none mb-1">
+                                        <p className="text-xs font-bold text-foreground truncate">{profile?.full_name || 'Atleta'}</p>
+                                    </div>
+                                    <p className="text-[9px] text-gray-400 truncate font-black uppercase tracking-widest leading-none">{profile?.level ? `Soldado Lvl ${profile.level}` : 'Recluta'}</p>
+                                </div>
+                                {!isBusinessUser && (
+                                    <span
+                                        onClick={(e) => {
+                                            e.stopPropagation();
+                                            router.push("/dashboard/profile");
+                                        }}
+                                        className="p-2 hover:bg-white/10 rounded-lg transition-colors shrink-0"
+                                    >
+                                        <Settings className="w-4 h-4 text-gray-500 group-hover:text-foreground transition-colors" />
+                                    </span>
+                                )}
                             </div>
-                        </header>
-                    )}
+                        </div>
+                    </aside>
+                )}
+
+                <main className={clsx("flex-1 min-h-screen relative bg-background w-full overflow-x-clip transition-all duration-300", showSidebar && "lg:ml-64")}>
+                    {/* Mobile Header Bar */}
                     {showMobileNav && (
-                        <div className="mb-6 px-3 sm:px-0">
-                            <LiveActivityTicker />
+                        <div className="lg:hidden flex flex-col sticky top-0 bg-background z-[1000]">
+                            <div style={{ height: 'max(12px, env(safe-area-inset-top))' }} className="w-full bg-background" />
+                            <div className="h-20 flex items-center justify-between px-6">
+                                <div className="flex items-center gap-4">
+                                    <div className="flex items-center gap-2">
+                                        <Image src="/logo.svg" alt="Rival Logo" width={28} height={28} className="w-7 h-7" />
+                                        <span className="font-heading font-bold text-xl text-foreground uppercase italic tracking-tight">RIVAL</span>
+                                    </div>
+
+                                    {/* Icons moved next to logo */}
+                                    <div className="flex items-center gap-1 ml-2 pl-3">
+                                        <ThemeToggle className="bg-transparent border-none p-1.5" />
+                                        <NotificationBell />
+                                    </div>
+                                </div>
+
+                                <div className="flex items-center gap-1">
+                                    <button onClick={() => setShowMobileSearch(!showMobileSearch)} className="p-2.5 text-gray-400 hover:text-white transition-colors">
+                                        {showMobileSearch ? <X className="w-6 h-6" /> : <SearchIcon className="w-6 h-6" />}
+                                    </button>
+
+                                    <button
+                                        onClick={() => {
+                                            setIsMenuOpen(!isMenuOpen);
+                                            setShowMobileSearch(false);
+                                        }}
+                                        className="p-2.5 text-gray-400 hover:text-white transition-colors"
+                                    >
+                                        {isMenuOpen ? <X className="w-6 h-6 text-brand-red" /> : <Menu className="w-6 h-6" />}
+                                    </button>
+
+                                    <button
+                                        onClick={() => setIsMobileSwitcherOpen(true)}
+                                        className="ml-2 relative shrink-0"
+                                    >
+                                        <div className="w-9 h-9 rounded-full overflow-hidden border-2 border-border">
+                                            {profile?.avatar_url ? (
+                                                <Image src={profile.avatar_url} alt="Profile" fill className="object-cover rounded-full" />
+                                            ) : (
+                                                <div className="w-full h-full bg-gray-800 flex items-center justify-center rounded-full">
+                                                    <User className="w-4 h-4 text-gray-400" />
+                                                </div>
+                                            )}
+                                        </div>
+                                    </button>
+                                </div>
+                            </div>
                         </div>
                     )}
-                    {children}
-                </div>
-            </main>
+
+                    {/* Mobile Search Overlay */}
+                    {showMobileSearch && showMobileNav && (
+                        <div
+                            style={{ top: 'calc(80px + max(12px, env(safe-area-inset-top)))' }}
+                            className="lg:hidden px-6 pb-6 pt-2 bg-background/95 backdrop-blur-xl border-b border-border sticky z-[190] animate-in slide-in-from-top-2 fade-in"
+                        >
+                            <GlobalSearch />
+                        </div>
+                    )}
+
+                    {/* Mobile Menu Overlay */}
+                    {isMenuOpen && showMobileNav && (
+                        <div
+                            style={{ top: 'calc(80px + max(12px, env(safe-area-inset-top)))' }}
+                            className="fixed inset-x-0 bottom-0 bg-background z-[999] lg:hidden overflow-y-auto pb-32 animate-in fade-in slide-in-from-right-4 duration-300"
+                        >
+                            <div className="p-6 space-y-8">
+                                {/* Profile Summary Removed by User Request */}
+
+                                {/* Menu Items Grid */}
+                                <div className="grid grid-cols-1 gap-2.5">
+                                    {navItems.map((item) => {
+                                        const Icon = item.icon;
+                                        let isActive = pathname === item.href;
+                                        if (item.href.includes('?')) {
+                                            const [basePath, query] = item.href.split('?');
+                                            const urlParams = new URLSearchParams(query);
+                                            isActive = pathname === basePath && searchParams.get('type') === urlParams.get('type');
+                                        } else if (pathname === '/dashboard/gyms') {
+                                            isActive = pathname === item.href && !searchParams.get('type');
+                                        }
+                                        return (
+                                            <Link
+                                                key={item.href}
+                                                href={item.href}
+                                                onClick={() => setIsMenuOpen(false)}
+                                                className={clsx(
+                                                    "flex items-center gap-4 px-6 py-4.5 rounded-2xl font-black transition-all group border",
+                                                    isActive ? "bg-brand-red border-brand-red text-white shadow-glow-sm" : "bg-white/[0.02] border-white/5 text-gray-400 active:bg-white/5"
+                                                )}
+                                            >
+                                                <Icon className={clsx("w-6 h-6", isActive ? "text-white" : "group-active:text-white")} />
+                                                <div className="flex-1 flex items-center justify-between">
+                                                    <span className="uppercase text-[11px] tracking-widest">{item.name}</span>
+                                                </div>
+                                                <ChevronRight className={clsx("w-4 h-4 opacity-20", isActive && "opacity-100")} />
+                                            </Link>
+                                        )
+                                    })}
+                                    <div className="px-2 pt-2">
+                                        <SupportModal />
+                                    </div>
+                                </div>
+
+                                {/* Menu Actions */}
+                                <div className="space-y-4 pt-4 border-t border-white/5">
+                                    {/* Training button hidden temporarily */}
+                                    <button
+                                        onClick={() => { setIsMenuOpen(false); handleLogout(); }}
+                                        className="w-full bg-white/[0.02] text-gray-500 py-4.5 rounded-2xl font-black flex items-center justify-center gap-3 uppercase text-[10px] tracking-widest border border-white/5"
+                                    >
+                                        <LogOut className="w-4 h-4" /> Cerrar Sesión
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+
+                    {/* Main Content Area */}
+                    <div className={clsx("mx-auto w-full transition-all duration-300",
+                        (hideSidebarDefault || isBusinessCenterRoute) && !isMenuOpen ? "h-full p-0 max-w-none" : "px-0 pt-6 pb-32 lg:p-8 max-w-7xl"
+                    )}>
+                        {showMobileNav && (
+                            <header className="hidden lg:flex items-center justify-between mb-8">
+                                <div className="flex-1 max-w-xl">
+                                    <GlobalSearch />
+                                </div>
+                                <div className="flex items-center gap-4">
+                                    <ThemeToggle />
+                                    <NotificationBell />
+                                    <Link href="/dashboard/profile" className="w-9 h-9 rounded-full bg-brand-gray border border-white/10 hover:border-brand-red transition-all shrink-0 overflow-hidden flex items-center justify-center group/profile">
+                                        {profile?.avatar_url ? (
+                                            <Image src={profile.avatar_url} alt="Profile" width={36} height={36} className="w-full h-full object-cover group-hover/profile:scale-110 transition-transform" />
+                                        ) : (
+                                            <div className="w-full h-full bg-gradient-to-br from-brand-red/20 to-brand-red/5 flex items-center justify-center text-brand-red font-black text-xs italic">
+                                                {(profile?.full_name || 'A')[0].toUpperCase()}
+                                            </div>
+                                        )}
+                                    </Link>
+                                </div>
+                            </header>
+                        )}
+                        {showMobileNav && (
+                            <div className="mb-6 px-3 sm:px-0">
+                                <LiveActivityTicker />
+                            </div>
+                        )}
+                        {children}
+                    </div>
+                </main>
             </div>
 
             {/* Mobile Bottom Navigation - Placed outside the flex container to ensure standard viewport fixed layout */}
@@ -1022,17 +1023,17 @@ function DashboardContent({ children }: { children: React.ReactNode }) {
 
             {/* Mobile Bottom Sheet Drawer for Account Switcher */}
             {isMobileSwitcherOpen && (
-                <div 
+                <div
                     className="fixed inset-0 bg-black/70 z-[9999] flex items-end justify-center lg:hidden animate-in fade-in duration-200"
                     onClick={() => setIsMobileSwitcherOpen(false)}
                 >
-                    <div 
-                        onClick={(e) => e.stopPropagation()} 
+                    <div
+                        onClick={(e) => e.stopPropagation()}
                         className="w-full bg-[#111111] border-t border-border rounded-t-[2.5rem] p-6 pb-10 space-y-6 shadow-2xl animate-in slide-in-from-bottom duration-300"
                     >
                         {/* Drag indicator handle */}
                         <div className="w-12 h-1 bg-white/20 rounded-full mx-auto" />
-                        
+
                         <div className="space-y-1">
                             <h3 className="text-[11px] font-black uppercase tracking-wider text-gray-500">Cambiar de cuenta</h3>
                             <p className="text-xs text-gray-400">Selecciona el perfil para continuar en Rival Fit.</p>
@@ -1047,8 +1048,8 @@ function DashboardContent({ children }: { children: React.ReactNode }) {
                                         onClick={() => handleAccountSwitch(account.userId, isActive)}
                                         className={clsx(
                                             "w-full flex items-center gap-4 p-4 rounded-2xl text-left border transition-all cursor-pointer relative",
-                                            isActive 
-                                                ? "bg-brand-red/10 border-brand-red/30 text-white" 
+                                            isActive
+                                                ? "bg-brand-red/10 border-brand-red/30 text-white"
                                                 : "bg-white/[0.02] border-white/5 text-gray-400 active:bg-white/5"
                                         )}
                                     >
@@ -1069,7 +1070,7 @@ function DashboardContent({ children }: { children: React.ReactNode }) {
                                             {isActive ? (
                                                 <span className="w-2.5 h-2.5 rounded-full bg-brand-red shadow-[0_0_8px_rgba(220,38,38,0.6)]" />
                                             ) : (
-                                                <button 
+                                                <button
                                                     onClick={(e) => {
                                                         e.stopPropagation();
                                                         handleLogoutAccount(account.userId, false);

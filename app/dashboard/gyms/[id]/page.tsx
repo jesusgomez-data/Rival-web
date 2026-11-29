@@ -8,10 +8,11 @@ import clsx from "clsx";
 import { getCenterAnalytics, getDashboardMetrics } from "../management-actions";
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts';
 
-import ActivityFeed from "./ActivityFeed";
-import TeamChat from "./TeamChat";
-import TrainerDashboard from "./TrainerDashboard";
-import ProfessionalDashboard from "./ProfessionalDashboard";
+import dynamic from "next/dynamic";
+const ActivityFeed = dynamic(() => import("./ActivityFeed"), { ssr: false });
+const TeamChat = dynamic(() => import("./TeamChat"), { ssr: false });
+const TrainerDashboard = dynamic(() => import("./TrainerDashboard"), { ssr: false });
+const ProfessionalDashboard = dynamic(() => import("./ProfessionalDashboard"), { ssr: false });
 import CenterOnboardingChecklist from "./CenterOnboardingChecklist";
 import { checkStaffRole } from "../team-actions";
 import { getCenterDetails, getOrganizationCenters, createCenter, deleteCenter } from "../actions";
