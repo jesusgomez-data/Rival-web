@@ -88,11 +88,45 @@ export default function BoxTvClient({
     return () => clearInterval(interval);
   }, [timerRunning, activeTimerMode, amrapTargetMinutes]);
 
-  const toggleFullscreen = () => {
-    if (!document.fullscreenElement) {
-      document.documentElement.requestFullscreen().then(() => setIsFullscreen(true)).catch(() => {});
+  const tvContainerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const onFullscreenChange = () => {
+      setIsFullscreen(Boolean(document.fullscreenElement));
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !document.fullscreenElement) {
+        setIsFullscreen(false);
+      }
+    };
+    document.addEventListener("fullscreenchange", onFullscreenChange);
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("fullscreenchange", onFullscreenChange);
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, []);
+
+  const toggleFullscreen = async () => {
+    const target = tvContainerRef.current;
+    if (!isFullscreen) {
+      if (target && typeof target.requestFullscreen === "function") {
+        try {
+          await target.requestFullscreen();
+          setIsFullscreen(true);
+          return;
+        } catch {
+          // Fallback a pantalla completa CSS (ej. Safari/iOS)
+        }
+      }
+      setIsFullscreen(true);
     } else {
-      document.exitFullscreen().then(() => setIsFullscreen(false)).catch(() => {});
+      if (document.fullscreenElement) {
+        try {
+          await document.exitFullscreen();
+        } catch {}
+      }
+      setIsFullscreen(false);
     }
   };
 
@@ -111,7 +145,12 @@ export default function BoxTvClient({
   const primaryWod = todayWods.length > 0 ? todayWods[0] : null;
 
   return (
-    <div className="dark-section min-h-screen bg-[#06080b] text-white flex flex-col font-sans select-none overflow-hidden">
+    <div
+      ref={tvContainerRef}
+      className={`dark-section bg-[#06080b] text-white flex flex-col font-sans select-none overflow-y-auto ${
+        isFullscreen ? "fixed inset-0 z-[9999] w-screen h-screen" : "min-h-screen rounded-2xl"
+      }`}
+    >
       
       {/* ── TOP HUD HEADER (TV BROADCAST STYLE) ── */}
       <header className="h-20 bg-[#0c1017] border-b border-white/10 px-6 sm:px-10 flex items-center justify-between shrink-0 shadow-2xl">
