@@ -43,9 +43,39 @@ export default function BoxTvClient({
   // Timer State
   const [timerSeconds, setTimerSeconds] = useState(0);
   const [timerRunning, setTimerRunning] = useState(false);
+  const [timerFinished, setTimerFinished] = useState(false);
+
+  // Configurable parameters per mode
+  const [forTimeCapMinutes, setForTimeCapMinutes] = useState(15); // 0 = sin time cap
   const [amrapTargetMinutes, setAmrapTargetMinutes] = useState(12);
-  const [emomRound, setEmomRound] = useState(1);
+  const [emomIntervalSeconds, setEmomIntervalSeconds] = useState(60); // 60, 90, 120, 180
+  const [emomTotalRounds, setEmomTotalRounds] = useState(10);
+
+  // 10s prep countdown ("3, 2, 1, GO!") + Audio beeps
+  const [prepEnabled, setPrepEnabled] = useState(true);
+  const [prepSeconds, setPrepSeconds] = useState(0);
   const [soundEnabled, setSoundEnabled] = useState(true);
+
+  const playBeep = (freq = 880, durationMs = 140) => {
+    if (!soundEnabled || typeof window === "undefined") return;
+    try {
+      const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
+      if (!AudioCtx) return;
+      const ctx = new AudioCtx();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.value = freq;
+      gain.gain.value = 0.25;
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      setTimeout(() => {
+        osc.stop();
+        ctx.close().catch(() => {});
+      }, durationMs);
+    } catch {}
+  };
 
   // Live Clock
   const [currentTime, setCurrentTime] = useState<string>("");
@@ -60,33 +90,109 @@ export default function BoxTvClient({
     return () => clearInterval(interval);
   }, []);
 
-  // Timer Tick
+  // Prep Countdown Tick (10..1 -> GO!)
   useEffect(() => {
-    let interval: any = null;
-    if (timerRunning) {
-      interval = setInterval(() => {
-        setTimerSeconds((prev) => {
-          if (activeTimerMode === "AMRAP") {
-            const targetSec = amrapTargetMinutes * 60;
-            if (prev >= targetSec) {
+    if (prepSeconds <= 0) return;
+    const t = setTimeout(() => {
+      const next = prepSeconds - 1;
+      if (next > 0 && next <= 3) playBeep(880, 140);
+      if (next === 0) {
+        playBeep(1320, 420);
+        setTimerRunning(true);
+      }
+      setPrepSeconds(next);
+    }, 1000);
+    return () => clearTimeout(t);
+  }, [prepSeconds]);
+
+  // Main Timer Tick
+  useEffect(() => {
+    if (!timerRunning) return;
+    const interval = setInterval(() => {
+      setTimerSeconds((prev) => {
+        const next = prev + 1;
+
+        if (activeTimerMode === "FOR_TIME") {
+          const capSec = forTimeCapMinutes * 60;
+          if (capSec > 0) {
+            const rem = capSec - next;
+            if (rem > 0 && rem <= 3) playBeep(880, 140);
+            if (next >= capSec) {
+              playBeep(1320, 600);
               setTimerRunning(false);
-              return targetSec;
+              setTimerFinished(true);
+              return capSec;
             }
-            return prev + 1;
           }
-          if (activeTimerMode === "EMOM") {
-            const next = prev + 1;
-            if (next > 0 && next % 60 === 0) {
-              setEmomRound((r) => r + 1);
-            }
-            return next;
+          return next;
+        }
+
+        if (activeTimerMode === "AMRAP") {
+          const targetSec = amrapTargetMinutes * 60;
+          const rem = targetSec - next;
+          if (rem > 0 && rem <= 3) playBeep(880, 140);
+          if (next >= targetSec) {
+            playBeep(1320, 600);
+            setTimerRunning(false);
+            setTimerFinished(true);
+            return targetSec;
           }
-          return prev + 1;
-        });
-      }, 1000);
-    }
+          return next;
+        }
+
+        if (activeTimerMode === "EMOM") {
+          const totalEmomSec = emomIntervalSeconds * emomTotalRounds;
+          if (next >= totalEmomSec) {
+            playBeep(1320, 600);
+            setTimerRunning(false);
+            setTimerFinished(true);
+            return totalEmomSec;
+          }
+          const secInInterval = next % emomIntervalSeconds;
+          const remInInterval = emomIntervalSeconds - secInInterval;
+          if (secInInterval === 0) {
+            playBeep(1320, 320); // Nueva ronda!
+          } else if (remInInterval > 0 && remInInterval <= 3) {
+            playBeep(880, 120); // 3, 2, 1 cambio de ronda
+          }
+          return next;
+        }
+
+        return next;
+      });
+    }, 1000);
+
     return () => clearInterval(interval);
-  }, [timerRunning, activeTimerMode, amrapTargetMinutes]);
+  }, [timerRunning, activeTimerMode, forTimeCapMinutes, amrapTargetMinutes, emomIntervalSeconds, emomTotalRounds, soundEnabled]);
+
+  const resetTimer = () => {
+    setTimerRunning(false);
+    setPrepSeconds(0);
+    setTimerSeconds(0);
+    setTimerFinished(false);
+  };
+
+  const handleStartPause = () => {
+    if (prepSeconds > 0) {
+      setPrepSeconds(0);
+      return;
+    }
+    if (timerRunning) {
+      setTimerRunning(false);
+      return;
+    }
+    if (timerFinished) {
+      setTimerSeconds(0);
+      setTimerFinished(false);
+    }
+    if (timerSeconds === 0 && prepEnabled) {
+      playBeep(660, 120);
+      setPrepSeconds(10);
+    } else {
+      playBeep(1320, 260);
+      setTimerRunning(true);
+    }
+  };
 
   const tvContainerRef = useRef<HTMLDivElement>(null);
 
@@ -124,17 +230,34 @@ export default function BoxTvClient({
       if (document.fullscreenElement) {
         try {
           await document.exitFullscreen();
-        } catch {}
+        } catch { }
       }
       setIsFullscreen(false);
     }
   };
 
+  const currentEmomRound = Math.min(
+    emomTotalRounds,
+    Math.floor(timerSeconds / emomIntervalSeconds) + 1
+  );
+
   const formatTimerDisplay = (totalSec: number) => {
+    if (prepSeconds > 0) {
+      return `00:${String(prepSeconds).padStart(2, "0")}`;
+    }
     if (activeTimerMode === "AMRAP") {
       const remaining = Math.max(0, amrapTargetMinutes * 60 - totalSec);
       const m = Math.floor(remaining / 60);
       const s = remaining % 60;
+      return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+    }
+    if (activeTimerMode === "EMOM") {
+      const totalEmomSec = emomIntervalSeconds * emomTotalRounds;
+      if (totalSec >= totalEmomSec) return "00:00";
+      const elapsedInRound = totalSec % emomIntervalSeconds;
+      const remainingInRound = emomIntervalSeconds - elapsedInRound;
+      const m = Math.floor(remainingInRound / 60);
+      const s = remainingInRound % 60;
       return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
     }
     const m = Math.floor(totalSec / 60);
@@ -143,12 +266,14 @@ export default function BoxTvClient({
   };
 
   const primaryWod = todayWods.length > 0 ? todayWods[0] : null;
-  const amrapProgress =
+  const timerProgress =
     activeTimerMode === "AMRAP" && amrapTargetMinutes > 0
       ? Math.min(100, (timerSeconds / (amrapTargetMinutes * 60)) * 100)
-      : activeTimerMode === "EMOM"
-        ? ((timerSeconds % 60) / 60) * 100
-        : 0;
+      : activeTimerMode === "FOR_TIME" && forTimeCapMinutes > 0
+        ? Math.min(100, (timerSeconds / (forTimeCapMinutes * 60)) * 100)
+        : activeTimerMode === "EMOM" && emomIntervalSeconds > 0
+          ? ((timerSeconds % emomIntervalSeconds) / emomIntervalSeconds) * 100
+          : 0;
 
   return (
     <div
@@ -204,9 +329,7 @@ export default function BoxTvClient({
                 key={mode}
                 onClick={() => {
                   setActiveTimerMode(mode);
-                  setTimerSeconds(0);
-                  setTimerRunning(false);
-                  setEmomRound(1);
+                  resetTimer();
                 }}
                 className={`px-3.5 py-2 rounded-lg uppercase tracking-wider transition-all cursor-pointer ${
                   activeTimerMode === mode
@@ -218,6 +341,19 @@ export default function BoxTvClient({
               </button>
             ))}
           </div>
+
+          <button
+            type="button"
+            onClick={() => setSoundEnabled((s) => !s)}
+            className={`p-2.5 rounded-xl border transition-all cursor-pointer ${
+              soundEnabled
+                ? "bg-white/5 hover:bg-white/10 border-white/10 text-white"
+                : "bg-red-500/10 border-red-500/30 text-red-400"
+            }`}
+            title={soundEnabled ? "Silenciar pitidos" : "Activar pitidos"}
+          >
+            {soundEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
+          </button>
 
           <button
             onClick={toggleFullscreen}
@@ -353,68 +489,205 @@ export default function BoxTvClient({
             />
 
             <div className="flex items-center gap-2 mb-1">
-              <span className={`w-2 h-2 rounded-full ${timerRunning ? "bg-brand-red animate-ping" : "bg-brand-orange"}`} />
-              <span className="text-[11px] font-mono font-black uppercase tracking-[0.3em] text-brand-orange">
-                {activeTimerMode === "CLOCK"
-                  ? "HORA OFICIAL DEL BOX"
-                  : activeTimerMode === "FOR_TIME"
-                    ? "CRONÓMETRO // FOR TIME"
-                    : `MODO // ${activeTimerMode}`}
+              <span className={`w-2 h-2 rounded-full ${prepSeconds > 0 ? "bg-amber-400 animate-ping" : timerRunning ? "bg-brand-red animate-ping" : "bg-brand-orange"}`} />
+              <span className={`text-[11px] font-mono font-black uppercase tracking-[0.3em] ${prepSeconds > 0 ? "text-amber-400" : timerFinished ? "text-emerald-400" : "text-brand-orange"}`}>
+                {prepSeconds > 0
+                  ? "¡PREPÁRATE! INICIO EN..."
+                  : timerFinished
+                    ? activeTimerMode === "FOR_TIME" ? "¡TIME CAP ALCANZADO!" : "¡TIEMPO COMPLETADO!"
+                    : activeTimerMode === "CLOCK"
+                      ? "HORA OFICIAL DEL BOX"
+                      : activeTimerMode === "FOR_TIME"
+                        ? `FOR TIME ${forTimeCapMinutes > 0 ? `// CAP ${forTimeCapMinutes} MIN` : "// SIN CAP"}`
+                        : activeTimerMode === "AMRAP"
+                          ? `AMRAP // ${amrapTargetMinutes} MIN`
+                          : `EMOM // ${emomTotalRounds} RONDAS × ${emomIntervalSeconds === 60 ? "1:00" : emomIntervalSeconds === 90 ? "1:30" : emomIntervalSeconds === 120 ? "2:00" : "3:00"}`}
               </span>
             </div>
 
             {/* Giant Stadium Digits */}
             <div
               className={`text-7xl sm:text-8xl xl:text-[6.2rem] font-heading italic font-black tracking-wider leading-none py-2 tabular-nums transition-all ${
-                timerRunning
-                  ? "text-white drop-shadow-[0_0_28px_rgba(239,68,68,0.45)]"
-                  : "text-white"
+                prepSeconds > 0
+                  ? "text-amber-400 drop-shadow-[0_0_28px_rgba(245,158,11,0.5)]"
+                  : timerFinished
+                    ? "text-emerald-400 drop-shadow-[0_0_28px_rgba(52,211,153,0.4)]"
+                    : timerRunning
+                      ? "text-white drop-shadow-[0_0_28px_rgba(239,68,68,0.45)]"
+                      : "text-white"
               }`}
             >
               {activeTimerMode === "CLOCK" ? currentTime || "00:00:00" : formatTimerDisplay(timerSeconds)}
             </div>
 
-            {/* AMRAP target adjuster */}
-            {activeTimerMode === "AMRAP" && !timerRunning && (
-              <div className="flex items-center gap-2 mt-1 mb-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setAmrapTargetMinutes((m) => Math.max(1, m - 1));
-                    setTimerSeconds(0);
-                  }}
-                  className="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/15 border border-white/10 text-xs font-mono font-black text-zinc-300 cursor-pointer"
-                >
-                  -1 MIN
-                </button>
-                <span className="text-xs font-mono font-black text-brand-orange px-2">
-                  OBJETIVO: {amrapTargetMinutes} MIN
-                </span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setAmrapTargetMinutes((m) => Math.min(60, m + 1));
-                    setTimerSeconds(0);
-                  }}
-                  className="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/15 border border-white/10 text-xs font-mono font-black text-zinc-300 cursor-pointer"
-                >
-                  +1 MIN
-                </button>
-              </div>
-            )}
-
+            {/* EMOM live round badge */}
             {activeTimerMode === "EMOM" && (
               <div className="text-xs font-mono font-black text-amber-400 bg-amber-400/10 px-3.5 py-1 rounded-lg border border-amber-400/30 mb-2 tracking-widest uppercase">
-                RONDA // MINUTO {emomRound}
+                RONDA {currentEmomRound} / {emomTotalRounds}
               </div>
             )}
 
-            {/* Progress bar for AMRAP / EMOM */}
-            {(activeTimerMode === "AMRAP" || activeTimerMode === "EMOM") && (
+            {/* ── COACH CONFIGURATION CONTROLS (Visible when stopped & at 0) ── */}
+            {activeTimerMode !== "CLOCK" && !timerRunning && prepSeconds === 0 && timerSeconds === 0 && (
+              <div className="w-full mt-2 mb-1 p-3 rounded-2xl bg-black/50 border border-white/10 space-y-2.5">
+                {activeTimerMode === "FOR_TIME" && (
+                  <>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[10px] font-mono font-bold text-zinc-400 uppercase tracking-wider">Time Cap</span>
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => setForTimeCapMinutes((m) => Math.max(0, m - 1))}
+                          className="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/15 border border-white/10 text-xs font-mono font-black text-white cursor-pointer"
+                        >
+                          -1
+                        </button>
+                        <span className="min-w-[68px] text-xs font-mono font-black text-brand-orange">
+                          {forTimeCapMinutes === 0 ? "SIN CAP" : `${forTimeCapMinutes} MIN`}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setForTimeCapMinutes((m) => Math.min(90, m + 1))}
+                          className="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/15 border border-white/10 text-xs font-mono font-black text-white cursor-pointer"
+                        >
+                          +1
+                        </button>
+                      </div>
+                    </div>
+                    <div className="flex flex-wrap justify-center gap-1.5">
+                      {[0, 10, 12, 15, 20, 30].map((m) => (
+                        <button
+                          key={m}
+                          type="button"
+                          onClick={() => setForTimeCapMinutes(m)}
+                          className={`px-2.5 py-1 rounded-md text-[10px] font-mono font-black uppercase cursor-pointer transition-all ${
+                            forTimeCapMinutes === m
+                              ? "bg-brand-red text-white"
+                              : "bg-white/5 text-zinc-400 hover:text-white"
+                          }`}
+                        >
+                          {m === 0 ? "Sin Cap" : `${m}'`}
+                        </button>
+                      ))}
+                    </div>
+                  </>
+                )}
+
+                {activeTimerMode === "AMRAP" && (
+                  <>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[10px] font-mono font-bold text-zinc-400 uppercase tracking-wider">Duración</span>
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => setAmrapTargetMinutes((m) => Math.max(1, m - 1))}
+                          className="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/15 border border-white/10 text-xs font-mono font-black text-white cursor-pointer"
+                        >
+                          -1
+                        </button>
+                        <span className="min-w-[64px] text-xs font-mono font-black text-brand-orange">
+                          {amrapTargetMinutes} MIN
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setAmrapTargetMinutes((m) => Math.min(60, m + 1))}
+                          className="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/15 border border-white/10 text-xs font-mono font-black text-white cursor-pointer"
+                        >
+                          +1
+                        </button>
+                      </div>
+                    </div>
+                    <div className="flex flex-wrap justify-center gap-1.5">
+                      {[8, 10, 12, 15, 16, 20].map((m) => (
+                        <button
+                          key={m}
+                          type="button"
+                          onClick={() => setAmrapTargetMinutes(m)}
+                          className={`px-2.5 py-1 rounded-md text-[10px] font-mono font-black uppercase cursor-pointer transition-all ${
+                            amrapTargetMinutes === m
+                              ? "bg-brand-red text-white"
+                              : "bg-white/5 text-zinc-400 hover:text-white"
+                          }`}
+                        >
+                          {m}&apos;
+                        </button>
+                      ))}
+                    </div>
+                  </>
+                )}
+
+                {activeTimerMode === "EMOM" && (
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[10px] font-mono font-bold text-zinc-400 uppercase tracking-wider">Cada</span>
+                      <div className="flex items-center gap-1">
+                        {[
+                          { s: 60, label: "1:00" },
+                          { s: 90, label: "1:30" },
+                          { s: 120, label: "2:00" },
+                          { s: 180, label: "3:00" },
+                        ].map((opt) => (
+                          <button
+                            key={opt.s}
+                            type="button"
+                            onClick={() => setEmomIntervalSeconds(opt.s)}
+                            className={`px-2 py-1 rounded-md text-[10px] font-mono font-black cursor-pointer transition-all ${
+                              emomIntervalSeconds === opt.s
+                                ? "bg-brand-red text-white"
+                                : "bg-white/5 text-zinc-400 hover:text-white"
+                            }`}
+                          >
+                            {opt.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[10px] font-mono font-bold text-zinc-400 uppercase tracking-wider">Rondas</span>
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => setEmomTotalRounds((r) => Math.max(1, r - 1))}
+                          className="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/15 border border-white/10 text-xs font-mono font-black text-white cursor-pointer"
+                        >
+                          -1
+                        </button>
+                        <span className="min-w-[82px] text-xs font-mono font-black text-brand-orange">
+                          {emomTotalRounds} ({Math.round((emomTotalRounds * emomIntervalSeconds) / 60)}&apos;)
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setEmomTotalRounds((r) => Math.min(60, r + 1))}
+                          className="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/15 border border-white/10 text-xs font-mono font-black text-white cursor-pointer"
+                        >
+                          +1
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                <div className="pt-1.5 border-t border-white/5 flex items-center justify-between text-[10px] font-mono">
+                  <span className="text-zinc-400 uppercase">Cuenta atrás 10s (3-2-1)</span>
+                  <button
+                    type="button"
+                    onClick={() => setPrepEnabled((p) => !p)}
+                    className={`px-2.5 py-0.5 rounded-full font-black uppercase cursor-pointer transition-all ${
+                      prepEnabled ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/40" : "bg-white/5 text-zinc-500 border border-white/10"
+                    }`}
+                  >
+                    {prepEnabled ? "ON" : "OFF"}
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* Progress bar */}
+            {activeTimerMode !== "CLOCK" && (activeTimerMode !== "FOR_TIME" || forTimeCapMinutes > 0) && (
               <div className="w-full h-1.5 bg-white/10 rounded-full overflow-hidden mt-2 mb-1">
                 <div
                   className="h-full bg-gradient-to-r from-brand-red to-brand-orange transition-all duration-500"
-                  style={{ width: `${amrapProgress}%` }}
+                  style={{ width: `${timerProgress}%` }}
                 />
               </div>
             )}
@@ -423,23 +696,21 @@ export default function BoxTvClient({
             {activeTimerMode !== "CLOCK" && (
               <div className="flex items-center gap-3 mt-4 w-full justify-center">
                 <button
-                  onClick={() => setTimerRunning(!timerRunning)}
+                  onClick={handleStartPause}
                   className={`px-7 py-3 rounded-xl font-heading italic font-black text-lg uppercase tracking-wider flex items-center gap-2 shadow-xl transition-all active:scale-95 cursor-pointer ${
-                    timerRunning
+                    prepSeconds > 0
                       ? "bg-amber-500 text-black hover:bg-amber-400"
-                      : "bg-brand-red text-white hover:bg-red-600 shadow-[0_0_24px_rgba(239,68,68,0.4)]"
+                      : timerRunning
+                        ? "bg-amber-500 text-black hover:bg-amber-400"
+                        : "bg-brand-red text-white hover:bg-red-600 shadow-[0_0_24px_rgba(239,68,68,0.4)]"
                   }`}
                 >
-                  {timerRunning ? <Pause className="w-5 h-5" /> : <Play className="w-5 h-5 fill-current" />}
-                  <span>{timerRunning ? "Pausar" : "Iniciar"}</span>
+                  {prepSeconds > 0 ? <Pause className="w-5 h-5" /> : timerRunning ? <Pause className="w-5 h-5" /> : <Play className="w-5 h-5 fill-current" />}
+                  <span>{prepSeconds > 0 ? "Cancelar" : timerRunning ? "Pausar" : timerSeconds > 0 && !timerFinished ? "Reanudar" : "Iniciar"}</span>
                 </button>
 
                 <button
-                  onClick={() => {
-                    setTimerRunning(false);
-                    setTimerSeconds(0);
-                    setEmomRound(1);
-                  }}
+                  onClick={resetTimer}
                   className="p-3.5 rounded-xl bg-white/5 hover:bg-white/15 border border-white/10 text-zinc-300 hover:text-white transition-all cursor-pointer"
                   title="Reiniciar Cronómetro"
                 >
