@@ -302,11 +302,32 @@ function SplashScreen({ onComplete }: { onComplete: () => void }) {
     );
 }
 
+const HERO_TYPEWRITER_TEXT = "EN UN SOLO LUGAR.";
+
 export default function UnifiedLanding() {
     const [activeSheet, setActiveSheet] = useState<'athlete' | 'center' | null>(null);
     const [isDemoModalOpen, setIsDemoModalOpen] = useState(false);
+    const [typedCount, setTypedCount] = useState(0);
+    const [showCursor, setShowCursor] = useState(true);
     const supabase = createClient();
     const router = useRouter();
+
+    // Efecto escribiendo (una sola vez al entrar) para "EN UN SOLO LUGAR."
+    useEffect(() => {
+        const startTimer = setTimeout(() => {
+            let i = 0;
+            const interval = setInterval(() => {
+                i += 1;
+                setTypedCount(i);
+                if (i >= HERO_TYPEWRITER_TEXT.length) {
+                    clearInterval(interval);
+                    setTimeout(() => setShowCursor(false), 900);
+                }
+            }, 48);
+            return () => clearInterval(interval);
+        }, 380);
+        return () => clearTimeout(startTimer);
+    }, []);
 
     // Check active session for redirect
     useEffect(() => {
@@ -399,22 +420,22 @@ export default function UnifiedLanding() {
                                         y gestiona tu box
                                     </motion.span>
                                 </span>
-                                <span className="block overflow-hidden">
-                                    <motion.span
-                                        className="relative inline-block text-brand-red font-black"
-                                        initial={{ y: "110%", opacity: 0, filter: "blur(6px)" }}
-                                        animate={{ y: "0%", opacity: 1, filter: "blur(0px)" }}
-                                        transition={{ duration: 0.6, delay: 0.28, ease: [0.16, 1, 0.3, 1] }}
-                                    >
-                                        en un solo lugar.
-                                        <motion.span
-                                            aria-hidden="true"
-                                            className="pointer-events-none absolute inset-0 bg-gradient-to-r from-transparent via-white/45 to-transparent -skew-x-12"
-                                            initial={{ x: "-120%" }}
-                                            animate={{ x: "140%" }}
-                                            transition={{ duration: 0.75, delay: 0.7, ease: "easeOut" }}
-                                        />
-                                    </motion.span>
+                                <span className="block">
+                                    <span className="relative inline-block text-brand-red font-black">
+                                        {/* Reserva el ancho/alto exacto para evitar saltos de diseño (CLS = 0) */}
+                                        <span className="invisible select-none" aria-hidden="true">
+                                            {HERO_TYPEWRITER_TEXT}
+                                        </span>
+                                        <span className="absolute inset-0 inline-flex items-center">
+                                            <span>{HERO_TYPEWRITER_TEXT.slice(0, typedCount)}</span>
+                                            {showCursor && (
+                                                <span
+                                                    aria-hidden="true"
+                                                    className="inline-block w-[3px] sm:w-[4px] h-[0.85em] bg-brand-red ml-1 animate-pulse rounded-sm"
+                                                />
+                                            )}
+                                        </span>
+                                    </span>
                                 </span>
                             </h1>
 
