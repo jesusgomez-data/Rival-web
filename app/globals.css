@@ -24,14 +24,14 @@
   --color-muted-foreground: var(--muted-foreground);
   --color-input: var(--input);
   /* Identidad Tipográfica Oficial RivalFit */
-  --font-sans: var(--font-sans-ui), "Plus Jakarta Sans", system-ui, sans-serif;
-  --font-heading: var(--font-display), "Barlow Condensed", sans-serif;
+  --font-sans: var(--font-sans-ui), "Space Grotesk", system-ui, sans-serif;
+  --font-heading: var(--font-display), "Chakra Petch", sans-serif;
   --font-mono: var(--font-mono-hud), "JetBrains Mono", ui-monospace, monospace;
-  --font-accent: var(--font-display), "Barlow Condensed", sans-serif;
-  --font-outfit: var(--font-display), "Barlow Condensed", sans-serif;
-  --font-inter: var(--font-sans-ui), "Plus Jakarta Sans", system-ui, sans-serif;
-  --font-oswald: var(--font-display), "Barlow Condensed", sans-serif;
-  --font-bebas: var(--font-display), "Barlow Condensed", sans-serif;
+  --font-accent: var(--font-display), "Chakra Petch", sans-serif;
+  --font-outfit: var(--font-display), "Chakra Petch", sans-serif;
+  --font-inter: var(--font-sans-ui), "Space Grotesk", system-ui, sans-serif;
+  --font-oswald: var(--font-display), "Chakra Petch", sans-serif;
+  --font-bebas: var(--font-display), "Chakra Petch", sans-serif;
 }
 
 
@@ -484,6 +484,10 @@ body {
   font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   -webkit-font-smoothing: antialiased;
   overflow-x: hidden;
+}
+
+h1, h2, h3 {
+  font-family: var(--font-heading);
 }
 
 .font-mono,

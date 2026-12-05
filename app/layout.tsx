@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Plus_Jakarta_Sans, Barlow_Condensed, JetBrains_Mono } from "next/font/google";
+import { Space_Grotesk, Chakra_Petch, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider } from "./ThemeContext";
 import { LanguageProvider } from "./LanguageContext";
@@ -7,17 +7,17 @@ import InstallAppPrompt from "@/components/pwa/InstallAppPrompt";
 import VersionChecker from "@/components/VersionChecker";
 import JGStudioTracker from "@/components/analytics/JGStudioTracker";
 
-const plusJakarta = Plus_Jakarta_Sans({
+const spaceGrotesk = Space_Grotesk({
   variable: "--font-sans-ui",
-  weight: ["400", "500", "600", "700", "800"],
+  weight: ["400", "500", "600", "700"],
   subsets: ["latin"],
   display: "swap",
   preload: true,
 });
 
-const barlowCondensed = Barlow_Condensed({
+const chakraPetch = Chakra_Petch({
   variable: "--font-display",
-  weight: ["600", "700", "800", "900"],
+  weight: ["500", "600", "700"],
   style: ["normal", "italic"],
   subsets: ["latin"],
   display: "swap",
@@ -91,7 +91,7 @@ export default function RootLayout({
   return (
     <html
       lang="es"
-      className={`${plusJakarta.variable} ${barlowCondensed.variable} ${jetbrainsMono.variable}`}
+      className={`${spaceGrotesk.variable} ${chakraPetch.variable} ${jetbrainsMono.variable}`}
       suppressHydrationWarning
     >
       <head>
