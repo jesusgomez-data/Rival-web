@@ -394,15 +394,15 @@ export default function UnifiedLanding() {
                             <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-1">
                                 <Link
                                     href="/center-signup"
-                                    className="bg-brand-red hover:bg-red-600 active:bg-red-700 text-white keep-white font-heading font-black italic uppercase tracking-wider text-base sm:text-lg px-7 py-3.5 rounded-xl shadow-[0_4px_20px_rgba(239,68,68,0.35)] flex items-center justify-center gap-2 cursor-pointer transition-all active:scale-[0.98]"
+                                    className="bg-brand-red hover:bg-red-600 active:bg-red-700 text-white keep-white font-heading font-bold italic uppercase tracking-wider text-xs sm:text-sm px-5 py-3 rounded-xl shadow-[0_4px_20px_rgba(239,68,68,0.35)] flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer transition-all active:scale-[0.98]"
                                 >
                                     <span>Soy Centro · 2 Meses Gratis</span>
-                                    <ArrowRight className="w-5 h-5" />
+                                    <ArrowRight className="w-4 h-4 shrink-0" />
                                 </Link>
 
                                 <Link
                                     href="/signup"
-                                    className="bg-slate-900 hover:bg-slate-800 dark:bg-white/[0.06] dark:hover:bg-white/[0.12] border border-slate-900 dark:border-white/15 text-white keep-white font-heading font-black italic uppercase tracking-wider text-base sm:text-lg px-6 py-3.5 rounded-xl flex items-center justify-center gap-2 transition-all active:scale-[0.98]"
+                                    className="bg-slate-900 hover:bg-slate-800 dark:bg-white/[0.06] dark:hover:bg-white/[0.12] border border-slate-900 dark:border-white/15 text-white keep-white font-heading font-bold italic uppercase tracking-wider text-xs sm:text-sm px-5 py-3 rounded-xl flex items-center justify-center gap-2 whitespace-nowrap transition-all active:scale-[0.98]"
                                 >
                                     <span>Soy Atleta · Empezar Gratis</span>
                                 </Link>

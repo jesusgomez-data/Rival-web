@@ -201,11 +201,11 @@ export default function ForCenters() {
             <p className="text-muted-foreground dark:text-gray-300 text-lg lg:text-xl mb-8 leading-relaxed max-w-lg mx-auto lg:mx-0">
               La plataforma de gestión para centros que no se conforman. Atrae leads de la red social <span className="text-foreground font-bold">Rival</span> y automatiza tu éxito.
             </p>
-            <div className="flex flex-col sm:flex-row gap-4 justify-center lg:justify-start">
-              <Link href="/center-signup" className="bg-brand-red hover:bg-brand-accent text-white px-8 py-4 rounded-full font-bold text-lg flex items-center justify-center gap-2 transition-all shadow-[0_0_30px_rgba(220,38,38,0.3)] transform hover:scale-105">
-                Empezar 2 Meses Gratis <ArrowRight className="w-5 h-5" />
+            <div className="flex flex-col sm:flex-row gap-3 justify-center lg:justify-start">
+              <Link href="/center-signup" className="bg-brand-red hover:bg-brand-accent text-white keep-white px-6 py-3 rounded-full font-bold text-sm flex items-center justify-center gap-2 whitespace-nowrap transition-all shadow-[0_0_30px_rgba(220,38,38,0.3)] transform hover:scale-105">
+                Empezar 2 Meses Gratis <ArrowRight className="w-4 h-4" />
               </Link>
-              <a href="#live-demo" className="px-8 py-4 rounded-full font-bold text-lg border border-border hover:bg-muted text-foreground transition-all transform hover:scale-105 text-center">
+              <a href="#live-demo" className="px-6 py-3 rounded-full font-bold text-sm border border-border hover:bg-muted text-foreground whitespace-nowrap transition-all transform hover:scale-105 text-center">
                 Probar Demo en Vivo
               </a>
             </div>
