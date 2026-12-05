@@ -36,7 +36,7 @@ function AnimatedLogo({ className = "w-10 h-10", forceHover = false }: { classNa
     const isLight = theme === 'light';
 
     return (
-        <motion.div 
+        <motion.div
             initial="idle"
             whileHover="hover"
             animate={forceHover ? "hover" : "animate"}
@@ -45,18 +45,18 @@ function AnimatedLogo({ className = "w-10 h-10", forceHover = false }: { classNa
             {/* Pulsing Backglow Layers */}
             <div className={`absolute inset-0 bg-brand-red/15 blur-md rounded-lg transition-all duration-500 ${forceHover ? 'bg-brand-red/35 blur-lg' : 'group-hover:bg-brand-red/35 group-hover:blur-lg'}`} />
             <div className={`absolute inset-1 bg-brand-orange/5 blur-sm rounded-lg transition-all duration-500 ${forceHover ? 'bg-brand-orange/20' : 'group-hover:bg-brand-orange/20'}`} />
-            
+
             {/* Rotating Ring 1 (Inner, Clockwise, Dashed HUD) */}
-            <motion.div 
+            <motion.div
                 className={`absolute -inset-2 rounded-full border-2 border-dashed border-brand-red/20 transition-opacity duration-500 pointer-events-none ${forceHover ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'}`}
                 animate={{ rotate: 360 }}
                 transition={{ duration: 6, repeat: Infinity, ease: "linear" }}
             />
             {/* Rotating Ring 2 (Outer, Counter-Clockwise, Solid Neon) */}
-            <motion.div 
+            <motion.div
                 className={`absolute -inset-3.5 rounded-full border border-brand-orange/25 transition-opacity duration-500 pointer-events-none ${forceHover ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'}`}
                 animate={{ rotate: -360, scale: [1, 1.04, 1] }}
-                transition={{ 
+                transition={{
                     rotate: { duration: 9, repeat: Infinity, ease: "linear" },
                     scale: { duration: 2.2, repeat: Infinity, ease: "easeInOut" }
                 }}
@@ -73,7 +73,7 @@ function AnimatedLogo({ className = "w-10 h-10", forceHover = false }: { classNa
                             hover: {
                                 opacity: [0, 1, 1, 0],
                                 x: [
-                                    0, 
+                                    0,
                                     (i - 2) * 14 + (Math.random() - 0.5) * 8,
                                     (i - 2) * 20 + (Math.random() - 0.5) * 12
                                 ],
@@ -92,11 +92,11 @@ function AnimatedLogo({ className = "w-10 h-10", forceHover = false }: { classNa
                 ))}
             </div>
 
-            <motion.svg 
-                width="100%" 
-                height="100%" 
-                viewBox="0 0 512 512" 
-                fill="none" 
+            <motion.svg
+                width="100%"
+                height="100%"
+                viewBox="0 0 512 512"
+                fill="none"
                 xmlns="http://www.w3.org/2000/svg"
                 className="relative z-10 overflow-visible"
                 whileHover={{ scale: 1.15, rotate: [0, -4, 4, 0] }}
@@ -160,7 +160,7 @@ function AnimatedLogo({ className = "w-10 h-10", forceHover = false }: { classNa
                 </defs>
 
                 {/* Main Red Body Group (Parallax: slides up-right on hover) */}
-                <motion.g 
+                <motion.g
                     transform="translate(38.4, -40) scale(0.85)"
                     variants={{
                         idle: { x: 0, y: 0, scale: 1 },
@@ -169,8 +169,8 @@ function AnimatedLogo({ className = "w-10 h-10", forceHover = false }: { classNa
                     transition={{ type: "spring", stiffness: 250, damping: 15 }}
                 >
                     {/* Outline Draw path on mount */}
-                    <motion.path 
-                        d="M160 100H280C360 100 390 160 390 210C390 280 340 310 290 310H220L280 412H360L290 310H300C340 310 420 280 420 190C420 110 360 70 260 70H130L100 442H180L160 100Z" 
+                    <motion.path
+                        d="M160 100H280C360 100 390 160 390 210C390 280 340 310 290 310H220L280 412H360L290 310H300C340 310 420 280 420 190C420 110 360 70 260 70H130L100 442H180L160 100Z"
                         stroke="url(#logo-grad-glow)"
                         strokeWidth="8"
                         strokeLinecap="round"
@@ -181,16 +181,16 @@ function AnimatedLogo({ className = "w-10 h-10", forceHover = false }: { classNa
                         transition={{ duration: 1.4, ease: "easeInOut" }}
                     />
                     {/* Main filled path */}
-                    <motion.path 
-                        d="M160 100H280C360 100 390 160 390 210C390 280 340 310 290 310H220L280 412H360L290 310H300C340 310 420 280 420 190C420 110 360 70 260 70H130L100 442H180L160 100Z" 
+                    <motion.path
+                        d="M160 100H280C360 100 390 160 390 210C390 280 340 310 290 310H220L280 412H360L290 310H300C340 310 420 280 420 190C420 110 360 70 260 70H130L100 442H180L160 100Z"
                         fill="url(#logo-grad-main)"
                         initial={{ fillOpacity: 0 }}
                         animate={{ fillOpacity: 1 }}
                         transition={{ duration: 0.8, delay: 0.8, ease: "easeOut" }}
                     />
                     {/* Laser Sweep Shine Overlay */}
-                    <motion.path 
-                        d="M160 100H280C360 100 390 160 390 210C390 280 340 310 290 310H220L280 412H360L290 310H300C340 310 420 280 420 190C420 110 360 70 260 70H130L100 442H180L160 100Z" 
+                    <motion.path
+                        d="M160 100H280C360 100 390 160 390 210C390 280 340 310 290 310H220L280 412H360L290 310H300C340 310 420 280 420 190C420 110 360 70 260 70H130L100 442H180L160 100Z"
                         fill="url(#laser-sweep)"
                         style={{ mixBlendMode: "overlay" }}
                         initial={{ opacity: 0 }}
@@ -200,7 +200,7 @@ function AnimatedLogo({ className = "w-10 h-10", forceHover = false }: { classNa
                 </motion.g>
 
                 {/* Shadow shading Group (Parallax: slides down-left on hover) */}
-                <motion.g 
+                <motion.g
                     transform="translate(38.4, -40) scale(0.85)"
                     variants={{
                         idle: { x: 0, y: 0, scale: 1 },
@@ -208,8 +208,8 @@ function AnimatedLogo({ className = "w-10 h-10", forceHover = false }: { classNa
                     }}
                     transition={{ type: "spring", stiffness: 250, damping: 15 }}
                 >
-                    <motion.path 
-                        d="M160 100L145 310H220L235 100H160Z" 
+                    <motion.path
+                        d="M160 100L145 310H220L235 100H160Z"
                         fill="url(#logo-grad-shade)"
                         initial={{ fillOpacity: 0 }}
                         animate={{ fillOpacity: 1 }}
@@ -218,23 +218,23 @@ function AnimatedLogo({ className = "w-10 h-10", forceHover = false }: { classNa
                 </motion.g>
 
                 {/* FIT text with neon flicker on load and dynamic behavior */}
-                <motion.text 
-                    x="256" 
-                    y="460" 
-                    fill={isLight ? "#0F172A" : "#FFFFFF"} 
-                    fontFamily="'Arial Black', 'Arial Bold', sans-serif" 
-                    fontWeight="900" 
-                    fontSize="110" 
-                    letterSpacing="4" 
+                <motion.text
+                    x="256"
+                    y="460"
+                    fill={isLight ? "#0F172A" : "#FFFFFF"}
+                    fontFamily="'Arial Black', 'Arial Bold', sans-serif"
+                    fontWeight="900"
+                    fontSize="110"
+                    letterSpacing="4"
                     textAnchor="middle"
                     initial={{ opacity: 0, scale: 0.8 }}
                     animate={{ opacity: [0, 0.4, 0.2, 1, 0.8, 1], scale: 1 }}
                     variants={{
                         idle: { fill: isLight ? "#0F172A" : "#FFFFFF", filter: "none", scale: 1, y: 0 },
-                        hover: { 
-                            fill: "#EF4444", 
-                            filter: "url(#neon-glow-filter)", 
-                            scale: 1.04, 
+                        hover: {
+                            fill: "#EF4444",
+                            filter: "url(#neon-glow-filter)",
+                            scale: 1.04,
                             y: 2,
                             opacity: [1, 0.6, 1, 0.8, 1] // Neon flicker glitch on hover
                         }
@@ -272,7 +272,7 @@ function SplashScreen({ onComplete }: { onComplete: () => void }) {
             <div className="relative flex flex-col items-center gap-6">
                 {/* Large animated logo with auto hover glow/rings active */}
                 <AnimatedLogo className="w-24 h-24 sm:w-28 sm:h-28" forceHover={true} />
-                
+
                 {/* Logo Text under */}
                 <motion.div
                     initial={{ opacity: 0, y: 10 }}
@@ -285,13 +285,13 @@ function SplashScreen({ onComplete }: { onComplete: () => void }) {
                     </span>
                     {/* Sporty glowing loader bar */}
                     <div className="w-20 h-[2px] bg-white/10 rounded-full mt-5 overflow-hidden relative">
-                        <motion.div 
+                        <motion.div
                             initial={{ left: "-100%" }}
                             animate={{ left: "100%" }}
-                            transition={{ 
-                                repeat: Infinity, 
-                                duration: 1.4, 
-                                ease: "easeInOut" 
+                            transition={{
+                                repeat: Infinity,
+                                duration: 1.4,
+                                ease: "easeInOut"
                             }}
                             className="absolute top-0 bottom-0 w-1/2 bg-brand-red shadow-[0_0_8px_#EF4444]"
                         />
@@ -377,11 +377,44 @@ export default function UnifiedLanding() {
                                 </span>
                             </div>
 
-                            {/* H1 Híbrido con contraste impecable en Claro y Oscuro */}
+                            {/* H1 Híbrido con animación única de entrada estilo broadcast deportivo */}
                             <h1 className="text-3xl sm:text-5xl lg:text-[3.5rem] font-heading font-bold uppercase tracking-wide text-slate-900 dark:text-white leading-[1.03]">
-                                Entrena, compite y gestiona tu box{" "}
-                                <span className="text-brand-red font-black">
-                                    en un solo lugar.
+                                <span className="block overflow-hidden">
+                                    <motion.span
+                                        className="block"
+                                        initial={{ y: "105%", opacity: 0 }}
+                                        animate={{ y: "0%", opacity: 1 }}
+                                        transition={{ duration: 0.55, delay: 0.05, ease: [0.16, 1, 0.3, 1] }}
+                                    >
+                                        Entrena, compite
+                                    </motion.span>
+                                </span>
+                                <span className="block overflow-hidden">
+                                    <motion.span
+                                        className="block"
+                                        initial={{ y: "105%", opacity: 0 }}
+                                        animate={{ y: "0%", opacity: 1 }}
+                                        transition={{ duration: 0.55, delay: 0.16, ease: [0.16, 1, 0.3, 1] }}
+                                    >
+                                        y gestiona tu box
+                                    </motion.span>
+                                </span>
+                                <span className="block overflow-hidden">
+                                    <motion.span
+                                        className="relative inline-block text-brand-red font-black"
+                                        initial={{ y: "110%", opacity: 0, filter: "blur(6px)" }}
+                                        animate={{ y: "0%", opacity: 1, filter: "blur(0px)" }}
+                                        transition={{ duration: 0.6, delay: 0.28, ease: [0.16, 1, 0.3, 1] }}
+                                    >
+                                        en un solo lugar.
+                                        <motion.span
+                                            aria-hidden="true"
+                                            className="pointer-events-none absolute inset-0 bg-gradient-to-r from-transparent via-white/45 to-transparent -skew-x-12"
+                                            initial={{ x: "-120%" }}
+                                            animate={{ x: "140%" }}
+                                            transition={{ duration: 0.75, delay: 0.7, ease: "easeOut" }}
+                                        />
+                                    </motion.span>
                                 </span>
                             </h1>
 
