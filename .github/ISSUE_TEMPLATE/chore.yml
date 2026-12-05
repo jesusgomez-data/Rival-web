@@ -1,0 +1,41 @@
+name: "Chore / Mantenimiento"
+description: "Refactor, deuda técnica, actualización de dependencias, CI/CD"
+title: "[CHORE] "
+labels: ["type: chore", "priority: P3 · low"]
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: "¿Qué necesita hacerse?"
+      description: "Describe la tarea de mantenimiento o refactor."
+    validations:
+      required: true
+
+  - type: textarea
+    id: motivation
+    attributes:
+      label: "Motivación"
+      description: "¿Por qué es necesario ahora?"
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: "Área"
+      options:
+        - CI/CD
+        - Dependencias
+        - Refactor código
+        - Documentación
+        - Base de datos
+        - Otra
+    validations:
+      required: true
+
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: "Criterios de aceptación"
+      placeholder: |
+        - [ ] Tests pasan
+        - [ ] Build pasa
+        - [ ] No hay regresiones visibles

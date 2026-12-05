@@ -1,0 +1,77 @@
+name: "Bug Report"
+description: "Algo no está funcionando como debería"
+title: "[BUG] "
+labels: ["type: bug", "priority: P2 · medium"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Gracias por reportar el bug. Completa todos los campos para agilizar la resolución.
+
+  - type: textarea
+    id: description
+    attributes:
+      label: "¿Qué ocurre?"
+      description: "Describe el comportamiento incorrecto con claridad."
+      placeholder: "Al hacer click en X, sucede Y en lugar de Z."
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: "Pasos para reproducir"
+      description: "Pasos exactos para reproducir el problema."
+      placeholder: |
+        1. Ir a '...'
+        2. Hacer click en '...'
+        3. Ver el error
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: "Comportamiento esperado"
+      placeholder: "Debería suceder X."
+    validations:
+      required: true
+
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: "Screenshots o video"
+      description: "Adjunta evidencia visual si aplica."
+
+  - type: dropdown
+    id: environment
+    attributes:
+      label: "Entorno"
+      options:
+        - Producción (rivalfit.app)
+        - Staging / Preview
+        - Local (dev)
+    validations:
+      required: true
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: "Área afectada"
+      options:
+        - Frontend (web)
+        - Backend / API
+        - Base de datos
+        - Pagos
+        - Autenticación
+        - App móvil
+        - CI/CD
+        - Landing page
+    validations:
+      required: true
+
+  - type: textarea
+    id: extra
+    attributes:
+      label: "Contexto adicional"
+      description: "Logs, errores en consola, versión del navegador, etc."
