@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Inter, Outfit, Bebas_Neue, Anton } from "next/font/google";
+import { Plus_Jakarta_Sans, Barlow_Condensed, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider } from "./ThemeContext";
 import { LanguageProvider } from "./LanguageContext";
@@ -7,31 +7,26 @@ import InstallAppPrompt from "@/components/pwa/InstallAppPrompt";
 import VersionChecker from "@/components/VersionChecker";
 import JGStudioTracker from "@/components/analytics/JGStudioTracker";
 
-const inter = Inter({
-  variable: "--font-inter",
+const plusJakarta = Plus_Jakarta_Sans({
+  variable: "--font-sans-ui",
+  weight: ["400", "500", "600", "700", "800"],
   subsets: ["latin"],
   display: "swap",
   preload: true,
 });
 
-const outfit = Outfit({
-  variable: "--font-outfit",
+const barlowCondensed = Barlow_Condensed({
+  variable: "--font-display",
+  weight: ["600", "700", "800", "900"],
+  style: ["normal", "italic"],
   subsets: ["latin"],
   display: "swap",
   preload: true,
 });
 
-const bebasNeue = Bebas_Neue({
-  variable: "--font-bebas",
-  weight: "400",
-  subsets: ["latin"],
-  display: "swap",
-  preload: false,
-});
-
-const anton = Anton({
-  variable: "--font-anton",
-  weight: "400",
+const jetbrainsMono = JetBrains_Mono({
+  variable: "--font-mono-hud",
+  weight: ["400", "500", "700", "800"],
   subsets: ["latin"],
   display: "swap",
   preload: false,
@@ -94,7 +89,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="es" suppressHydrationWarning>
+    <html
+      lang="es"
+      className={`${plusJakarta.variable} ${barlowCondensed.variable} ${jetbrainsMono.variable}`}
+      suppressHydrationWarning
+    >
       <head>
         {/* Evita el flash al abrir la app respetando el tema guardado (oscuro o claro) */}
         <style dangerouslySetInnerHTML={{ __html: `html,body{background:#000}html[data-theme="light"],html[data-theme="light"] body{background:#fff}` }} />
@@ -117,7 +116,7 @@ export default function RootLayout({
         />
       </head>
       <body
-        className={`${inter.variable} ${outfit.variable} ${bebasNeue.variable} ${anton.variable} antialiased bg-background text-foreground transition-colors duration-300`}
+        className="font-sans antialiased bg-background text-foreground transition-colors duration-300"
         suppressHydrationWarning
       >
         <LanguageProvider>
