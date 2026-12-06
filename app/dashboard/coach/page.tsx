@@ -318,10 +318,22 @@ export default function CoachPage() {
                                 )}
                             >
                                 <div className={clsx(
-                                    "w-8 h-8 rounded-full flex items-center justify-center shrink-0 mt-1 shadow-lg",
-                                    msg.role === 'user' ? "bg-gray-700" : "bg-brand-red shadow-[0_0_12px_rgba(220,38,38,0.4)]"
+                                    "w-8 h-8 rounded-full flex items-center justify-center shrink-0 mt-1 shadow-lg overflow-hidden relative",
+                                    msg.role === 'user' ? "bg-gray-700 border border-border" : "bg-brand-red shadow-[0_0_12px_rgba(220,38,38,0.4)]"
                                 )}>
-                                    {msg.role === 'user' ? <UserIcon className="w-4 h-4 text-white" /> : <Bot className="w-4 h-4 text-white" />}
+                                    {msg.role === 'user' ? (
+                                        profile?.avatar_url ? (
+                                            <img
+                                                src={profile.avatar_url}
+                                                alt={profile?.full_name || 'Tu perfil'}
+                                                className="w-full h-full object-cover"
+                                            />
+                                        ) : (
+                                            <UserIcon className="w-4 h-4 text-white" />
+                                        )
+                                    ) : (
+                                        <Bot className="w-4 h-4 text-white" />
+                                    )}
                                 </div>
 
                                 <div className="space-y-2 min-w-0">
