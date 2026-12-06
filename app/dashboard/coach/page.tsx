@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect } from "react";
 import { showToast } from "@/components/GlobalToast";
-import { Send, Bot, User as UserIcon, Loader2, Dumbbell, PlayCircle, BarChart2, Calendar, Activity, TrendingUp, Award, Zap, X, Check, Clock, Trophy, RefreshCw, ShieldCheck, Users, Mail } from "lucide-react";
+import { Send, User as UserIcon, Loader2, Dumbbell, PlayCircle, BarChart2, Calendar, Activity, TrendingUp, Award, Zap, X, Check, Clock, Trophy, RefreshCw, Users, Mail } from "lucide-react";
 import clsx from "clsx";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -237,14 +237,15 @@ export default function CoachPage() {
                         <Zap className="w-5 h-5 text-white fill-current" />
                     </div>
                     <div>
-                        <div className="flex items-center gap-2">
-                            <h2 className="font-heading font-bold text-foreground text-lg leading-none">Coach Online</h2>
-                            <span className="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/25 text-emerald-500 text-[9px] font-black uppercase tracking-wider">
-                                <ShieldCheck className="w-3 h-3" /> RAG Privado
+                        <div className="flex items-center gap-2.5">
+                            <h2 className="font-heading font-bold text-foreground text-lg leading-none tracking-tight uppercase italic">Coach Online</h2>
+                            <span className="hidden sm:inline-flex items-center gap-1.5 px-2 py-0.5 bg-brand-red/10 border-l-2 border-brand-red text-[9px] font-mono font-bold uppercase tracking-[0.18em] text-foreground/80">
+                                <span className="w-1.5 h-1.5 bg-brand-red rounded-full animate-pulse" />
+                                HEAD COACH
                             </span>
                         </div>
-                        <p className="text-[11px] text-brand-red font-bold uppercase tracking-widest mt-0.5">
-                            Rival Virtual Coach{ragSummary ? ` · ${ragSummary.mainSport} (${ragSummary.level})` : ''}
+                        <p className="text-[11px] text-muted-foreground font-mono uppercase tracking-widest mt-1">
+                            {ragSummary ? `${ragSummary.mainSport} · ${ragSummary.level}` : 'Rival Performance Lab'}
                         </p>
                     </div>
                 </div>
@@ -318,8 +319,10 @@ export default function CoachPage() {
                                 )}
                             >
                                 <div className={clsx(
-                                    "w-8 h-8 rounded-full flex items-center justify-center shrink-0 mt-1 shadow-lg overflow-hidden relative",
-                                    msg.role === 'user' ? "bg-gray-700 border border-border" : "bg-brand-red shadow-[0_0_12px_rgba(220,38,38,0.4)]"
+                                    "w-8 h-8 flex items-center justify-center shrink-0 mt-1 shadow-lg overflow-hidden relative",
+                                    msg.role === 'user'
+                                        ? "rounded-full bg-gray-700 border border-border"
+                                        : "rounded-xl bg-brand-red shadow-[0_0_12px_rgba(220,38,38,0.35)]"
                                 )}>
                                     {msg.role === 'user' ? (
                                         profile?.avatar_url ? (
@@ -332,7 +335,7 @@ export default function CoachPage() {
                                             <UserIcon className="w-4 h-4 text-white" />
                                         )
                                     ) : (
-                                        <Bot className="w-4 h-4 text-white" />
+                                        <Zap className="w-4 h-4 text-white fill-current" />
                                     )}
                                 </div>
 
@@ -478,8 +481,8 @@ export default function CoachPage() {
 
                         {isTyping && (
                             <div className="flex gap-3 max-w-[85%]">
-                                <div className="w-8 h-8 rounded-full bg-brand-red shadow-[0_0_12px_rgba(220,38,38,0.4)] flex items-center justify-center shrink-0 mt-1">
-                                    <Bot className="w-4 h-4 text-white" />
+                                <div className="w-8 h-8 rounded-xl bg-brand-red shadow-[0_0_12px_rgba(220,38,38,0.35)] flex items-center justify-center shrink-0 mt-1">
+                                    <Zap className="w-4 h-4 text-white fill-current" />
                                 </div>
                                 <div className="bg-gray-100 dark:bg-black/60 border border-gray-200 dark:border-white/10 rounded-2xl rounded-tl-none px-5 py-4 flex flex-col gap-1">
                                     {/* 3 bouncing dots — WhatsApp/iMessage style */}
