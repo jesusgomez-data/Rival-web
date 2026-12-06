@@ -2,10 +2,9 @@
 import { PROFILE_PUBLIC_COLUMNS } from "@/lib/profile-columns";
 
 import Image from "next/image";
-import { Flame, MoreHorizontal, MessageCircle, Heart, Share2, TrendingUp, Trophy, Dumbbell, ArrowRight, ArrowLeft, Swords, ChevronDown, Plus, Star, Users, X } from "lucide-react";
+import { Flame, MoreHorizontal, MessageCircle, Heart, Share2, TrendingUp, Trophy, Dumbbell, ArrowRight, ArrowLeft, Swords, Plus, Star, Users, X } from "lucide-react";
 import { createClient } from "@/utils/supabase/client";
 import Link from "next/link";
-import clsx from "clsx";
 import { useEffect, useState, useCallback, useMemo, useRef } from "react";
 import { useSearchParams } from "next/navigation";
 import { useLanguage } from "@/app/LanguageContext";
@@ -172,7 +171,7 @@ function StatCard({ label, value, subtext, icon, loading }: { label: string, val
 }
 
 
-function CollapsibleCreatePost({ currentUser, language, refresh }: { currentUser: any, language: string, refresh: () => void }) {
+function CollapsibleCreatePost({ currentUser, avatarUrl, language, refresh }: { currentUser: any, avatarUrl?: string, language: string, refresh: () => void }) {
     const [isOpen, setIsOpen] = useState(false);
     const [repostData, setRepostData] = useState<any>(null);
     const [editMode, setEditMode] = useState<{ id: string } | null>(null);
@@ -251,8 +250,8 @@ function CollapsibleCreatePost({ currentUser, language, refresh }: { currentUser
                         className="w-full flex items-center gap-3 px-4 pt-4 pb-3 hover:bg-muted/50 transition-colors"
                     >
                         <div className="w-9 h-9 rounded-full border border-border bg-muted overflow-hidden relative shrink-0">
-                            {currentUser?.user_metadata?.avatar_url ? (
-                                <Image src={currentUser.user_metadata.avatar_url} alt="User" fill className="object-cover" />
+                            {(avatarUrl || currentUser?.user_metadata?.avatar_url) ? (
+                                <Image src={avatarUrl || currentUser.user_metadata.avatar_url} alt="User" fill className="object-cover" />
                             ) : (
                                 <div className="w-full h-full flex items-center justify-center text-[10px] bg-muted font-black text-muted-foreground">ME</div>
                             )}
@@ -314,6 +313,7 @@ function CollapsibleCreatePost({ currentUser, language, refresh }: { currentUser
 
                     <CreatePost
                         currentUser={currentUser}
+                        avatarUrl={avatarUrl}
                         onSuccess={() => {
                             setIsOpen(false);
                             setRepostData(null);
@@ -370,7 +370,6 @@ export default function DashboardHome() {
     const [gymsLoading, setGymsLoading] = useState(true);
     const [duelsLoading, setDuelsLoading] = useState(true);
     const [trendingLoading, setTrendingLoading] = useState(true);
-    const [showStats, setShowStats] = useState(false);
     const [showTour, setShowTour] = useState(false);
     const [reelsOpen, setReelsOpen] = useState(false);
     const [reelsPosts, setReelsPosts] = useState<ReelPost[]>([]);
@@ -870,35 +869,23 @@ export default function DashboardHome() {
                         </div>
                     ) : null}
 
-                    {/* 2. Stories Bar (Moved here as requested) */}
+                    {/* Daily Check-in Widget */}
+                    {todayCheckin !== undefined && (
+                        <DailyCheckinWidget
+                            existingCheckin={todayCheckin}
+                            onComplete={() => setTodayCheckin({ completed: true })}
+                        />
+                    )}
+
+                    {/* 2. Stories Bar */}
                     <div id="story-bar">
                         <h3 className="text-xs font-black text-gray-500 uppercase tracking-[0.3em] ml-2 mb-4">{t.dashboard.stories}</h3>
                         <StoryBar currentUser={data.currentUser} />
                     </div>
 
-                    {/* 3. Stats Grid (Collapsible on Mobile) */}
+                    {/* 3. Stats Grid */}
                     <div>
-                        {/* Mobile Toggle Button */}
-                        <button
-                            onClick={() => setShowStats(!showStats)}
-                            className="w-full flex lg:hidden items-center justify-between bg-white/5 border border-white/5 p-4 rounded-2xl mb-4 text-xs font-black uppercase tracking-widest text-gray-400"
-                        >
-                            <span>Tus Estadísticas</span>
-                            <InfoTooltip
-                                title="Tus Estadísticas"
-                                content="Un resumen rápido de tu progreso y logros en Rival Fit."
-                                className="scale-75"
-                            />
-                            <div className="flex items-center gap-2">
-                                <span className="text-brand-red">{showStats ? 'Ocultar' : 'Ver'}</span>
-                                <ChevronDown className={clsx("w-4 h-4 transition-transform", showStats ? "rotate-180" : "")} />
-                            </div>
-                        </button>
-
-                        <div id="stats-grid" className={clsx(
-                            "grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-6 transition-all duration-300",
-                            !showStats ? "hidden lg:grid" : "grid"
-                        )}>
+                        <div id="stats-grid" className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-6">
                             <Link href="/dashboard/training" className="group">
                                 <StatCard
                                     label={t.dashboard.statsEntrenamientos}
@@ -917,12 +904,12 @@ export default function DashboardHome() {
                                     loading={statsLoading}
                                 />
                             </Link>
-                            <Link href="/dashboard/leaderboard" className="group">
+                            <Link href="/dashboard/training" className="group">
                                 <StatCard
                                     label={t.dashboard.statsRacha}
-                                    value={data.workoutStreak > 0 ? `${data.workoutStreak} ${data.workoutStreak === 1 ? (language === 'es' ? 'Día' : 'Day') : (language === 'es' ? 'Días' : 'Days')}` : "0"}
+                                    value={data.workoutStreak > 0 ? `${data.workoutStreak} ${data.workoutStreak === 1 ? (language === 'es' ? 'Día' : 'Day') : (language === 'es' ? 'Días' : 'Days')}` : (language === 'es' ? '¡Empieza!' : 'Start!')}
                                     icon={<Trophy className="w-4 h-4 text-yellow-500" />}
-                                    subtext={t.dashboard.statsContinuo}
+                                    subtext={data.workoutStreak > 0 ? t.dashboard.statsContinuo : (language === 'es' ? 'Registra tu primer WOD' : 'Log your first WOD')}
                                     loading={statsLoading}
                                 />
                             </Link>
@@ -964,9 +951,10 @@ export default function DashboardHome() {
 
                         <EssentialsHero />
 
-                        <CollapsibleCreatePost 
-                            currentUser={data.currentUser} 
-                            language={language} 
+                        <CollapsibleCreatePost
+                            currentUser={data.currentUser}
+                            avatarUrl={data.profile?.avatar_url}
+                            language={language}
                             refresh={() => {
                                 setRefreshKey(prev => prev + 1);
                                 loadData();
@@ -1070,7 +1058,7 @@ export default function DashboardHome() {
                 </div>
 
                 <div className="lg:col-span-5 space-y-6 md:space-y-8 min-w-0 overflow-hidden">
-                    <UserMediaGallery userId={data.currentUser?.id} />
+                    <UserMediaGallery userId={data.currentUser?.id} limit={6} />
 
                     {duelsLoading ? (
                         <div className="bg-black/40 border border-brand-red/20 rounded-[32px] p-5 md:p-8 backdrop-blur-xl animate-pulse space-y-6">

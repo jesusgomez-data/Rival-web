@@ -278,9 +278,8 @@ export default function BoxTvClient({
   return (
     <div
       ref={tvContainerRef}
-      className={`dark-section relative bg-[#040406] text-white flex flex-col font-sans select-none overflow-hidden ${
-        isFullscreen ? "fixed inset-0 z-[9999] w-screen h-screen" : "min-h-[85vh] rounded-3xl border border-brand-red/20 shadow-[0_25px_80px_-20px_rgba(0,0,0,0.9)]"
-      }`}
+      className={`dark-section relative bg-[#040406] text-white flex flex-col font-sans select-none overflow-hidden ${isFullscreen ? "fixed inset-0 z-[9999] w-screen h-screen" : "min-h-[85vh] rounded-3xl border border-brand-red/20 shadow-[0_25px_80px_-20px_rgba(0,0,0,0.9)]"
+        }`}
     >
       {/* ── ATMOSPHERIC ARENA BACKDROP ── */}
       <div className="absolute inset-0 pointer-events-none z-0 overflow-hidden">
@@ -331,11 +330,10 @@ export default function BoxTvClient({
                   setActiveTimerMode(mode);
                   resetTimer();
                 }}
-                className={`px-3.5 py-2 rounded-lg uppercase tracking-wider transition-all cursor-pointer ${
-                  activeTimerMode === mode
-                    ? "bg-brand-red text-white shadow-[0_0_16px_rgba(239,68,68,0.5)]"
-                    : "text-zinc-400 hover:text-white hover:bg-white/5"
-                }`}
+                className={`px-3.5 py-2 rounded-lg uppercase tracking-wider transition-all cursor-pointer ${activeTimerMode === mode
+                  ? "bg-brand-red text-white shadow-[0_0_16px_rgba(239,68,68,0.5)]"
+                  : "text-zinc-400 hover:text-white hover:bg-white/5"
+                  }`}
               >
                 {mode === "CLOCK" ? "RELOJ" : mode === "FOR_TIME" ? "FOR TIME" : mode}
               </button>
@@ -481,11 +479,10 @@ export default function BoxTvClient({
           {/* ── GIANT STADIUM TIMER ── */}
           <div className="relative bg-[#090a0f]/95 backdrop-blur-md border border-white/10 rounded-3xl p-6 sm:p-7 flex flex-col items-center justify-center text-center shadow-2xl overflow-hidden">
             <div
-              className={`absolute top-0 inset-x-0 h-1 transition-all duration-500 ${
-                timerRunning
-                  ? "bg-gradient-to-r from-brand-red via-brand-orange to-brand-red"
-                  : "bg-white/10"
-              }`}
+              className={`absolute top-0 inset-x-0 h-1 transition-all duration-500 ${timerRunning
+                ? "bg-gradient-to-r from-brand-red via-brand-orange to-brand-red"
+                : "bg-white/10"
+                }`}
             />
 
             <div className="flex items-center gap-2 mb-1">
@@ -743,27 +740,25 @@ export default function BoxTvClient({
                   classResults.slice(0, 8).map((res, index) => (
                     <div
                       key={res.id || index}
-                      className={`relative flex items-center justify-between px-4 py-3 rounded-xl border transition-all overflow-hidden ${
-                        index === 0
-                          ? "bg-gradient-to-r from-amber-500/20 via-amber-500/10 to-transparent border-amber-400/40"
-                          : index === 1
-                            ? "bg-gradient-to-r from-slate-300/15 via-slate-300/5 to-transparent border-slate-300/30"
-                            : index === 2
-                              ? "bg-gradient-to-r from-orange-600/20 via-orange-600/5 to-transparent border-orange-500/35"
-                              : "bg-black/40 border-white/5"
-                      }`}
+                      className={`relative flex items-center justify-between px-4 py-3 rounded-xl border transition-all overflow-hidden ${index === 0
+                        ? "bg-gradient-to-r from-amber-500/20 via-amber-500/10 to-transparent border-amber-400/40"
+                        : index === 1
+                          ? "bg-gradient-to-r from-slate-300/15 via-slate-300/5 to-transparent border-slate-300/30"
+                          : index === 2
+                            ? "bg-gradient-to-r from-orange-600/20 via-orange-600/5 to-transparent border-orange-500/35"
+                            : "bg-black/40 border-white/5"
+                        }`}
                     >
                       <div className="flex items-center gap-3 min-w-0">
                         <span
-                          className={`font-heading italic font-black text-xl w-7 text-center shrink-0 ${
-                            index === 0
-                              ? "text-amber-400"
-                              : index === 1
-                                ? "text-slate-200"
-                                : index === 2
-                                  ? "text-orange-400"
-                                  : "text-zinc-500"
-                          }`}
+                          className={`font-heading italic font-black text-xl w-7 text-center shrink-0 ${index === 0
+                            ? "text-amber-400"
+                            : index === 1
+                              ? "text-slate-200"
+                              : index === 2
+                                ? "text-orange-400"
+                                : "text-zinc-500"
+                            }`}
                         >
                           #{index + 1}
                         </span>

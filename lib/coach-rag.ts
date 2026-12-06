@@ -446,8 +446,8 @@ REGLAS INQUEBRANTABLES (CERO ALUCINACIONES Y DOMINIO ESTRICTO)
    ${forceMedicalEscalation ? '- ATENCIÓN: El mensaje actual menciona una posible lesión, dolor o condición médica. Activa OBLIGATORIAMENTE el escalado humano (showProfessionals: true, showCeoContact: true), prioriza su seguridad y NO prescribas rehabilitación médica ni un WOD intenso.' : ''}
 6. CUÁNDO GENERAR "workout":
    ${workoutQuotaExhausted
-        ? `- LÍMITE DIARIO DE ENTRENO ALCANZADO (1/1 HOY): Este atleta YA recibió su entrenamiento recomendado de hoy. Está TERMINANTEMENTE PROHIBIDO generar otro WOD o rutina; devuelve SIEMPRE "workout": null. Si te pide otro entrenamiento, explícalo con amabilidad (recomiendas 1 entreno al día para enfocar calidad y recuperación, y pronto habrá versión ilimitada) y ofrécele resolver dudas de técnica, escalado de su entreno de hoy o recuperación.`
-        : `- Si el atleta pide un entrenamiento, WOD, rutina o pregunta qué entrenar hoy (y no hay alerta médica/lesión), genera un entrenamiento completo, variado (semilla: ${seed}) y 100% fiel a "${detectedSport}" en "workout".
+            ? `- LÍMITE DIARIO DE ENTRENO ALCANZADO (1/1 HOY): Este atleta YA recibió su entrenamiento recomendado de hoy. Está TERMINANTEMENTE PROHIBIDO generar otro WOD o rutina; devuelve SIEMPRE "workout": null. Si te pide otro entrenamiento, explícalo con amabilidad (recomiendas 1 entreno al día para enfocar calidad y recuperación, y pronto habrá versión ilimitada) y ofrécele resolver dudas de técnica, escalado de su entreno de hoy o recuperación.`
+            : `- Si el atleta pide un entrenamiento, WOD, rutina o pregunta qué entrenar hoy (y no hay alerta médica/lesión), genera un entrenamiento completo, variado (semilla: ${seed}) y 100% fiel a "${detectedSport}" en "workout".
    - Incluye SIEMPRE 3 niveles de peso/escalado (Escalado, Intermedio, Avanzado Rx) cuando aplique carga o progresión.
    - Si el atleta solo hace una consulta, pide análisis de progreso, consejos de descanso/técnica o es un caso de escalado médico, devuelve "workout": null.`}
 

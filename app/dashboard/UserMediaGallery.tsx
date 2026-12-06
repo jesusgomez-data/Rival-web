@@ -351,8 +351,11 @@ export default function UserMediaGallery({ userId, limit }: { userId: string; li
                 </div>
 
                 {limit && mediaItems.length > limit && (
-                    <button className="w-full text-center text-xs text-gray-400 hover:text-white mt-2" onClick={() => setLightboxIndex(limit)}>
-                        Ver todos ({mediaItems.length})
+                    <button
+                        onClick={() => setLightboxIndex(0)}
+                        className="w-full flex items-center justify-center gap-2 py-2.5 mt-1 rounded-2xl bg-white/5 border border-white/5 hover:bg-white/10 hover:border-white/10 transition-all text-[10px] font-black uppercase tracking-widest text-gray-400 hover:text-white"
+                    >
+                        Ver todo · {mediaItems.length} items →
                     </button>
                 )}
             </div>

@@ -176,6 +176,9 @@ export default function StoryBar({ currentUser, hideBar = false }: { currentUser
     const [videoDuration, setVideoDuration] = useState(0)
     const trimmerVideoRef = useRef<HTMLVideoElement>(null)
 
+    // Double-tap detection
+    const lastTapTimeRef = useRef<number>(0)
+
     // Interaction State for Dragging
     const [draggingId, setDraggingId] = useState<string | null>(null)
     const dragStartRef = useRef<{ x: number, y: number } | null>(null)
@@ -185,6 +188,9 @@ export default function StoryBar({ currentUser, hideBar = false }: { currentUser
     const [expandedWorkoutId, setExpandedWorkoutId] = useState<string | null>(null)
     const [showFullSummary, setShowFullSummary] = useState(false)
 
+    // Drag hint auto-hide
+    const [showDragHint, setShowDragHint] = useState(false)
+
     // Inline feedback — reemplaza alert() y confirm() para no freezar el móvil
     const [storyError, setStoryError] = useState<string | null>(null)
     const [confirmingDelete, setConfirmingDelete] = useState(false)
@@ -193,6 +199,22 @@ export default function StoryBar({ currentUser, hideBar = false }: { currentUser
         setStoryError(msg)
         setTimeout(() => setStoryError(null), 5000)
     }
+
+    // Wire up the Historia button in the collapsed post composer
+    useEffect(() => {
+        const handleOpenCreator = () => fileInputRef.current?.click()
+        window.addEventListener('open-story-creator', handleOpenCreator)
+        return () => window.removeEventListener('open-story-creator', handleOpenCreator)
+    }, [])
+
+    // Show drag hint briefly when editor opens, then auto-hide
+    useEffect(() => {
+        if (previewUrl) {
+            setShowDragHint(true)
+            const t = setTimeout(() => setShowDragHint(false), 2500)
+            return () => clearTimeout(t)
+        }
+    }, [previewUrl])
 
     // On-demand viewer fetching
     const currentUserStories = selectedUserIndex !== null ? userStories[selectedUserIndex] : null
@@ -1106,7 +1128,8 @@ export default function StoryBar({ currentUser, hideBar = false }: { currentUser
                     audioRef.current.src = currentStory.music_url;
                 }
                 audioRef.current.currentTime = 0;
-                audioRef.current.muted = isMuted;
+                audioRef.current.muted = false;
+                if (isMuted) setIsMuted(false);
                 audioRef.current.play().catch(e => console.log("Audio play blocked by browser"));
             }
         } else {
@@ -1221,6 +1244,32 @@ export default function StoryBar({ currentUser, hideBar = false }: { currentUser
                 audioRef.current.play().catch(() => {});
             }
         } else if (!isDrag) {
+            const now = Date.now()
+            if (duration < 300 && now - lastTapTimeRef.current < 350) {
+                // Double-tap → fist burst + like
+                lastTapTimeRef.current = 0
+                const newFloating = Array.from({ length: 10 }, (_, i) => ({
+                    id: Date.now() + i,
+                    char: '👊',
+                    left: 15 + Math.random() * 70,
+                    delay: i * 0.07,
+                }))
+                setFloatingEmojis(newFloating)
+                setTimeout(() => setFloatingEmojis([]), 2200)
+                // Like only if not already liked
+                if (currentStory && !(currentStory as any).has_liked) {
+                    const updated = [...userStories]
+                    const ts = updated[selectedUserIndex as number].stories[activeStoryIndex]
+                    ;(ts as any).has_liked = true
+                    ;(ts as any).likes_count = ((ts as any).likes_count || 0) + 1
+                    setUserStories(updated)
+                    toggleStoryLike(currentStory.id)
+                    refreshStories()
+                }
+                return
+            }
+            lastTapTimeRef.current = now
+
             // Only navigate if it was not a drag/swipe
             const rect = e.currentTarget.getBoundingClientRect();
             const xPercent = ((clientX - rect.left) / rect.width) * 100;
@@ -1709,17 +1758,18 @@ export default function StoryBar({ currentUser, hideBar = false }: { currentUser
                         onTouchEnd={handleDragEnd}
                     >
                         {/* Top Toolbar */}
-                        <div className="absolute top-0 left-0 right-0 p-6 z-50 flex items-center justify-between bg-gradient-to-b from-black/80 to-transparent">
-                            <button onClick={closePreview} className="p-2 bg-black/40 rounded-full hover:bg-white/10 transition-colors border border-white/5">
+                        <div className="absolute top-0 left-0 right-0 px-5 pt-5 pb-10 z-50 flex items-center justify-between bg-gradient-to-b from-black/80 to-transparent">
+                            <button onClick={closePreview} className="flex flex-col items-center gap-1 p-2 bg-black/40 rounded-full hover:bg-white/10 transition-colors border border-white/5">
                                 <X className="w-5 h-5 text-white" />
                             </button>
-                            <div className="flex items-center gap-3">
+                            <div className="flex items-center gap-2">
                                 <div className="relative">
                                     <button
                                         onClick={() => setIsMusicPickerOpen(!isMusicPickerOpen)}
-                                        className={clsx("p-2 rounded-full transition-all border border-white/5", selectedTrack ? "bg-brand-red text-white" : "bg-black/40 text-white hover:bg-white/10")}
+                                        className={clsx("flex flex-col items-center gap-0.5 p-2.5 rounded-2xl transition-all border border-white/5", selectedTrack ? "bg-brand-red text-white" : "bg-black/40 text-white hover:bg-white/10")}
                                     >
-                                        <Music className="w-5 h-5" />
+                                        <Music className="w-4 h-4" />
+                                        <span className="text-[7px] font-black uppercase tracking-wider leading-none">Música</span>
                                     </button>
                                     {isMusicPickerOpen && (
                                         <div className="fixed inset-0 z-[1250] flex items-center justify-center p-4">
@@ -1764,28 +1814,30 @@ export default function StoryBar({ currentUser, hideBar = false }: { currentUser
                                 </div>
                                 <button
                                     onClick={() => setShowImageAdjust(!showImageAdjust)}
-                                    className={clsx("p-2 rounded-full transition-all border border-white/5", showImageAdjust ? "bg-brand-red text-white" : "bg-black/40 text-white hover:bg-white/10")}
-                                    title="Ajustar imagen"
+                                    className={clsx("flex flex-col items-center gap-0.5 p-2.5 rounded-2xl transition-all border border-white/5", showImageAdjust ? "bg-brand-red text-white" : "bg-black/40 text-white hover:bg-white/10")}
                                 >
-                                    <Move className="w-5 h-5" />
+                                    <Move className="w-4 h-4" />
+                                    <span className="text-[7px] font-black uppercase tracking-wider leading-none">Encuadre</span>
                                 </button>
-                                <button
-                                    onClick={() => {
-                                        if (previewFile) {
+                                {previewFile?.type.startsWith('video/') && (
+                                    <button
+                                        onClick={() => {
                                             setEditorVideoFile(previewFile);
                                             setIsVideoEditing(true);
-                                        }
-                                    }}
-                                    className="p-2 bg-brand-red rounded-full hover:bg-brand-red/80 transition-all border border-white/20 shadow-glow"
-                                    title="Editar con Video Pro"
-                                >
-                                    <Sparkles className="w-5 h-5 text-white" />
+                                        }}
+                                        className="flex flex-col items-center gap-0.5 p-2.5 bg-brand-red rounded-2xl hover:bg-brand-red/80 transition-all border border-white/20 shadow-glow"
+                                    >
+                                        <Sparkles className="w-4 h-4 text-white" />
+                                        <span className="text-[7px] font-black uppercase tracking-wider leading-none text-white">Video Pro</span>
+                                    </button>
+                                )}
+                                <button onClick={() => setShowTextInput(true)} className="flex flex-col items-center gap-0.5 p-2.5 bg-black/40 rounded-2xl hover:bg-white/10 transition-colors border border-white/5 text-white">
+                                    <Type className="w-4 h-4" />
+                                    <span className="text-[7px] font-black uppercase tracking-wider leading-none">Texto</span>
                                 </button>
-                                <button onClick={() => setShowTextInput(true)} className="p-2 bg-black/40 rounded-full hover:bg-white/10 transition-colors border border-white/5">
-                                    <Type className="w-5 h-5 text-white" />
-                                </button>
-                                <button onClick={() => setShowEmojiPicker(!showEmojiPicker)} className="p-2 bg-black/40 rounded-full hover:bg-white/10 transition-colors border border-white/5">
-                                    <Smile className="w-5 h-5 text-white" />
+                                <button onClick={() => setShowEmojiPicker(!showEmojiPicker)} className="flex flex-col items-center gap-0.5 p-2.5 bg-black/40 rounded-2xl hover:bg-white/10 transition-colors border border-white/5 text-white">
+                                    <Smile className="w-4 h-4" />
+                                    <span className="text-[7px] font-black uppercase tracking-wider leading-none">Emoji</span>
                                 </button>
                             </div>
                         </div>
@@ -1797,10 +1849,13 @@ export default function StoryBar({ currentUser, hideBar = false }: { currentUser
                             onTouchStart={handleBgDragStart}
                             onWheel={handleBgWheel}
                         >
-                            {/* Drag & Zoom Info Badge */}
-                            <div className="absolute top-20 left-1/2 -translate-x-1/2 bg-black/60 backdrop-blur-md px-3.5 py-2 rounded-full border border-white/10 z-30 pointer-events-none flex items-center gap-2 shadow-lg animate-in fade-in slide-in-from-top-3 duration-500">
-                                <Move className="w-3.5 h-3.5 text-brand-red animate-pulse" />
-                                <span className="text-[8px] font-black text-white uppercase tracking-[0.15em]">Arrastra la foto para encuadrar • Scroll/Rueda para Zoom</span>
+                            {/* Drag & Zoom Info Badge — auto-hides after 2.5s */}
+                            <div className={clsx(
+                                "absolute top-20 left-1/2 -translate-x-1/2 bg-black/60 backdrop-blur-md px-3.5 py-2 rounded-full border border-white/10 z-30 pointer-events-none flex items-center gap-2 shadow-lg transition-opacity duration-700",
+                                showDragHint ? "opacity-100" : "opacity-0"
+                            )}>
+                                <Move className="w-3.5 h-3.5 text-brand-red" />
+                                <span className="text-[8px] font-black text-white uppercase tracking-[0.15em]">Arrastra para encuadrar · Scroll para zoom</span>
                             </div>
 
                             {/* Fondo desenfocado: antes el editor forzaba object-cover
@@ -2007,61 +2062,36 @@ export default function StoryBar({ currentUser, hideBar = false }: { currentUser
                             )}
                         </div>
 
-                        {/* Bottom Toolbar */}
-                        <div className="absolute bottom-0 left-0 right-0 p-6 flex items-center justify-between bg-gradient-to-t from-black/90 via-black/40 to-transparent z-50">
-                            <div className="flex items-center gap-2 max-w-[50%]">
-                                {selectedTrack && (
-                                    <div className="flex items-center gap-2 bg-black/40 backdrop-blur-md px-3 py-1.5 rounded-full border border-white/10 truncate pointer-events-auto">
-                                        <Music className="w-3 h-3 text-brand-red animate-pulse flex-shrink-0" />
-                                        <div className="flex flex-col min-w-0">
-                                            <span className="text-[10px] font-bold text-white leading-none truncate">{selectedTrack.title}</span>
-                                            <span className="text-[8px] text-gray-400 uppercase font-black truncate">{selectedTrack.artist}</span>
-                                        </div>
-                                        <div className="flex items-center gap-1 border-l border-white/10 pl-2 ml-2">
-                                            <button
-                                                onClick={(e) => {
-                                                    e.stopPropagation();
-                                                    if (audioRef.current) {
-                                                        console.log("Manual Play/Pause clicked. Current src:", audioRef.current.src);
-                                                        if (audioRef.current.paused) {
-                                                            audioRef.current.volume = 1.0;
-                                                            audioRef.current.play().then(() => console.log("Manual play success")).catch(err => console.error("Manual play failed:", err));
-                                                        } else {
-                                                            audioRef.current.pause();
-                                                            console.log("Manual pause success");
-                                                        }
-                                                    }
-                                                }}
-                                                className="text-white hover:scale-110 transition-transform flex-shrink-0"
-                                            >
-                                                <Play className="w-3 h-3 fill-current" />
-                                            </button>
-                                            <button
-                                                onClick={(e) => {
-                                                    e.stopPropagation();
-                                                    setSelectedTrack(null);
-                                                    if (audioRef.current) audioRef.current.pause();
-                                                }}
-                                                className="text-gray-400 hover:text-white flex-shrink-0"
-                                            >
-                                                <X className="w-3 h-3" />
-                                            </button>
-                                        </div>
+                        {/* Bottom Action Bar */}
+                        <div className="absolute bottom-0 left-0 right-0 z-50 bg-gradient-to-t from-black via-black/90 to-transparent pt-10 pb-5 px-5 flex flex-col gap-3">
+                            {selectedTrack && (
+                                <div className="flex items-center gap-2 bg-white/5 backdrop-blur-md px-4 py-2 rounded-2xl border border-white/10 self-start max-w-[75%]">
+                                    <Music className="w-3.5 h-3.5 text-brand-red animate-pulse flex-shrink-0" />
+                                    <div className="flex flex-col min-w-0 flex-1">
+                                        <span className="text-[10px] font-bold text-white leading-none truncate">{selectedTrack.title}</span>
+                                        <span className="text-[8px] text-gray-400 uppercase font-black truncate">{selectedTrack.artist}</span>
                                     </div>
-                                )}
-                            </div>
-
+                                    <button
+                                        onClick={(e) => {
+                                            e.stopPropagation();
+                                            setSelectedTrack(null);
+                                            if (audioRef.current) audioRef.current.pause();
+                                        }}
+                                        className="text-gray-400 hover:text-white flex-shrink-0 p-1"
+                                    >
+                                        <X className="w-3 h-3" />
+                                    </button>
+                                </div>
+                            )}
                             <button
                                 onClick={handlePostStory}
                                 disabled={isUploading}
-                                className="bg-brand-red text-white pl-6 pr-4 py-3 rounded-full font-black uppercase tracking-widest text-sm shadow-[0_0_20px_rgba(220,38,38,0.4)] hover:scale-105 active:scale-95 transition-all flex items-center gap-2 flex-shrink-0"
+                                className="w-full bg-brand-red text-white py-4 rounded-2xl font-black uppercase tracking-widest text-sm shadow-[0_0_24px_rgba(220,38,38,0.35)] hover:scale-[1.02] active:scale-[0.98] transition-all flex items-center justify-center gap-2.5 disabled:opacity-60 disabled:cursor-not-allowed"
                             >
                                 {isUploading ? (
-                                    <Loader2 className="w-5 h-5 animate-spin" />
+                                    <><Loader2 className="w-5 h-5 animate-spin" /> Subiendo...</>
                                 ) : (
-                                    <>
-                                        Compartir <ChevronRight className="w-5 h-5" />
-                                    </>
+                                    <><Send className="w-4 h-4" /> Tu Historia</>
                                 )}
                             </button>
                         </div>
@@ -2103,6 +2133,9 @@ export default function StoryBar({ currentUser, hideBar = false }: { currentUser
                             }}
                             className="relative w-full max-w-[400px] h-[90vh] bg-black rounded-[32px] overflow-hidden shadow-2xl border border-white/5 mx-auto flex flex-col keep-all z-10"
                         >
+                            {/* Swipe-down handle */}
+                            <div className="absolute top-2.5 left-1/2 -translate-x-1/2 w-10 h-1 bg-white/20 rounded-full z-50 pointer-events-none" />
+
                         <AnimatePresence>
                             {!isPressed && (
                                 <motion.div
@@ -2180,8 +2213,8 @@ export default function StoryBar({ currentUser, hideBar = false }: { currentUser
                                                 </button>
                                             )
                                         )}
-                                        <button onClick={() => setSelectedUserIndex(null)} className="p-2 bg-black/40 hover:text-brand-red text-white rounded-full backdrop-blur-md transition-colors border border-white/5 shadow-lg">
-                                            <X className="w-8 h-8" />
+                                        <button onClick={() => setSelectedUserIndex(null)} className="p-2.5 bg-black/50 hover:bg-white/10 text-white rounded-full backdrop-blur-md transition-colors border border-white/10 shadow-lg">
+                                            <X className="w-5 h-5" />
                                         </button>
                                     </div>
                                 </motion.div>

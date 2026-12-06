@@ -22,7 +22,7 @@ const EmojiPicker = dynamic(() => import('emoji-picker-react'), { ssr: false });
 
 import { useUploads } from "./UploadContext";
 
-export default function CreatePost({ currentUser, onSuccess, initialPostType, initialData, editingPostId }: { currentUser: any, onSuccess?: () => void, initialPostType?: 'standard' | 'pr' | 'wod', initialData?: any, editingPostId?: string }) {
+export default function CreatePost({ currentUser, avatarUrl, onSuccess, initialPostType, initialData, editingPostId }: { currentUser: any, avatarUrl?: string, onSuccess?: () => void, initialPostType?: 'standard' | 'pr' | 'wod', initialData?: any, editingPostId?: string }) {
     const { startUpload } = useUploads();
     const { language } = useLanguage();
     const [content, setContent] = useState(initialData?.caption || initialData?.content || "");
@@ -494,8 +494,8 @@ export default function CreatePost({ currentUser, onSuccess, initialPostType, in
                 {/* Avatar - Hidden on mobile if post type is WOD to maximize screen width */}
                 <div className={clsx("shrink-0 pt-1", postType === 'wod' && "hidden md:block")}>
                     <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-full border border-white/10 bg-black/40 overflow-hidden relative shadow-md">
-                        {currentUser?.user_metadata?.avatar_url ? (
-                            <Image src={currentUser.user_metadata.avatar_url} alt="User" fill className="object-cover" />
+                        {(avatarUrl || currentUser?.user_metadata?.avatar_url) ? (
+                            <Image src={avatarUrl || currentUser.user_metadata.avatar_url} alt="User" fill className="object-cover" />
                         ) : (
                             <div className="w-full h-full flex items-center justify-center text-xs font-bold text-gray-400 bg-gray-800">ME</div>
                         )}
