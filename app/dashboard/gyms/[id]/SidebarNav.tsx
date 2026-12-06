@@ -201,9 +201,24 @@ export default function SidebarNav({
                 })}
             </nav>
 
-            {/* Support (Desktop) */}
-            <div className="hidden lg:block px-2.5 pb-1 shrink-0">
+            {/* Support & Documentation (Desktop) */}
+            <div className="hidden lg:block px-2.5 pb-2 space-y-2.5 shrink-0">
                 <SupportModal />
+                <Link
+                    href={`/dashboard/gyms/${id}/docs`}
+                    className={clsx(
+                        "flex items-center gap-2 text-[10px] font-black uppercase tracking-widest transition-colors group",
+                        isActive(`/dashboard/gyms/${id}/docs`)
+                            ? "text-brand-red"
+                            : "text-gray-500 hover:text-gray-900 dark:hover:text-white"
+                    )}
+                >
+                    <BookOpen className={clsx(
+                        "w-4 h-4 transition-colors",
+                        isActive(`/dashboard/gyms/${id}/docs`) ? "text-brand-red" : "group-hover:text-brand-red"
+                    )} />
+                    <span>Documentación</span>
+                </Link>
             </div>
 
             {/* ── Mobile Nav ───────────────────────────────────────────────── */}
@@ -237,6 +252,18 @@ export default function SidebarNav({
                             </Link>
                         );
                     })}
+                    <Link
+                        href={`/dashboard/gyms/${id}/docs`}
+                        className={clsx(
+                            "relative flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all border whitespace-nowrap",
+                            isActive(`/dashboard/gyms/${id}/docs`)
+                                ? "text-white bg-brand-red border-brand-red"
+                                : "text-gray-500 dark:text-white/35 border-transparent hover:text-gray-900 dark:hover:text-white hover:border-gray-200 dark:hover:border-white/10"
+                        )}
+                    >
+                        <BookOpen className="w-3.5 h-3.5 shrink-0" />
+                        <span>Guía</span>
+                    </Link>
                 </div>
             </div>
         </>
