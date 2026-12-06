@@ -6,7 +6,7 @@ import {
     LayoutDashboard, Calendar, Users, Shield, Dumbbell,
     Zap, ShoppingBag, Edit, CreditCard, BarChart2,
     ScanLine, Megaphone, Star, HelpCircle, ChevronRight,
-    Briefcase, BookOpen, MessageSquareText, Lock, Sparkles,
+    Briefcase, BookOpen, MessageSquareText, Lock,
     Tv, Activity, Building2
 } from "lucide-react";
 import SupportModal from "../SupportModal";
@@ -120,28 +120,28 @@ export default function SidebarNav({
 
     return (
         <>
-            {/* Plan Status HUD (Top of Sidebar) */}
+            {/* Plan Status Strip (Top of Sidebar) */}
             <div className="px-3 pt-3 pb-1 hidden lg:block">
-                <Link 
+                <Link
                     href={`/dashboard/gyms/${id}/settings/billing`}
-                    className="group block bg-white dark:bg-black/40 hover:bg-gray-100 dark:hover:bg-black/60 border border-gray-200 dark:border-white/10 hover:border-brand-orange/40 rounded-xl p-2.5 transition-all"
+                    className="group block bg-muted/40 dark:bg-white/[0.03] hover:bg-muted/70 dark:hover:bg-white/[0.06] border border-border border-l-2 border-l-brand-red rounded-r-lg rounded-l-[2px] px-3 py-2.5 transition-colors"
                 >
-                    <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-1.5">
-                            <span className="w-2 h-2 rounded-full bg-brand-orange animate-pulse" />
-                            <span className="text-[10px] font-mono font-black uppercase text-gray-900 dark:text-white tracking-wider">
-                                {planConfig.code}
-                            </span>
-                        </div>
-                        <span className="text-[8px] font-mono font-black text-brand-orange bg-brand-orange/10 px-1.5 py-0.5 rounded border border-brand-orange/20 uppercase">
-                            {planConfig.maxMembers < Infinity ? `${planConfig.maxMembers} MÁX` : 'ILIMITADO'}
+                    <div className="flex items-center justify-between gap-2">
+                        <span className="text-[11px] font-heading font-black uppercase tracking-wider text-foreground truncate">
+                            Plan {planConfig.name}
                         </span>
+                        <ChevronRight className="w-3.5 h-3.5 text-muted-foreground group-hover:text-brand-red group-hover:translate-x-0.5 transition-all shrink-0" />
                     </div>
-                    {planConfig.id === 'free' && (
-                        <p className="text-[9px] font-bold text-amber-400 mt-1.5 group-hover:underline flex items-center gap-1">
-                            <Sparkles className="w-2.5 h-2.5" /> Mejorar Plan →
-                        </p>
-                    )}
+                    <div className="flex items-center justify-between gap-2 mt-1">
+                        <span className="text-[10px] font-mono text-muted-foreground">
+                            {planConfig.maxMembers < Infinity ? `Hasta ${planConfig.maxMembers} socios` : 'Socios ilimitados'}
+                        </span>
+                        {planConfig.id === 'free' && (
+                            <span className="text-[10px] font-bold uppercase tracking-wider text-brand-red group-hover:underline">
+                                Mejorar
+                            </span>
+                        )}
+                    </div>
                 </Link>
             </div>
 
@@ -179,8 +179,8 @@ export default function SidebarNav({
                                             
                                             {/* Locked Badge */}
                                             {locked ? (
-                                                <span className="shrink-0 flex items-center gap-1 text-[8px] font-mono font-black uppercase text-amber-400 bg-amber-400/10 px-1.5 py-0.5 rounded border border-amber-400/20">
-                                                    <Lock className="w-2.5 h-2.5" />
+                                                <span className="shrink-0 inline-flex items-center gap-1 text-[9px] font-mono font-bold uppercase tracking-wider text-muted-foreground bg-muted/60 dark:bg-white/[0.04] px-1.5 py-0.5 rounded-[4px] border border-border">
+                                                    <Lock className="w-2.5 h-2.5 opacity-60" />
                                                     {item.requiredTier}
                                                 </span>
                                             ) : item.badge && item.badge > 0 ? (
@@ -225,7 +225,7 @@ export default function SidebarNav({
                                 <item.icon className="w-3.5 h-3.5 shrink-0" />
                                 <span>{item.name}</span>
                                 {locked && (
-                                    <Lock className="w-2.5 h-2.5 text-amber-400 shrink-0" />
+                                    <Lock className="w-2.5 h-2.5 text-muted-foreground/70 shrink-0" />
                                 )}
                                 {item.badge && item.badge > 0 && !locked && (
                                     <span className="absolute -top-1 -right-1 w-3.5 h-3.5 bg-white text-brand-red text-[7px] font-black rounded-full flex items-center justify-center">

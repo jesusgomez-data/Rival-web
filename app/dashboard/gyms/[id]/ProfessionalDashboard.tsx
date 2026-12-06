@@ -229,14 +229,16 @@ export default function ProfessionalDashboard({ id, centerDetails, userRole }: P
                         }
                         <div>
                             <div className="flex flex-wrap items-center gap-2 mb-1.5">
-                                <span className="text-[10px] font-black uppercase tracking-widest px-2.5 py-0.5 rounded-full bg-brand-red/10 text-brand-red border border-brand-red/20">
+                                <span className="text-[10px] font-mono font-bold uppercase tracking-widest px-2.5 py-1 rounded-md bg-brand-red/15 text-brand-red border border-brand-red/30">
                                     {typeIcon} {typeLabel}
                                 </span>
                                 {stripeReady
-                                    ? <span className="text-[10px] font-black px-2.5 py-0.5 rounded-full bg-green-500/10 border border-green-500/20 text-green-400">✓ Cobros activos</span>
-                                    : <Link href={`/dashboard/gyms/${id}/settings/billing`} className="text-[10px] font-black px-2.5 py-0.5 rounded-full bg-yellow-500/10 border border-yellow-500/20 text-yellow-400 hover:bg-yellow-500/20 transition-colors">
-                                        ⚠ Activa cobros
-                                    </Link>
+                                    ? <span className="inline-flex items-center gap-1.5 text-[10px] font-mono font-bold uppercase tracking-wider px-2.5 py-1 rounded-md bg-black/50 backdrop-blur-sm border border-white/15 border-l-2 border-l-emerald-500 text-white/90">
+                                        Cobros activos
+                                      </span>
+                                    : <Link href={`/dashboard/gyms/${id}/settings/billing`} className="inline-flex items-center gap-1.5 text-[10px] font-mono font-bold uppercase tracking-wider px-2.5 py-1 rounded-md bg-black/50 backdrop-blur-sm border border-white/15 border-l-2 border-l-brand-red text-white hover:bg-black/70 transition-colors">
+                                        Configurar cobros
+                                      </Link>
                                 }
                             </div>
                             <h1 className="text-2xl md:text-3xl font-heading font-black italic uppercase text-white leading-tight">{centerDetails.name}</h1>
@@ -421,30 +423,35 @@ export default function ProfessionalDashboard({ id, centerDetails, userRole }: P
 
                     {/* Stripe Connect banner */}
                     {!stripeReady && (
-                        <div className="p-5 rounded-2xl bg-yellow-500/8 border border-yellow-500/25 space-y-3">
-                            <div className="flex items-center gap-2">
-                                <BanknoteIcon className="w-5 h-5 text-yellow-400" />
-                                <p className="text-yellow-400 font-black text-sm uppercase tracking-wider">Activa los cobros</p>
+                        <div className="p-5 rounded-xl bg-card border border-border border-l-2 border-l-brand-red space-y-3">
+                            <div className="flex items-center gap-2.5">
+                                <div className="w-8 h-8 rounded-lg bg-brand-red/10 border border-brand-red/20 flex items-center justify-center shrink-0">
+                                    <BanknoteIcon className="w-4 h-4 text-brand-red" />
+                                </div>
+                                <p className="text-foreground font-heading font-black text-xs uppercase tracking-wider">Activa los cobros</p>
                             </div>
-                            <p className="text-gray-400 text-xs leading-relaxed">Conecta tu cuenta bancaria con Stripe para recibir el 90% de cada servicio directamente.</p>
+                            <p className="text-muted-foreground text-xs leading-relaxed">Conecta tu cuenta bancaria con Stripe para recibir el 90% de cada servicio directamente.</p>
                             <Link href={`/dashboard/gyms/${id}/settings/billing`}
-                                className="w-full bg-yellow-500 text-black py-2.5 rounded-xl font-black text-sm flex items-center justify-center gap-2 hover:bg-yellow-400 transition-colors">
+                                className="w-full bg-brand-red text-white py-2.5 rounded-lg font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 hover:bg-red-600 transition-colors">
                                 <BanknoteIcon className="w-4 h-4" /> Configurar pagos
                             </Link>
                         </div>
                     )}
 
                     {stripeReady && (
-                        <div className="p-5 rounded-2xl bg-green-500/8 border border-green-500/20 flex items-center gap-3">
-                            <CheckCircle2 className="w-6 h-6 text-green-400 shrink-0" />
-                            <div>
-                                <p className="text-green-400 font-bold text-sm">Cobros activos</p>
-                                <p className="text-gray-500 text-xs">Recibes el 90% de cada servicio</p>
+                        <Link
+                            href={`/dashboard/gyms/${id}/settings/billing`}
+                            className="group p-4 rounded-xl bg-card border border-border border-l-2 border-l-emerald-500 hover:bg-muted/40 transition-colors flex items-center gap-3.5"
+                        >
+                            <div className="w-9 h-9 rounded-lg bg-muted/60 border border-border flex items-center justify-center shrink-0">
+                                <CheckCircle2 className="w-4 h-4 text-emerald-500" />
                             </div>
-                            <Link href={`/dashboard/gyms/${id}/settings/billing`} className="ml-auto">
-                                <ArrowUpRight className="w-4 h-4 text-gray-600 hover:text-white transition-colors" />
-                            </Link>
-                        </div>
+                            <div className="min-w-0">
+                                <p className="text-foreground font-heading font-black text-xs uppercase tracking-wider">Cobros activos</p>
+                                <p className="text-muted-foreground text-xs mt-0.5">Recibes el 90% de cada servicio</p>
+                            </div>
+                            <ArrowUpRight className="w-4 h-4 text-muted-foreground group-hover:text-foreground group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all ml-auto shrink-0" />
+                        </Link>
                     )}
 
                     {/* Mis servicios */}

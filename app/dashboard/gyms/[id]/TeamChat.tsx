@@ -193,21 +193,20 @@ export default function TeamChat({ centerId, className, standalone = false }: { 
                         <p className="text-[10px] text-muted-foreground uppercase tracking-widest font-black">{standalone ? 'Canal operativo del centro' : 'Solo Personal Autorizado'}</p>
                     </div>
                 </div>
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-2">
                     {onlineCount > 0 ? (
-                        <div className="flex items-center gap-2 bg-green-500/10 px-3 py-1.5 rounded-full border border-green-500/20 shadow-[0_0_10px_rgba(34,197,94,0.2)]">
-                            <div className="relative">
-                                <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse z-10 relative" />
-                                <div className="absolute inset-0 bg-green-500 rounded-full animate-ping opacity-75" />
-                            </div>
-                            <span className="text-[10px] font-black text-green-500 uppercase tracking-wider">
-                                {onlineCount === 1 ? 'Online' : `${onlineCount} Online`}
+                        <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-md bg-muted/50 border border-border">
+                            <span className="w-1.5 h-1.5 bg-emerald-500 rounded-full shrink-0" />
+                            <span className="text-[10px] font-mono font-bold text-foreground/80 uppercase tracking-widest">
+                                {onlineCount === 1 ? 'En línea' : `${onlineCount} en línea`}
                             </span>
                         </div>
                     ) : (
-                        <div className="flex items-center gap-2 opacity-50 px-3 py-1.5 grayscale">
-                            <div className="w-2 h-2 bg-gray-500 rounded-full" />
-                            <span className="text-[10px] font-bold text-gray-500 uppercase">Offline</span>
+                        <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-md bg-muted/30 border border-border/60">
+                            <span className="w-1.5 h-1.5 bg-muted-foreground/40 rounded-full shrink-0" />
+                            <span className="text-[10px] font-mono font-bold text-muted-foreground uppercase tracking-widest">
+                                Sin conexión
+                            </span>
                         </div>
                     )}
 
@@ -216,12 +215,12 @@ export default function TeamChat({ centerId, className, standalone = false }: { 
                         type="button"
                         onClick={() => setIsFullScreen(!isFullScreen)}
                         aria-label={isFullScreen ? "Salir de pantalla completa" : "Pantalla completa"}
-                        className="p-1.5 bg-white/5 border border-white/10 hover:bg-white/10 text-white rounded-lg transition-colors flex items-center justify-center shrink-0"
+                        className="p-1.5 bg-muted/50 border border-border hover:bg-muted text-muted-foreground hover:text-foreground rounded-md transition-colors flex items-center justify-center shrink-0"
                     >
                         {isFullScreen ? (
-                            <Minimize2 className="w-4 h-4 text-muted-foreground hover:text-white" />
+                            <Minimize2 className="w-4 h-4" />
                         ) : (
-                            <Maximize2 className="w-4 h-4 text-muted-foreground hover:text-white" />
+                            <Maximize2 className="w-4 h-4" />
                         )}
                     </button>
                 </div>
