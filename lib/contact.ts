@@ -18,6 +18,7 @@ export const RIVAL_CONTACT = {
   // Canales oficiales
   email: "demo@rivalfit.app",
   supportEmail: "soporte@rivalfit.app",
+  ceoCoachEmail: process.env.NEXT_PUBLIC_CEO_COACH_EMAIL || "soporte@rivalfit.app",
   instagram: "@rivalfit.app",
   instagramUrl: "https://instagram.com/rivalfit.app",
   websiteUrl: "https://rivalfit.app",

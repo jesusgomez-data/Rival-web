@@ -1,0 +1,204 @@
+/**
+ * Base de Conocimiento (Knowledge Base) para Rival Coach Online (RAG).
+ *
+ * Cada documento representa un bloque técnico verificado de metodología deportiva.
+ * El retriever selecciona únicamente los chunks más relevantes para la consulta del
+ * atleta y su disciplina, manteniendo el contexto limpio, preciso y sin ruido.
+ */
+
+export interface KnowledgeChunk {
+    id: string;
+    title: string;
+    disciplines: string[];
+    keywords: string[];
+    content: string;
+}
+
+export const COACH_KNOWLEDGE_BASE: KnowledgeChunk[] = [
+    {
+        id: 'cross-training-methodology',
+        title: 'Metodología Cross Training y WODs',
+        disciplines: ['Cross Training', 'General Fitness'],
+        keywords: ['cross', 'crossfit', 'wod', 'amrap', 'emom', 'for time', 'metcon', 'rx', 'escalado', 'kipping', 'snatch', 'clean', 'thruster', 'wall ball', 'box jump', 'burpee', 'double under', 'ttb', 'hspu'],
+        content: [
+            'PRINCIPIOS DE PROGRAMACIÓN CROSS TRAINING:',
+            '- Formatos válidos: AMRAP (tantas rondas/reps en tiempo fijo), EMOM / E2MOM / E3MOM (trabajo al inicio de cada intervalo), FOR TIME (completar trabajo con time cap realista), CHIPPER (lista secuencial) o FUERZA + METCON.',
+            '- Estructura recomendada: Calentamiento específico (5-8 min) -> Bloque Técnico/Fuerza (opcional, 10-12 min) -> Metcon principal (8-20 min) -> Vuelta a la calma.',
+            '- Estímulo y escalado: Siempre ofrecer 3 niveles de carga/movimiento: Escalado (principiante, técnica prioritaria), Intermedio (carga moderada-alta manteniendo fluidez) y Avanzado (Rx).',
+            '- Abreviaciones estándar: STOH (Shoulder to Overhead), TTB (Toes to Bar), C2B (Chest to Bar), HSPU (Handstand Push Up), DU (Double Unders), WBS (Wall Ball Shot), K2E (Knees to Elbows).',
+            '- Si el atleta tiene fatiga alta (>70%), priorizar EMOM aeróbico controlado o técnica ligera en lugar de metcon máximo al fallo.'
+        ].join('\n')
+    },
+    {
+        id: 'hyrox-hybrid-methodology',
+        title: 'Metodología HYROX y Entrenamiento Híbrido',
+        disciplines: ['Hybrid Training', 'HYROX'],
+        keywords: ['hyrox', 'hybrid', 'hibrido', 'híbrido', 'sled', 'trineo', 'skierg', 'ski', 'row', 'remo', 'farmers', 'lunges', 'zancadas', 'wall balls', 'compromised', 'carrera'],
+        content: [
+            'PRINCIPIOS DE PROGRAMACIÓN HYROX & HYBRID:',
+            '- HYROX oficial consta de 8x1km de carrera alternados con 8 estaciones: SkiErg (1000m), Sled Push (50m), Sled Pull (50m), Burpee Broad Jumps (80m), Rowing (1000m), Farmers Carry (200m), Sandbag Lunges (100m), Wall Balls (75/100).',
+            '- Clave del entrenamiento híbrido: "Compromised Running" (correr con fatiga muscular acumulada) y pacing aeróbico sostenible (Zona 3-4, evitando explotar en los primeros 15 min).',
+            '- Diferencia frente a CrossFit puro: menor complejidad gimnástica/olímpica, mayor volumen de trabajo ergométrico, tracción/empuje pesado y resistencia muscular sostenida.',
+            '- En sesiones híbridas, indicar ritmo objetivo (RPE 7-8 o Z3/Z4) y tiempos de transición claros.'
+        ].join('\n')
+    },
+    {
+        id: 'strength-hypertrophy-methodology',
+        title: 'Metodología de Fuerza, Powerlifting y Musculación (Gym)',
+        disciplines: ['Gym/Musculación', 'Strength'],
+        keywords: ['gym', 'gimnasio', 'musculacion', 'musculación', 'hipertrofia', 'fuerza', 'strength', 'powerlifting', 'pecho', 'espalda', 'pierna', 'piernas', 'hombro', 'biceps', 'triceps', 'empuje', 'push', 'traccion', 'pull', 'tren inferior', 'sentadilla', 'squat', 'press', 'peso muerto', 'deadlift', 'rir', 'rpe'],
+        content: [
+            'PRINCIPIOS DE FUERZA E HIPERTROFIA:',
+            '- Fuerza máxima: ejercicios multiarticulares (Squat, Deadlift, Bench Press, Overhead Press, Weighted Pull-up), 3-6 series x 2-6 reps, RIR 1-3 (RPE 7-9), descansos de 2-4 min.',
+            '- Hipertrofia (Gym): 3-4 series x 6-15 reps, RIR 1-2 (cerca del fallo técnico, sin degradar forma), descansos de 90-150s en compuestos y 60-90s en analíticos.',
+            '- Orden óptimo: Activación -> Compuesto pesado -> Compuesto secundario -> Accesorios/aislamiento -> Core.',
+            '- Sobrecarga progresiva: subir peso solo cuando se completen todas las reps con técnica sólida; usar los PRs reales del atleta si existen para sugerir porcentajes (ej. 70-80% 1RM). Si no tiene PR registrado, pautar por RPE/RIR.'
+        ].join('\n')
+    },
+    {
+        id: 'running-endurance-methodology',
+        title: 'Metodología de Running y Resistencia Aeróbica',
+        disciplines: ['Running', 'Cardio/Endurance', 'Cycling', 'Swimming'],
+        keywords: ['running', 'correr', 'carrera', '5k', '10k', 'media maraton', 'maraton', 'series', 'intervalos', 'fartlek', 'tempo', 'umbral', 'zona', 'z2', 'cardio', 'endurance', 'resistencia', 'bici', 'ciclismo', 'natacion', 'nadar'],
+        content: [
+            'PRINCIPIOS DE RUNNING Y ENDURANCE:',
+            '- Distribución polarizada (80/20): ~80% del volumen semanal en Zona 2 (ritmo conversacional, RPE 4-5) y ~20% en trabajo de calidad (Tempo/Umbral Z4 o Intervalos VO2max Z5).',
+            '- Tipos de sesión: Rodaje Base Z2, Fartlek (cambios de ritmo), Tempo Run (20-30 min a ritmo umbral), Intervalos cortos/largos (ej. 6x400m o 5x1000m con recuperación definida).',
+            '- No incluir pesas externas dentro de una sesión pura de running salvo técnica de carrera o core breve al finalizar.',
+            '- Progresión segura: evitar incrementos bruscos de volumen semanal (>10-15%) para prevenir lesiones por sobreuso.'
+        ].join('\n')
+    },
+    {
+        id: 'calisthenics-methodology',
+        title: 'Metodología de Calistenia y Dominio Corporal',
+        disciplines: ['Calistenia'],
+        keywords: ['calistenia', 'calisthenics', 'peso corporal', 'bodyweight', 'dominadas', 'pull up', 'muscle up', 'fondos', 'dips', 'flexiones', 'push up', 'handstand', 'pino', 'plancha', 'front lever', 'pistol', 'barra', 'anillas'],
+        content: [
+            'PRINCIPIOS DE CALISTENIA:',
+            '- PROHIBIDO incluir barras olímpicas, mancuernas o máquinas de gimnasio; trabajar exclusivamente con peso corporal (barra fija, paralelas, anillas, suelo).',
+            '- Estructura: Movilidad de muñecas/hombros -> Skill/Habilidad (handstand, L-sit, progresiones de lever) con sistema nervioso fresco -> Fuerza de empuje/tracción/pierna -> Acondicionamiento de core.',
+            '- Escalar mediante palancas y progresiones (ej. negativas lentas, bandas, inclinación, tuck/straddle/full) según el nivel del atleta.'
+        ].join('\n')
+    },
+    {
+        id: 'ocr-methodology',
+        title: 'Metodología OCR (Carreras de Obstáculos)',
+        disciplines: ['OCR'],
+        keywords: ['ocr', 'spartan', 'obstaculos', 'obstáculos', 'agarre', 'grip', 'cuerda', 'rope', 'suspension', 'monkey', 'cargas', 'carry'],
+        content: [
+            'PRINCIPIOS DE OCR:',
+            '- Combina carrera en terreno variado/desnivel con resistencia de agarre (grip), tracción en suspensión, cargas incómodas (sandbag/bucket carry) y burpees/penalizaciones.',
+            '- Alternar bloques de carrera (400m-1km) con estaciones de agarre y tren superior (dead hangs, farmer carries, pull-ups, climbs, crawling).',
+            '- Cuidar la progresión de tendones de antebrazo/codo si hay fatiga acumulada.'
+        ].join('\n')
+    },
+    {
+        id: 'recovery-fatigue-safety',
+        title: 'Recuperación, Fatiga, Movilidad y Seguridad',
+        disciplines: ['Mobility/Yoga', 'General Fitness'],
+        keywords: ['fatiga', 'cansado', 'descanso', 'recuperacion', 'recuperación', 'deload', 'descarga', 'sueño', 'dormir', 'movilidad', 'estirar', 'yoga', 'dolor', 'lesion', 'lesión', 'molestia', 'rodilla', 'hombro', 'espalda', 'lumbar', 'progreso', 'evalua', 'analisis', 'análisis'],
+        content: [
+            'PROTOCOLO DE RECUPERACIÓN Y SEGURIDAD:',
+            '- Fatiga < 50%: luz verde para intensidad alta o búsqueda de progresión.',
+            '- Fatiga 50-75%: mantener estímulo moderado (RPE 7-8), cuidar técnica y volumen.',
+            '- Fatiga > 75% o mal descanso/estrés alto: recomendar descarga activa (movilidad, Zona 2 suave 25-35 min, técnica ligera) y priorizar sueño (7-9h) e hidratación.',
+            '- SEGURIDAD ANTE DOLOR O LESIÓN: Un coach virtual NUNCA diagnostica lesiones ni prescribe rehabilitación clínica. Ante dolor agudo, pinchazo articular, lesión recurrente o condición médica, recomendar pausar el ejercicio doloroso y acudir a un fisioterapeuta o coach en la sección Profesionales de RivalFit o escribir al CEO & Coach.'
+        ].join('\n')
+    }
+];
+
+/**
+ * Normaliza texto eliminando tildes y pasando a minúsculas para matching robusto.
+ */
+function normalizeText(text: string): string {
+    return text
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '');
+}
+
+/**
+ * Detecta la disciplina solicitada en el mensaje del atleta, o usa su disciplina principal.
+ */
+export function detectRequestedSport(userMessage: string, fallbackSport?: string | null): string {
+    const msg = normalizeText(userMessage);
+
+    if (msg.includes('hyrox')) return 'HYROX';
+    if (msg.includes('ocr') || msg.includes('spartan') || msg.includes('obstacul')) return 'OCR';
+    if (msg.includes('calistenia') || msg.includes('calisthenics') || (msg.includes('peso') && msg.includes('corporal'))) return 'Calistenia';
+    if (msg.includes('hybrid') || msg.includes('hibrid')) return 'Hybrid Training';
+    if (msg.includes('cross') || msg.includes('wod') || msg.includes('metcon')) return 'Cross Training';
+    if (msg.includes('powerlifting') || (msg.includes('fuerza') && !msg.includes('calistenia'))) return 'Strength';
+    if (
+        msg.includes('gym') ||
+        msg.includes('gimnasio') ||
+        msg.includes('musculacion') ||
+        msg.includes('hipertrofia') ||
+        msg.includes('pecho') ||
+        msg.includes('espalda') ||
+        msg.includes('pierna') ||
+        msg.includes('bicep') ||
+        msg.includes('tricep') ||
+        msg.includes('push') ||
+        msg.includes('pull') ||
+        msg.includes('tren inferior') ||
+        msg.includes('tren superior')
+    ) return 'Gym/Musculación';
+    if (msg.includes('running') || msg.includes('correr') || msg.includes('carrera') || msg.includes('maraton') || msg.includes('5k') || msg.includes('10k')) return 'Running';
+    if (msg.includes('ciclismo') || msg.includes('bici') || msg.includes('cycling')) return 'Cycling';
+    if (msg.includes('natacion') || msg.includes('nadar') || msg.includes('swim')) return 'Swimming';
+    if (msg.includes('cardio') || msg.includes('endurance') || msg.includes('resistencia')) return 'Cardio/Endurance';
+    if (msg.includes('yoga') || msg.includes('movilidad') || msg.includes('estiramiento') || msg.includes('descarga')) return 'Mobility/Yoga';
+    if (msg.includes('boxeo') || msg.includes('boxing') || msg.includes('mma')) return 'Boxing/MMA';
+
+    return fallbackSport || 'Cross Training';
+}
+
+/**
+ * Retriever RAG: devuelve los top-K chunks más relevantes para la pregunta y disciplina.
+ */
+export function retrieveRelevantKnowledge(
+    userMessage: string,
+    detectedSport: string,
+    fatiguePct: number = 0,
+    topK: number = 3
+): KnowledgeChunk[] {
+    const normalizedMsg = normalizeText(userMessage);
+
+    const scored = COACH_KNOWLEDGE_BASE.map((chunk) => {
+        let score = 0;
+
+        // Match por disciplina detectada
+        if (chunk.disciplines.some((d) => normalizeText(d) === normalizeText(detectedSport))) {
+            score += 5;
+        }
+
+        // Match por palabras clave en el mensaje del usuario
+        for (const kw of chunk.keywords) {
+            const normKw = normalizeText(kw);
+            if (normalizedMsg.includes(normKw)) {
+                score += normKw.length > 4 ? 3 : 2;
+            }
+        }
+
+        // Si el atleta tiene fatiga elevada, subir relevancia del protocolo de recuperación
+        if (chunk.id === 'recovery-fatigue-safety' && fatiguePct >= 65) {
+            score += 3;
+        }
+
+        return { chunk, score };
+    });
+
+    const selected = scored
+        .filter((item) => item.score > 0)
+        .sort((a, b) => b.score - a.score)
+        .slice(0, topK)
+        .map((item) => item.chunk);
+
+    // Garantizar al menos el protocolo de seguridad + disciplina base si el mensaje es muy corto ("hola", "qué entreno hoy")
+    if (selected.length === 0) {
+        return [COACH_KNOWLEDGE_BASE[0], COACH_KNOWLEDGE_BASE[COACH_KNOWLEDGE_BASE.length - 1]];
+    }
+
+    return selected;
+}

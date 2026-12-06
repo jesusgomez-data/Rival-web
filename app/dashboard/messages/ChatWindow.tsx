@@ -7,7 +7,7 @@ import { es } from 'date-fns/locale'
 import {
     Send, Loader2, MessageSquarePlus, ChevronLeft, Trash2, Edit2,
     X, Check, Copy, Smile, ChevronDown, Film, Eye, EyeOff,
-    Camera, Video, Mic, Users, ImagePlus, Search, Square, Play, Pause, RefreshCw
+    Camera, Video, Mic, Users, ImagePlus, Search, Square, Play, Pause, RefreshCw, Reply
 } from 'lucide-react'
 import { clsx } from 'clsx'
 import { motion, AnimatePresence } from 'framer-motion'
@@ -722,34 +722,53 @@ export default function ChatWindow({
             {/* ══════════════════════════════════════════════════════════════ */}
             <div className="flex-1 flex flex-col overflow-hidden min-w-0">
 
-            {/* ── Header MSN "Para:" ── */}
-            <header className={clsx("px-4 py-0 flex items-center justify-between z-30 shrink-0 relative overflow-hidden", dk ? "border-b border-white/[0.05]" : "border-b border-gray-200")}
-                style={{ background: dk ? 'linear-gradient(180deg, #1a0808 0%, #110606 100%)' : 'linear-gradient(180deg, #fff5f5 0%, #ffffff 100%)', minHeight: 52 }}>
+            {/* ── Chat Header ── */}
+            <header className={clsx("px-3 sm:px-4 py-2 flex items-center justify-between gap-2 z-30 shrink-0 relative overflow-hidden", dk ? "border-b border-white/[0.06]" : "border-b border-gray-200")}
+                style={{ background: dk ? 'linear-gradient(180deg, #1a0808 0%, #110606 100%)' : 'linear-gradient(180deg, #fff5f5 0%, #ffffff 100%)', minHeight: 58 }}>
                 <div className="absolute inset-0 bg-gradient-to-r from-brand-red/8 to-transparent pointer-events-none" />
-                <div className="flex items-center gap-2 relative z-10">
+                <div className="flex items-center gap-2.5 min-w-0 relative z-10">
 
-                    {/* Back button */}
+                    {/* Back button (mobile only) */}
                     {onBack && (
-                        <button onClick={onBack} className={clsx("p-2 -ml-1 transition-all active:scale-90", dk ? "text-white/40 hover:text-white" : "text-gray-400 hover:text-gray-800")}>
+                        <button onClick={onBack} aria-label="Volver a conversaciones" className={clsx("md:hidden p-1.5 -ml-1 rounded-xl transition-all active:scale-90 shrink-0", dk ? "text-white/60 hover:text-white hover:bg-white/5" : "text-gray-500 hover:text-gray-900 hover:bg-gray-100")}>
                             <ChevronLeft className="w-5 h-5" />
                         </button>
                     )}
 
-                    {/* Para: label */}
-                    <span className="text-[9px] font-black uppercase tracking-[0.25em] text-brand-red shrink-0">Para:</span>
+                    {/* Contact avatar (always visible on mobile/tablet where right panel is hidden, and gives identity on desktop) */}
+                    <div className="relative shrink-0 lg:hidden">
+                        <div className={clsx("w-9 h-9 rounded-xl overflow-hidden border relative", isOnline ? "border-green-400/70" : dk ? "border-white/10" : "border-gray-200")}>
+                            {isGroup ? (
+                                <div className="w-full h-full bg-gradient-to-br from-brand-red/25 to-orange-600/25 flex items-center justify-center">
+                                    <Users className="w-4 h-4 text-brand-red" />
+                                </div>
+                            ) : otherPerson.avatar_url ? (
+                                <Image src={otherPerson.avatar_url} alt="" fill className="object-cover" />
+                            ) : (
+                                <div className="w-full h-full bg-gradient-to-br from-brand-red to-orange-600 flex items-center justify-center">
+                                    <span className="text-white font-black text-xs">
+                                        {(otherPerson.full_name || otherPerson.username || '?')[0].toUpperCase()}
+                                    </span>
+                                </div>
+                            )}
+                        </div>
+                        {isOnline && !isGroup && (
+                            <span className={clsx("absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-green-400 border-2", dk ? "border-[#110606]" : "border-white")} />
+                        )}
+                    </div>
 
                     {/* Contact info */}
-                    <div>
-                        <h4 className={clsx("font-black italic uppercase text-sm leading-none tracking-tight", dk ? "text-white" : "text-gray-900")}>
+                    <div className="min-w-0">
+                        <h4 className={clsx("font-black italic uppercase text-sm leading-tight tracking-tight truncate", dk ? "text-white" : "text-gray-900")}>
                             {isGroup ? (groupName || 'Grupo') : (otherPerson.full_name || otherPerson.username)}
                         </h4>
-                        <div className="mt-1 h-4 flex items-center gap-1.5">
+                        <div className="mt-0.5 h-3.5 flex items-center gap-1.5">
                             {isOtherTyping ? (
                                 <>
                                     <div className="flex gap-0.5">
                                         {[0,1,2].map(i => (
                                             <motion.div key={i} className="w-1.5 h-1.5 rounded-full bg-brand-red"
-                                                animate={{ y: [0, -4, 0] }} transition={{ delay: i * 0.15, duration: 0.6, repeat: Infinity }} />
+                                                animate={{ y: [0, -3, 0] }} transition={{ delay: i * 0.15, duration: 0.6, repeat: Infinity }} />
                                         ))}
                                     </div>
                                     <span className="text-[10px] text-brand-red font-black uppercase tracking-widest">escribiendo</span>
@@ -757,32 +776,46 @@ export default function ChatWindow({
                             ) : isOnline ? (
                                 <>
                                     <span className="w-2 h-2 rounded-full bg-green-400 shadow-[0_0_5px_rgba(74,222,128,0.8)]" />
-                                    <span className="text-[10px] text-green-400 font-bold uppercase tracking-widest">En línea</span>
+                                    <span className="text-[10px] text-green-500 font-bold uppercase tracking-widest">En línea</span>
                                 </>
                             ) : isGroup ? (
-                                <span className={clsx("text-[10px] font-bold uppercase tracking-wider", dk ? "text-white/30" : "text-gray-400")}>{groupMembers.length + 1} miembros</span>
+                                <span className={clsx("text-[10px] font-bold uppercase tracking-wider", dk ? "text-white/40" : "text-gray-500")}>{groupMembers.length + 1} miembros</span>
                             ) : (
                                 <>
-                                    <span className="w-2 h-2 rounded-full bg-zinc-400" />
-                                    <span className={clsx("text-[10px] font-bold uppercase tracking-wider", dk ? "text-white/30" : "text-gray-400")}>No disponible</span>
+                                    <span className={clsx("w-2 h-2 rounded-full", dk ? "bg-zinc-600" : "bg-gray-300")} />
+                                    <span className={clsx("text-[10px] font-bold uppercase tracking-wider", dk ? "text-white/35" : "text-gray-400")}>Desconectado</span>
                                 </>
                             )}
                         </div>
                     </div>
                 </div>
 
-                {/* Delete button */}
-                <div className="relative z-10">
+                {/* Header actions: Search + Delete */}
+                <div className="flex items-center gap-1 relative z-10 shrink-0">
+                    <button
+                        onClick={toggleSearch}
+                        title="Buscar en el chat"
+                        aria-label="Buscar en el chat"
+                        className={clsx(
+                            "p-2 rounded-xl transition-all active:scale-95",
+                            showSearch
+                                ? "bg-brand-red/15 text-brand-red"
+                                : dk ? "text-white/40 hover:text-white hover:bg-white/5" : "text-gray-400 hover:text-gray-700 hover:bg-gray-100"
+                        )}
+                    >
+                        <Search className="w-4 h-4" />
+                    </button>
+
                     {onDeleteConversation && (
                         confirmDeleteConv ? (
                             <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }}
-                                className="flex items-center gap-2 bg-red-500/10 border border-red-500/20 rounded-xl px-3 py-1.5">
+                                className="flex items-center gap-1.5 bg-red-500/10 border border-red-500/20 rounded-xl px-2.5 py-1">
                                 <span className="text-[10px] text-red-500 font-black uppercase">¿Borrar?</span>
-                                <button onClick={() => { setConfirmDeleteConv(false); onDeleteConversation() }} className="p-1 text-red-500"><Check className="w-4 h-4" /></button>
-                                <button onClick={() => setConfirmDeleteConv(false)} className={clsx("p-1 hover:text-white", dk ? "text-white/30" : "text-gray-400")}><X className="w-4 h-4" /></button>
+                                <button onClick={() => { setConfirmDeleteConv(false); onDeleteConversation() }} className="p-1 text-red-500 hover:text-red-400" aria-label="Confirmar borrado"><Check className="w-3.5 h-3.5" /></button>
+                                <button onClick={() => setConfirmDeleteConv(false)} className={clsx("p-1", dk ? "text-white/40 hover:text-white" : "text-gray-400 hover:text-gray-700")} aria-label="Cancelar"><X className="w-3.5 h-3.5" /></button>
                             </motion.div>
                         ) : (
-                            <button onClick={() => setConfirmDeleteConv(true)} className={clsx("p-2 hover:text-red-400 rounded-xl transition-all", dk ? "text-white/15" : "text-gray-300")}>
+                            <button onClick={() => setConfirmDeleteConv(true)} title="Eliminar conversación" aria-label="Eliminar conversación" className={clsx("p-2 hover:text-red-500 rounded-xl transition-all", dk ? "text-white/30 hover:bg-white/5" : "text-gray-400 hover:bg-gray-100")}>
                                 <Trash2 className="w-4 h-4" />
                             </button>
                         )
@@ -865,6 +898,7 @@ export default function ChatWindow({
                                 const isViewOnce = msg.is_view_once
                                 const isViewed = viewedIds.has(msg.id) || !!msg.viewed_at
                                 const isVideoMsg = msg.type === 'video' || msg.type === 'view_once_video'
+                                const isBigEmoji = !isViewOnce && !msg.image_url && !msg.video_url && !msg.audio_url && !msg.reply_to_message_id && !isEditing && isEmojiOnly(msg.text || '')
                                 const sender = isGroup && !isMine ? getSenderProfile(msg.sender_id) : null
 
                                 return (
@@ -902,11 +936,15 @@ export default function ChatWindow({
                                                 isMine ? 'right-full mr-2' : 'left-full ml-2'
                                             )}>
                                                 <button onClick={() => { onToggleLike?.(msg.id, !!msg.is_liked); if (!msg.is_liked) { setLikedAnimId(msg.id); setTimeout(() => setLikedAnimId(null), 900) } }}
+                                                    title="Reaccionar"
                                                     className={clsx('p-1.5 rounded-xl transition-colors border', dk ? 'bg-white/5 border-white/5' : 'bg-white border-gray-200 shadow-sm', msg.is_liked ? 'text-brand-red' : dk ? 'text-white/30 hover:text-white' : 'text-gray-400 hover:text-gray-700')}>
                                                     <LikeFist active={!!msg.is_liked} size={14} />
                                                 </button>
+                                                <button onClick={() => setReplyingTo(msg)} title="Responder" className={clsx("p-1.5 rounded-xl border transition-colors", dk ? "bg-white/5 border-white/5 text-white/30 hover:text-white" : "bg-white border-gray-200 shadow-sm text-gray-400 hover:text-gray-700")}>
+                                                    <Reply className="w-3.5 h-3.5" />
+                                                </button>
                                                 {msg.text && (
-                                                    <button onClick={() => handleCopy(msg.text)} className={clsx("p-1.5 rounded-xl border transition-colors", dk ? "bg-white/5 border-white/5 text-white/30 hover:text-white" : "bg-white border-gray-200 shadow-sm text-gray-400 hover:text-gray-700")}>
+                                                    <button onClick={() => handleCopy(msg.text)} title="Copiar" className={clsx("p-1.5 rounded-xl border transition-colors", dk ? "bg-white/5 border-white/5 text-white/30 hover:text-white" : "bg-white border-gray-200 shadow-sm text-gray-400 hover:text-gray-700")}>
                                                         <Copy className="w-3.5 h-3.5" />
                                                     </button>
                                                 )}
@@ -938,18 +976,20 @@ export default function ChatWindow({
                                             <div
                                                 className={clsx(
                                                     'relative transition-all select-none',
-                                                    isViewOnce
-                                                        ? 'rounded-[22px] overflow-hidden'
-                                                        : (msg.image_url || msg.video_url)
-                                                            ? 'rounded-[22px] p-0.5 bg-muted/40 border border-border shadow-sm'
-                                                            : clsx(
-                                                                'px-4 py-3 shadow-md border',
-                                                                isMine
-                                                                    ? 'bg-brand-red border-brand-red text-white rounded-[22px] shadow-[0_4px_15px_rgba(220,38,38,0.2)]'
-                                                                    : 'bg-muted border-border text-foreground rounded-[22px]',
-                                                                isLast && isMine && 'rounded-br-[4px]',
-                                                                isLast && !isMine && 'rounded-bl-[4px]'
-                                                            )
+                                                    isBigEmoji
+                                                        ? 'px-1 py-0.5'
+                                                        : isViewOnce
+                                                            ? 'rounded-[22px] overflow-hidden'
+                                                            : (msg.image_url || msg.video_url)
+                                                                ? 'rounded-[22px] p-0.5 bg-muted/40 border border-border shadow-sm'
+                                                                : clsx(
+                                                                    'px-4 py-2.5 shadow-sm border',
+                                                                    isMine
+                                                                        ? 'bg-brand-red border-brand-red text-white rounded-[22px] shadow-[0_4px_15px_rgba(220,38,38,0.2)]'
+                                                                        : 'bg-muted border-border text-foreground rounded-[22px]',
+                                                                    isLast && isMine && 'rounded-br-[4px]',
+                                                                    isLast && !isMine && 'rounded-bl-[4px]'
+                                                                )
                                                 )}
                                                 onClick={() => handleMessageTap(msg)}
                                                 onTouchStart={() => handleLongPress(msg, isMine)}
@@ -1023,7 +1063,7 @@ export default function ChatWindow({
                                                             </div>
                                                             <div className="text-left">
                                                                 <p className="text-[11px] font-black uppercase tracking-[0.2em] italic">
-                                                                    {isVideoMsg ? 'Video' : 'Foto'} · PULVARIZAR
+                                                                    {isVideoMsg ? 'Video' : 'Foto'} · PULVERIZAR
                                                                 </p>
                                                                 <p className="text-[10px] text-white/70 font-bold mt-0.5">TOCA PARA VER • 30 SEGUNDOS</p>
                                                             </div>
@@ -1077,18 +1117,33 @@ export default function ChatWindow({
                                                             {isMine && (isRead ? <div className="flex -space-x-1"><Check className="w-2.5 h-2.5 text-blue-400 stroke-[3px]" /><Check className="w-2.5 h-2.5 text-blue-400 stroke-[3px]" /></div> : <Check className="w-2.5 h-2.5 text-white/40" />)}
                                                         </div>
                                                     </div>
+                                                ) : isBigEmoji ? (
+                                                    // Emoji-only message (large, borderless)
+                                                    <div className={clsx("flex flex-col", isMine ? "items-end" : "items-start")}>
+                                                        <span className="text-4xl sm:text-5xl leading-none tracking-wide drop-shadow-sm py-0.5">
+                                                            {msg.text}
+                                                        </span>
+                                                        <div className={clsx('mt-1 flex items-center gap-1 text-[9px] font-bold px-1.5 py-0.5 rounded-full', dk ? 'text-white/35 bg-white/[0.04]' : 'text-gray-500 bg-black/[0.04]')}>
+                                                            {msg.is_liked && <LikeFist active size={10} />}
+                                                            <span>{format(new Date(msg.created_at), 'HH:mm')}</span>
+                                                            {isMine && (isRead
+                                                                ? <div className="flex -space-x-1.5"><Check className="w-2.5 h-2.5 text-blue-400 stroke-[3px]" /><Check className="w-2.5 h-2.5 text-blue-400 stroke-[3px]" /></div>
+                                                                : <Check className="w-2.5 h-2.5 opacity-50" />
+                                                            )}
+                                                        </div>
+                                                    </div>
                                                 ) : (
                                                     // Text message
                                                     <div className="relative flex flex-col">
                                                         <MentionText text={msg.text || ''} className="text-sm font-medium leading-[1.45] pr-[4.5rem]"
                                                             mentionClassName={clsx('underline', isMine ? 'text-white/70' : 'text-brand-red')} />
-                                                        <div className={clsx('absolute bottom-0 right-0 flex items-center gap-1 text-[9px] font-bold', isMine ? 'text-white/40' : dk ? 'text-white/20' : 'text-gray-400')}>
+                                                        <div className={clsx('absolute bottom-0 right-0 flex items-center gap-1 text-[9px] font-bold', isMine ? 'text-white/55' : dk ? 'text-white/30' : 'text-gray-400')}>
                                                             {msg.is_liked && <LikeFist active size={10} />}
                                                             {msg.updated_at && msg.updated_at !== msg.created_at && <span className="text-[8px] opacity-60">editado</span>}
                                                             <span>{format(new Date(msg.created_at), 'HH:mm')}</span>
                                                             {isMine && (isRead
                                                                 ? <div className="flex -space-x-1.5"><Check className="w-2.5 h-2.5 text-blue-400 stroke-[3px]" /><Check className="w-2.5 h-2.5 text-blue-400 stroke-[3px]" /></div>
-                                                                : <Check className="w-2.5 h-2.5 opacity-40" />
+                                                                : <Check className="w-2.5 h-2.5 opacity-50" />
                                                             )}
                                                         </div>
                                                     </div>
@@ -1121,10 +1176,16 @@ export default function ChatWindow({
                 {showScrollBtn && (
                     <motion.button initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.8 }}
                         onClick={scrollToBottom}
-                        className={clsx("absolute bottom-24 right-5 z-30 w-10 h-10 rounded-full shadow-xl flex items-center justify-center hover:bg-brand-red hover:border-brand-red transition-all border", dk ? "bg-[#1A1A1A] border-white/10" : "bg-white border-gray-200")}>
+                        aria-label="Ir al último mensaje"
+                        className={clsx(
+                            "group absolute bottom-24 right-5 z-30 w-10 h-10 rounded-full shadow-xl flex items-center justify-center hover:bg-brand-red hover:border-brand-red transition-all border",
+                            unreadBadge > 0
+                                ? "bg-brand-red border-brand-red text-white"
+                                : dk ? "bg-[#1A1A1A] border-white/10 text-white" : "bg-white border-gray-200 text-gray-700 hover:text-white"
+                        )}>
                         {unreadBadge > 0
                             ? <span className="text-xs font-black text-white">{unreadBadge > 9 ? '9+' : unreadBadge}</span>
-                            : <ChevronDown className="w-5 h-5 text-white" />}
+                            : <ChevronDown className="w-5 h-5" />}
                     </motion.button>
                 )}
             </AnimatePresence>
@@ -1256,15 +1317,15 @@ export default function ChatWindow({
             </AnimatePresence>
 
             {/* ── MSN Quick emoji bar ── */}
-            <div className={clsx("px-4 py-1.5 flex items-center gap-1 overflow-x-auto no-scrollbar shrink-0", dk ? "bg-[#0a0a0a] border-t border-white/[0.04]" : "bg-white border-t border-gray-100")}>
+            <div className={clsx("px-3 sm:px-4 py-1.5 flex items-center gap-1 overflow-x-auto no-scrollbar shrink-0", dk ? "bg-[#0a0a0a] border-t border-white/[0.04]" : "bg-white border-t border-gray-100")}>
                 {['😊','😂','❤️','🔥','💪','😎','🥳','😢','😮','👍','🙌','💯','🎉','😘','🤩','💥','⚡','🏆','🎯','✨'].map(e => (
                     <button key={e} onClick={() => { setInputValue(v => v + e); playEmojiSound(e) }}
-                        className="text-xl shrink-0 w-8 h-8 flex items-center justify-center hover:bg-white/10 active:scale-90 rounded-lg transition-all hover:scale-125">
+                        className={clsx("text-xl shrink-0 w-8 h-8 flex items-center justify-center active:scale-90 rounded-lg transition-all hover:scale-125", dk ? "hover:bg-white/10" : "hover:bg-gray-100")}>
                         {e}
                     </button>
                 ))}
                 {/* Nudge button — MSN iconic */}
-                <div className="w-px h-5 bg-white/10 mx-1 shrink-0" />
+                <div className={clsx("w-px h-5 mx-1 shrink-0", dk ? "bg-white/10" : "bg-gray-200")} />
                 <button
                     onClick={sendNudge}
                     title="Nudge (sacudir pantalla)"
@@ -1275,13 +1336,13 @@ export default function ChatWindow({
             </div>
 
             {/* ── Input bar ── */}
-            <div className={clsx("px-3 sm:px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] sm:pb-4 pt-2 backdrop-blur-md relative z-20 shrink-0", dk ? "bg-[#0C0C0C]/90 border-t border-white/[0.04]" : "bg-white/95 border-t border-gray-200")}>
+            <div className={clsx("px-3 sm:px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] sm:pb-3.5 pt-2 backdrop-blur-md relative z-20 shrink-0", dk ? "bg-[#0C0C0C]/90 border-t border-white/[0.05]" : "bg-white/95 border-t border-gray-200")}>
                 {/* Pending media preview */}
                 <AnimatePresence>
                     {pendingMediaPreview && (
                         <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 8 }}
                             className="mb-2 relative inline-block">
-                            <div className="relative rounded-xl overflow-hidden border border-white/10 shadow-lg max-w-[120px]">
+                            <div className={clsx("relative rounded-xl overflow-hidden border shadow-lg max-w-[120px]", dk ? "border-white/10" : "border-gray-200")}>
                                 {pendingMediaPreview.type === 'video'
                                     ? <video src={pendingMediaPreview.url} className="w-full h-20 object-cover" muted playsInline />
                                     : <img src={pendingMediaPreview.url} alt="" className="w-full h-20 object-cover" />
@@ -1303,18 +1364,18 @@ export default function ChatWindow({
                 {isViewOnceMode && !pendingMediaPreview && (
                     <div className="mb-2 flex items-center gap-2 px-3 py-1.5 bg-purple-900/20 border border-purple-500/20 rounded-xl">
                         <Eye className="w-3.5 h-3.5 text-purple-400" />
-                        <span className="text-[10px] font-black text-purple-300 uppercase tracking-widest">Modo ver una vez</span>
+                        <span className="text-[10px] font-black text-purple-400 uppercase tracking-widest">Modo ver una vez</span>
                         <button onClick={() => setIsViewOnceMode(false)} className="ml-auto text-purple-400/60 hover:text-purple-400"><X className="w-3.5 h-3.5" /></button>
                     </div>
                 )}
 
                 <div className="max-w-3xl mx-auto flex items-end gap-2 relative min-w-0">
-                    <div className={clsx("min-w-0 flex-1 rounded-[1.5rem] flex items-end px-3 py-2 gap-1.5 shadow-inner transition-colors", dk ? "border border-white/[0.06] bg-[#141414]" : "border border-gray-200 bg-gray-100", (replyingTo || isRecording) ? 'rounded-t-none border-t-0' : '')}>
+                    <div className={clsx("min-w-0 flex-1 rounded-[1.5rem] flex items-end px-2.5 sm:px-3 py-1.5 gap-1 shadow-inner transition-colors relative", dk ? "border border-white/[0.07] bg-[#141414]" : "border border-gray-200 bg-gray-100", (replyingTo || isRecording) ? 'rounded-t-none border-t-0' : '')}>
                         
                         <AnimatePresence>
                             {replyingTo && (
                                 <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 10 }}
-                                    className={clsx("absolute bottom-full left-0 right-[104px] flex flex-col px-4 py-2 border-l-4 rounded-t-xl z-10 shadow-lg border border-b-0", dk ? "bg-[#1A1A1A] border-white/[0.06] border-l-brand-red" : "bg-white border-gray-200 border-l-brand-red")}>
+                                    className={clsx("absolute bottom-full left-0 right-0 flex flex-col px-4 py-2 border-l-4 rounded-t-xl z-10 shadow-lg border border-b-0", dk ? "bg-[#1A1A1A] border-white/[0.07] border-l-brand-red" : "bg-white border-gray-200 border-l-brand-red")}>
                                     <div className="flex justify-between items-start gap-2">
                                         <span className="text-[10px] font-black uppercase text-brand-red tracking-widest">
                                             {replyingTo.sender_id === currentUserId ? 'Respondiendo a ti mismo' : 'Respondiendo a ' + (otherPerson?.full_name?.split(' ')[0] || 'usuario')}
@@ -1329,8 +1390,8 @@ export default function ChatWindow({
                         </AnimatePresence>
 
                         {/* Media picker button */}
-                        <button onClick={() => setShowMediaPicker(v => !v)} disabled={isUploading}
-                            className={clsx("p-1.5 rounded-full transition-colors shrink-0 mb-0.5 hover:text-brand-red", showMediaPicker ? "text-brand-red" : dk ? "text-white/30" : "text-gray-400")}>
+                        <button onClick={() => setShowMediaPicker(v => !v)} disabled={isUploading} title="Adjuntar foto o video"
+                            className={clsx("p-2 rounded-full transition-colors shrink-0 mb-0.5 hover:text-brand-red", showMediaPicker ? "text-brand-red" : dk ? "text-white/35" : "text-gray-400")}>
                             {isUploading
                                 ? <Loader2 className="w-5 h-5 animate-spin text-brand-red" />
                                 : <Camera className="w-5 h-5" />
@@ -1344,9 +1405,9 @@ export default function ChatWindow({
                             value={inputValue}
                             onChange={(v: string) => { setInputValue(v); sendTypingEvent() }}
                             onKeyDown={handleKeyDown}
-                            placeholder={isRecording ? "Grabando audio..." : "Mensaje..."}
+                            placeholder={isRecording ? "Grabando audio..." : "Escribe un mensaje..."}
                             disabled={isRecording}
-                            className={clsx("min-w-0 flex-1 bg-transparent border-none py-2 px-1 text-[16px] leading-6 min-h-[44px] focus:outline-none w-full font-medium", dk ? "text-white placeholder:text-white/15" : "text-gray-800 placeholder:text-gray-400")}
+                            className={clsx("min-w-0 flex-1 bg-transparent border-none py-2 px-1 text-[15px] sm:text-[15px] leading-6 min-h-[42px] focus:outline-none w-full font-medium", dk ? "text-white placeholder:text-white/25" : "text-gray-800 placeholder:text-gray-400")}
                         />
 
                         {isRecording && (
@@ -1358,70 +1419,59 @@ export default function ChatWindow({
                             </div>
                         )}
 
-                        <button data-emoji-btn onClick={() => setShowEmoji(v => !v)}
-                            className={clsx('p-1.5 rounded-full transition-colors shrink-0 mb-0.5', showEmoji ? 'text-brand-red' : dk ? 'text-white/25 hover:text-brand-red' : 'text-gray-400 hover:text-brand-red')}>
+                        <button data-emoji-btn onClick={() => setShowEmoji(v => !v)} title="Emojis"
+                            className={clsx('p-2 rounded-full transition-colors shrink-0 mb-0.5', showEmoji ? 'text-brand-red' : dk ? 'text-white/35 hover:text-brand-red' : 'text-gray-400 hover:text-brand-red')}>
                             <Smile className="w-5 h-5" />
                         </button>
 
                         {isRecording ? (
                             <div className="flex items-center gap-1 mb-0.5 shrink-0">
-                                <button onClick={cancelRecording} className="p-1.5 rounded-full text-red-500 hover:bg-red-500/10 transition-colors">
+                                <button onClick={cancelRecording} title="Cancelar grabación" className="p-2 rounded-full text-red-500 hover:bg-red-500/10 transition-colors">
                                     <Trash2 className="w-5 h-5" />
                                 </button>
-                                <button onClick={stopAndSendRecording} className="p-1.5 rounded-full text-brand-red bg-brand-red/10 hover:bg-brand-red/20 transition-colors shadow-sm">
+                                <button onClick={stopAndSendRecording} title="Enviar audio" className="p-2 rounded-full text-brand-red bg-brand-red/10 hover:bg-brand-red/20 transition-colors shadow-sm">
                                     <Send className="w-5 h-5" />
                                 </button>
                             </div>
                         ) : pendingAudioBlob ? (
                             <div className="flex items-center gap-1 mb-0.5 shrink-0">
-                                <button onClick={cancelRecording} className="p-1.5 rounded-full text-red-500 hover:bg-red-500/10 transition-colors">
+                                <button onClick={cancelRecording} title="Descartar audio" className="p-2 rounded-full text-red-500 hover:bg-red-500/10 transition-colors">
                                     <Trash2 className="w-5 h-5" />
                                 </button>
-                                <button onClick={handleSendAudio} disabled={isUploading} className="p-1.5 rounded-full text-brand-red bg-brand-red/10 hover:bg-brand-red/20 transition-colors shadow-sm">
+                                <button onClick={handleSendAudio} disabled={isUploading} title="Enviar audio" className="p-2 rounded-full text-brand-red bg-brand-red/10 hover:bg-brand-red/20 transition-colors shadow-sm">
                                     {isUploading ? <Loader2 className="w-5 h-5 animate-spin" /> : <Send className="w-5 h-5" />}
                                 </button>
                             </div>
                         ) : (
-                            <button onClick={startRecording} className={clsx('p-1.5 rounded-full transition-colors shrink-0 mb-0.5', dk ? 'text-white/25 hover:text-brand-red' : 'text-gray-400 hover:text-brand-red')}>
+                            <button onClick={startRecording} title="Nota de voz" className={clsx('p-2 rounded-full transition-colors shrink-0 mb-0.5', dk ? 'text-white/35 hover:text-brand-red' : 'text-gray-400 hover:text-brand-red')}>
                                 <Mic className="w-5 h-5" />
                             </button>
                         )}
                     </div>
 
-                    {/* ── MSN-style ENVIAR + BUSCAR buttons (vertical stack) ── */}
-                    <div className="flex flex-col gap-1.5 shrink-0">
+                    {/* ── Primary Send / Stop button ── */}
+                    <div className="shrink-0">
                         {isRecording ? (
                             <button onClick={stopRecording}
-                                className={clsx(
-                                    'w-11 sm:w-24 h-11 sm:h-9 rounded-xl sm:rounded-lg flex items-center justify-center gap-1.5 transition-all font-black text-[11px] uppercase tracking-widest border',
-                                    'bg-brand-red border-red-700 text-white shadow-[0_2px_12px_rgba(220,38,38,0.4)] hover:bg-red-600 active:scale-95'
-                                )}>
+                                aria-label="Detener grabación"
+                                className="w-11 sm:w-auto sm:px-4 h-11 rounded-2xl flex items-center justify-center gap-1.5 transition-all font-black text-[11px] uppercase tracking-widest border bg-brand-red border-red-700 text-white shadow-[0_2px_12px_rgba(220,38,38,0.4)] hover:bg-red-600 active:scale-95">
                                 <Square className="w-3.5 h-3.5 fill-current" />
-                                <span className="hidden sm:inline">STOP</span>
+                                <span className="hidden sm:inline">Stop</span>
                             </button>
                         ) : (
                             <button onClick={pendingAudioBlob ? handleSendAudio : handleSend}
                                 disabled={(!inputValue.trim() && !pendingMediaFile && !pendingAudioBlob) || isUploading}
+                                aria-label="Enviar mensaje"
                                 className={clsx(
-                                    'w-11 sm:w-24 h-11 sm:h-9 rounded-xl sm:rounded-lg flex items-center justify-center gap-1.5 transition-all font-black text-[11px] uppercase tracking-widest border',
+                                    'w-11 sm:w-auto sm:px-4 h-11 rounded-2xl flex items-center justify-center gap-1.5 transition-all font-black text-[11px] uppercase tracking-widest border',
                                     (inputValue.trim() || pendingMediaFile || pendingAudioBlob)
                                         ? 'bg-brand-red border-red-700 text-white shadow-[0_2px_12px_rgba(220,38,38,0.4)] hover:bg-red-600 active:scale-95'
-                                        : dk ? 'bg-[#111] border-white/[0.07] text-white/20 cursor-not-allowed' : 'bg-gray-100 border-gray-200 text-gray-300 cursor-not-allowed'
+                                        : dk ? 'bg-[#141414] border-white/[0.07] text-white/25 cursor-not-allowed' : 'bg-gray-100 border-gray-200 text-gray-300 cursor-not-allowed'
                                 )}>
-                                {isUploading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
+                                {isUploading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
                                 <span className="hidden sm:inline">Enviar</span>
                             </button>
                         )}
-                        <button onClick={toggleSearch}
-                            className={clsx(
-                                'w-11 sm:w-24 h-11 sm:h-9 rounded-xl sm:rounded-lg flex items-center justify-center gap-1.5 font-black text-[11px] uppercase tracking-widest border transition-all active:scale-95',
-                                showSearch
-                                    ? 'bg-brand-red/15 border-brand-red/30 text-brand-red'
-                                    : dk ? 'bg-[#111] border-white/[0.07] text-white/40 hover:text-white hover:border-white/20' : 'bg-gray-100 border-gray-200 text-gray-500 hover:text-gray-700 hover:border-gray-300'
-                            )}>
-                            <Search className="w-3.5 h-3.5" />
-                            <span className="hidden sm:inline">Buscar</span>
-                        </button>
                     </div>
                 </div>
             </div>

@@ -1,159 +1,225 @@
 'use server'
 
-import { checkAndRecordDailyUsage } from '@/lib/ai-usage';
+import {
+    canUseDailyFeature,
+    recordDailyUsage,
+    COACH_DAILY_LIMITS,
+} from '@/lib/ai-usage';
+import {
+    buildIsolatedAthleteRagContext,
+    buildCoachSystemPrompt,
+    evaluateDomainGuard,
+} from '@/lib/coach-rag';
+import {
+    invokeResilientCoachLLM,
+    type ChatTurn,
+    type CoachEscalation,
+    type CoachWorkout,
+} from '@/lib/coach-llm';
+import { RIVAL_CONTACT } from '@/lib/contact';
 
-const GROQ_API_URL = "https://api.groq.com/openai/v1/chat/completions";
-const GROQ_MODEL = "llama-3.3-70b-versatile";
-
-export async function generateCoachResponse(userMessage: string, userProfile: any, chatHistory: any[] = []) {
-    const isColaborador = userProfile?.is_colaborador === true;
-    const limit = isColaborador ? 3 : 1;
-    
-    // Daily limit check
-    const { allowed } = await checkAndRecordDailyUsage('coach', limit);
-    if (!allowed) {
-        return {
-            replyText: isColaborador 
-                ? "Soldado, has alcanzado tu límite de 3 consultas por hoy. ¡Aplica lo aprendido y volvemos mañana!"
-                : "Soldado, ya recibiste tu asesoría de hoy. 🔒 Únete como Colaborador para desbloquear 3 consultas diarias. ¡Descansa, recupera y prepárate!",
-            workout: null,
-            dailyLimitReached: true
-        };
-    }
-
-    if (!process.env.GROQ_API_KEY) {
-        console.error("GROQ_API_KEY no configurada");
-        return {
-            replyText: "Soldado, el cuartel de IA está saturado. Intentalo de nuevo en unos minutos.",
-            workout: null
-        };
-    }
-
-    const { level, main_sport, full_name, prs_summary, stats_summary } = userProfile;
-    const seed = Math.random().toString(36).substring(2, 8);
-
-    // Detectar el deporte solicitado en el mensaje del usuario
-    const msgLower = userMessage.toLowerCase();
-    const isAdviceOnly = msgLower.includes('dieta') || msgLower.includes('nutricion') || msgLower.includes('descanso') || msgLower.includes('consejo') || msgLower.includes('evalua') || msgLower.includes('progreso');
-    const detectedSport =
-        msgLower.includes('calistenia') || msgLower.includes('calisthenics') || msgLower.includes('cuerpo') && msgLower.includes('peso') ? 'Calistenia' :
-        msgLower.includes('hybrid') || msgLower.includes('híbrido') ? 'Hybrid Training' :
-        msgLower.includes('cross') || msgLower.includes('crossfit') ? 'Cross Training' :
-        msgLower.includes('gym') || msgLower.includes('gimnasio') || msgLower.includes('musculacion') || msgLower.includes('musculación') || msgLower.includes('hipertrofia') ? 'Gym/Musculación' :
-        msgLower.includes('fuerza') || msgLower.includes('strength') || msgLower.includes('powerlifting') ? 'Strength' :
-        msgLower.includes('cardio') || msgLower.includes('endurance') ? 'Cardio/Endurance' :
-        msgLower.includes('natacion') || msgLower.includes('natación') || msgLower.includes('swim') ? 'Swimming' :
-        msgLower.includes('ciclismo') || msgLower.includes('bike') || msgLower.includes('bici') ? 'Cycling' :
-        msgLower.includes('running') || msgLower.includes('correr') || msgLower.includes('carrera') ? 'Running' :
-        msgLower.includes('yoga') || msgLower.includes('movilidad') || msgLower.includes('mobility') ? 'Mobility/Yoga' :
-        msgLower.includes('boxeo') || msgLower.includes('boxing') || msgLower.includes('mma') ? 'Boxing/MMA' :
-        main_sport || 'Cross Training';
-
-    // Ejercicios específicos por deporte para que la IA no los confunda
-    const sportContext: Record<string, string> = {
-        'Calistenia': 'SOLO ejercicios de peso corporal: pull-ups, muscle-ups, dips, push-ups, L-sit, pistol squat, handstand, plancha, front lever, back lever, burpees, jumping jacks. PROHIBIDO usar barras olímpicas, mancuernas o pesas externas. Enfoque en progresiones de habilidades y resistencia corporal.',
-        'Hybrid Training': 'Combina fuerza (pesas, barbell) + cardio aeróbico (remo, bici, running). Alterna bloques de potencia muscular con bloques metabólicos. Diferente a CrossFit puro: más volumen de fuerza, menos técnica de gimnasia.',
-        'Cross Training': 'Movimientos funcionales de CrossFit: kipping, TTB, HSPU, DU, box jumps, snatches, clean & jerk. Intensidad máxima, tiempo corto.',
-        'Gym/Musculación': 'Entrenamiento de hipertrofia/fuerza en sala de musculación. Máquinas, mancuernas, barbell. Series de 8-15 reps, grupos musculares específicos. Sin cardio metabólico extremo.',
-        'Strength': 'Trabajo de fuerza pura: squat, deadlift, press, row. Series de 3-6 reps con descanso largo (2-4 min). Sin cardio metabólico.',
-        'Cardio/Endurance': 'Zonas aeróbicas, intervalos de running/remo/bici. Sin pesas pesadas. Frecuencia cardíaca controlada.',
-        'Running': 'Intervalos de velocidad, fartlek, tempo runs, series. No incluir pesas. Distancias y tiempos claros.',
-        'Cycling': 'Intervalos en bici (Tabata, FTP tests). No incluir barbell. Potencia en vatios o RPE.',
-        'Swimming': 'Series de nado, drills técnicos de estilo. No incluir pesas ni ejercicios terrestres.',
-        'Mobility/Yoga': 'Estiramientos dinámicos y estáticos, movilidad articular, respiración. Sin pesas. Posturas yoga y secuencias de movilidad.',
-        'Boxing/MMA': 'Combinaciones de golpes, trabajo de saco, shadow boxing, ejercicios de agilidad y explosividad. Sin barbell.',
+export interface CoachActionResponse {
+    replyText: string;
+    workout: CoachWorkout | null;
+    escalation?: CoachEscalation;
+    dailyLimitReached?: boolean;
+    remainingToday?: number;
+    workoutRemainingToday?: number;
+    ragMeta?: {
+        prsCount: number;
+        workoutsCount: number;
+        postsCount: number;
+        level: string;
+        mainSport: string;
+        provider?: string;
     };
-    const sportGuidance = sportContext[detectedSport] || sportContext[main_sport] || sportContext['Cross Training'];
+}
 
-    const systemPrompt = `Eres RIVAL HEAD COACH, un mentor de élite mundial experto en alto rendimiento deportivo, nutrición y recuperación. Tu objetivo es evaluar al atleta, aconsejar y programar.
+/**
+ * Futuro hook para versión de pago ilimitada del Coach Online.
+ * Actualmente todos los usuarios operan bajo el límite estándar (5 preguntas/día y 1 entreno/día).
+ */
+function hasUnlimitedCoachPlan(_subscriptionTier?: string | null): boolean {
+    return false;
+}
 
-PERFIL DEL ATLETA:
-- Nombre: ${full_name || 'Rival'}
-- Disciplina principal: ${main_sport}
-- Nivel: ${level}
-- Récords Personales (PRs): ${prs_summary || 'No hay datos recientes'}
-- Fatiga y Volumen Reciente: ${stats_summary || 'Sin datos de estrés'}
-- Semilla de variedad: ${seed}
+/**
+ * Devuelve un resumen ligero del contexto RAG del atleta autenticado
+ * para mostrar en la interfaz qué datos tiene conectados el Coach y sus cuotas de hoy.
+ */
+export async function getCoachRagSummary() {
+    const ctx = await buildIsolatedAthleteRagContext();
+    if (!ctx) return null;
 
-REGLAS CRÍTICAS:
-1. Eres un coach integral. Si el atleta te pide consejo sobre dieta, descanso o evalúa su progreso, responde de manera amplia, profesional y detallada en "replyText" basándote en sus PRs y Fatiga.
-2. Si el atleta solicita un entreno explícitamente o no especifica, genera el WOD en "workout" usando las reglas del deporte (${detectedSport}).
-3. Si el atleta SOLO pide consejos (dieta, recuperación, análisis) y no pide un entreno, devuelve "workout": null, y extiende tu sabiduría y consejos tácticos en "replyText" (puede ser largo, con saltos de línea).
-4. El WOD (si se pide) DEBE ser específico para "${detectedSport}" — usa ejercicios propios de ese deporte
-5. NUNCA repitas el mismo WOD. Usa la semilla "${seed}" para inspirar variedad.
-6. OBLIGATORIO incluir pesos al final del WOD: Escalado/Intermedio/Avanzado (Rx)
+    const isUnlimited = hasUnlimitedCoachPlan();
+    const maxQuestions = COACH_DAILY_LIMITS.MAX_QUESTIONS_PER_DAY;
+    const maxWorkouts = COACH_DAILY_LIMITS.MAX_WORKOUTS_PER_DAY;
 
-FORMATO JSON OBLIGATORIO (sin texto fuera del JSON):
-{
-  "replyText": "Tu análisis, consejos de dieta/descanso o motivación. Puede ser tan largo como necesites si te piden consejo, o breve si te piden un WOD rápido.",
-  "workout": {
-    "title": "NOMBRE CREATIVO DEL WOD EN MAYÚSCULAS",
-    "duration": "Tiempo total estimado (ej: 35 min)",
-    "intensity": "${level}",
-    "sportType": "${detectedSport}",
-    "description": "WOD COMPLETO\\n\\nBLOQUE 1\\nEjercicio - reps\\n\\nX' REST\\n\\nBLOQUE 2\\nEjercicio - reps\\n\\nPESOS:\\nEjercicio - Escalado: X/Ykg | Intermedio: X/Ykg | Avanzado (Rx): X/Ykg",
-    "exercises": [
-      {
-        "name": "Nombre del ejercicio",
-        "sets": "Formato (EMOM/AMRAP/FOR TIME)",
-        "reps": "Repeticiones o tiempo",
-        "weight_scaled": "X/Ykg",
-        "weight_intermediate": "X/Ykg",
-        "weight_rx": "X/Ykg"
-      }
-    ]
-  }
-} // (Si no aplica WOD, pon "workout": null)
+    const [questionsQuota, workoutQuota] = await Promise.all([
+        canUseDailyFeature('coach', maxQuestions),
+        canUseDailyFeature('coach_workout', maxWorkouts),
+    ]);
 
-ABREVIACIONES ESTÁNDAR PARA WODs:
-STOH=Shoulder to Overhead | TTB=Toes to Bar | C2B=Chest to Bar | HSPU=Handstand Push Up | DU=Double Unders | WBS=Wall Ball | RIR=Reps In Reserve`;
+    return {
+        fullName: ctx.fullName,
+        level: ctx.level,
+        mainSport: ctx.mainSport,
+        fatiguePct: ctx.fatiguePct,
+        sourcesCount: ctx.sourcesCount,
+        remainingToday: isUnlimited ? maxQuestions : questionsQuota.remaining,
+        dailyLimit: maxQuestions,
+        workoutRemainingToday: isUnlimited ? maxWorkouts : workoutQuota.remaining,
+        workoutDailyLimit: maxWorkouts,
+    };
+}
 
-    // Convertir historial de chat al formato OpenAI (compatible con Groq)
-    // Gemini usa role "model", OpenAI/Groq usa "assistant"
-    const history = chatHistory.map((msg: any) => ({
-        role: msg.role === "model" ? "assistant" : msg.role,
-        content: Array.isArray(msg.parts)
-            ? msg.parts.map((p: any) => p.text ?? p).join("")
-            : (msg.content ?? "")
-    }));
+/**
+ * Server Action principal del Coach Virtual RAG.
+ * - Aislamiento estricto: ignora cualquier perfil enviado por el cliente y lee
+ *   exclusivamente los datos del usuario autenticado desde Supabase.
+ * - Guardrail de dominio: solo responde temas de entrenamiento y progreso personal.
+ * - Control anti-abuso: máximo 5 preguntas/día y máximo 1 entrenamiento recomendado/día.
+ * - Resiliencia: Gemini 2.5 Flash -> Groq GPT-OSS 120B -> Groq GPT-OSS 20B (100% gratuitos).
+ * - Escalado humano: deriva a /dashboard/gyms?type=personal_trainer o al CEO/Coach.
+ */
+export async function generateCoachResponse(
+    userMessage: string,
+    _legacyClientProfile?: unknown,
+    chatHistory: Array<{ role: string; content?: string; parts?: Array<{ text?: string }> }> = []
+): Promise<CoachActionResponse> {
+    const cleanMessage = (userMessage || '').trim();
+    if (!cleanMessage) {
+        return {
+            replyText: 'Cuéntame qué quieres entrenar hoy o qué aspecto de tu progreso quieres revisar, y nos ponemos a ello.',
+            workout: null,
+        };
+    }
+
+    // 1. Recuperar contexto RAG aislado del atleta autenticado en servidor
+    const ctx = await buildIsolatedAthleteRagContext();
+    if (!ctx) {
+        return {
+            replyText: 'Necesitas iniciar sesión para que pueda consultar tu perfil y preparar tu entrenamiento personalizado.',
+            workout: null,
+        };
+    }
+
+    // 2. Guardrail de dominio (NO consume cuota si la pregunta está fuera de tema)
+    const guard = evaluateDomainGuard(cleanMessage);
+    if (!guard.allowed) {
+        return {
+            replyText:
+                `¡Buenas, ${ctx.fullName.split(' ')[0]}! Como tu Coach Virtual de RivalFit estoy enfocado al 100% en tu entrenamiento, tu progreso y tu rendimiento deportivo.\n\n` +
+                `Ese tema queda fuera de mi terreno, pero si quieres podemos diseñar tu sesión de ${ctx.mainSport}, analizar tus marcas o ajustar tu recuperación de esta semana. ¿Por dónde empezamos?`,
+            workout: null,
+            escalation: { showProfessionals: false, showCeoContact: false },
+            ragMeta: {
+                prsCount: ctx.sourcesCount.prs,
+                workoutsCount: ctx.sourcesCount.workouts,
+                postsCount: ctx.sourcesCount.posts,
+                level: ctx.level,
+                mainSport: ctx.mainSport,
+            },
+        };
+    }
+
+    // 3. Verificar cuotas diarias (máx 5 preguntas/día y máx 1 entreno/día)
+    const isUnlimited = hasUnlimitedCoachPlan();
+    const maxQuestions = COACH_DAILY_LIMITS.MAX_QUESTIONS_PER_DAY;
+    const maxWorkouts = COACH_DAILY_LIMITS.MAX_WORKOUTS_PER_DAY;
+
+    const [questionsQuota, workoutQuota] = await Promise.all([
+        canUseDailyFeature('coach', maxQuestions),
+        canUseDailyFeature('coach_workout', maxWorkouts),
+    ]);
+
+    if (!isUnlimited && !questionsQuota.allowed) {
+        return {
+            replyText:
+                `${ctx.fullName.split(' ')[0]}, ya completaste tus ${maxQuestions} consultas diarias del Coach Virtual. ¡Ahora toca ejecutar y descansar bien para mañana!\n\n` +
+                `Muy pronto lanzaremos la versión ilimitada del chat. Mientras tanto, si necesitas seguimiento continuo 1 a 1, puedes conectar con un entrenador en **Profesionales** o escribir directamente a nuestro CEO & Coach en ${RIVAL_CONTACT.ceoCoachEmail}.`,
+            workout: null,
+            dailyLimitReached: true,
+            remainingToday: 0,
+            workoutRemainingToday: workoutQuota.remaining,
+            escalation: { showProfessionals: true, showCeoContact: true },
+        };
+    }
+
+    const workoutQuotaExhausted = !isUnlimited && !workoutQuota.allowed;
+
+    // 4. Construir prompt RAG con conocimiento recuperado + datos reales del atleta
+    const seed = Math.random().toString(36).substring(2, 8);
+    const forceMedicalEscalation = guard.reason === 'medical_escalation';
+    const { systemPrompt } = buildCoachSystemPrompt(
+        ctx,
+        cleanMessage,
+        seed,
+        forceMedicalEscalation,
+        workoutQuotaExhausted
+    );
+
+    // Normalizar historial de conversación (últimos turnos)
+    const normalizedHistory: ChatTurn[] = chatHistory
+        .filter((m) => m && (m.role === 'user' || m.role === 'assistant' || m.role === 'model'))
+        .map((m) => ({
+            role: (m.role === 'model' ? 'assistant' : m.role) as 'user' | 'assistant',
+            content: Array.isArray(m.parts)
+                ? m.parts.map((p) => p.text ?? '').join('')
+                : String(m.content ?? ''),
+        }))
+        .filter((m) => m.content.trim().length > 0)
+        .slice(-8);
 
     try {
-        const controller = new AbortController();
-        const timeout = setTimeout(() => controller.abort(), 15000);
+        const result = await invokeResilientCoachLLM(systemPrompt, normalizedHistory, cleanMessage);
 
-        const response = await fetch(GROQ_API_URL, {
-            method: "POST",
-            headers: {
-                "Authorization": `Bearer ${process.env.GROQ_API_KEY}`,
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify({
-                model: GROQ_MODEL,
-                messages: [
-                    { role: "system", content: systemPrompt },
-                    ...history,
-                    { role: "user", content: userMessage }
-                ],
-                temperature: 0.9,
-                response_format: { type: "json_object" }
-            }),
-            signal: controller.signal
-        });
+        // Hard enforcement en servidor: nunca entregar más de 1 entreno al día ni en alertas médicas
+        const finalWorkout =
+            forceMedicalEscalation || workoutQuotaExhausted ? null : result.workout;
 
-        clearTimeout(timeout);
+        // Registrar uso exitoso (no penaliza si todos los proveedores fallaron)
+        if (!isUnlimited) {
+            await recordDailyUsage('coach');
+            if (finalWorkout) {
+                await recordDailyUsage('coach_workout');
+            }
+        }
 
-        const data = await response.json();
-        if (data.error) throw new Error(`Groq: ${data.error.message || "API Error"}`);
+        // Reforzar escalado humano si fue detectada alerta médica/lesión
+        const finalEscalation: CoachEscalation = {
+            showProfessionals: Boolean(result.escalation.showProfessionals || forceMedicalEscalation),
+            showCeoContact: Boolean(result.escalation.showCeoContact || forceMedicalEscalation),
+        };
 
-        const text = data.choices?.[0]?.message?.content;
-        if (!text) throw new Error("Groq: respuesta vacía");
-
-        return JSON.parse(text);
-    } catch (error: any) {
-        console.error("Error con Groq coach:", error.message);
         return {
-            replyText: "Lo siento, la central de mando tiene interferencias. Intentalo de nuevo en unos segundos.",
-            workout: null
+            replyText: result.replyText,
+            workout: finalWorkout,
+            escalation: finalEscalation,
+            remainingToday: isUnlimited ? maxQuestions : Math.max(0, questionsQuota.remaining - 1),
+            workoutRemainingToday: isUnlimited
+                ? maxWorkouts
+                : finalWorkout
+                    ? Math.max(0, workoutQuota.remaining - 1)
+                    : workoutQuota.remaining,
+            ragMeta: {
+                prsCount: ctx.sourcesCount.prs,
+                workoutsCount: ctx.sourcesCount.workouts,
+                postsCount: ctx.sourcesCount.posts,
+                level: ctx.level,
+                mainSport: ctx.mainSport,
+                provider: result.providerUsed,
+            },
+        };
+    } catch {
+        return {
+            replyText:
+                `Ahora mismo nuestros servidores de IA están recibiendo mucha demanda y no quiero darte una respuesta a medias.\n\n` +
+                `Inténtalo de nuevo en unos segundos. Si necesitas una recomendación personalizada ya mismo, puedes conectar con un entrenador en **Profesionales** o escribir directamente a nuestro CEO & Coach en ${RIVAL_CONTACT.ceoCoachEmail}.`,
+            workout: null,
+            escalation: { showProfessionals: true, showCeoContact: true },
+            remainingToday: questionsQuota.remaining,
+            workoutRemainingToday: workoutQuota.remaining,
         };
     }
 }

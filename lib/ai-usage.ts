@@ -1,6 +1,11 @@
 import { createClient } from '@/utils/supabase/server';
 
-export type AIFeature = 'coach' | 'wod_generator';
+export type AIFeature = 'coach' | 'coach_workout' | 'wod_generator';
+
+export const COACH_DAILY_LIMITS = {
+    MAX_QUESTIONS_PER_DAY: 5,
+    MAX_WORKOUTS_PER_DAY: 1,
+} as const;
 
 /**
  * Checks if the authenticated user has already used an AI feature today.
@@ -70,4 +75,63 @@ export async function hasUsedToday(feature: AIFeature): Promise<boolean> {
         .maybeSingle();
 
     return !!data;
+}
+
+/**
+ * Comprueba si el usuario tiene cuota disponible hoy SIN consumirla todavía.
+ */
+export async function canUseDailyFeature(feature: AIFeature, limit: number = 1): Promise<{
+    allowed: boolean;
+    used: number;
+    remaining: number;
+    userId: string | null;
+}> {
+    const supabase = await createClient();
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return { allowed: false, used: 0, remaining: 0, userId: null };
+
+    const today = new Date().toISOString().split('T')[0];
+    const { data: existing } = await supabase
+        .from('ai_daily_usage')
+        .select('usage_count')
+        .eq('user_id', user.id)
+        .eq('feature', feature)
+        .eq('usage_date', today)
+        .maybeSingle();
+
+    const used = existing?.usage_count || 0;
+    const remaining = Math.max(0, limit - used);
+    return { allowed: used < limit, used, remaining, userId: user.id };
+}
+
+/**
+ * Registra 1 uso exitoso de una feature de IA para hoy.
+ */
+export async function recordDailyUsage(feature: AIFeature): Promise<void> {
+    const supabase = await createClient();
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return;
+
+    const today = new Date().toISOString().split('T')[0];
+    const { data: existing } = await supabase
+        .from('ai_daily_usage')
+        .select('id, usage_count')
+        .eq('user_id', user.id)
+        .eq('feature', feature)
+        .eq('usage_date', today)
+        .maybeSingle();
+
+    if (existing) {
+        await supabase
+            .from('ai_daily_usage')
+            .update({ usage_count: (existing.usage_count || 1) + 1 })
+            .eq('id', existing.id);
+    } else {
+        await supabase.from('ai_daily_usage').insert({
+            user_id: user.id,
+            feature,
+            usage_date: today,
+            usage_count: 1,
+        });
+    }
 }

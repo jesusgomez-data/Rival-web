@@ -298,18 +298,18 @@ function MessagesContent() {
             <div className="h-screen bg-background flex flex-col animate-pulse">
                 <div className="flex-1 flex flex-col md:flex-row gap-4 p-4 max-w-6xl mx-auto w-full">
                     <div className="w-full md:w-[360px] shrink-0 space-y-3">
-                        <div className="h-10 bg-white/5 rounded-2xl" />
+                        <div className="h-10 bg-muted/60 rounded-2xl" />
                         {[1, 2, 3, 4, 5].map(i => (
                             <div key={i} className="flex items-center gap-3 p-3">
-                                <div className="w-12 h-12 rounded-full bg-white/10 shrink-0" />
+                                <div className="w-12 h-12 rounded-2xl bg-muted shrink-0" />
                                 <div className="flex-1 space-y-2">
-                                    <div className="h-3 bg-white/10 rounded-full w-32" />
-                                    <div className="h-2 bg-white/5 rounded-full w-48" />
+                                    <div className="h-3 bg-muted rounded-full w-32" />
+                                    <div className="h-2 bg-muted/60 rounded-full w-48" />
                                 </div>
                             </div>
                         ))}
                     </div>
-                    <div className="hidden md:block flex-1 bg-white/[0.02] rounded-3xl" />
+                    <div className="hidden md:block flex-1 bg-muted/30 rounded-3xl" />
                 </div>
             </div>
         );
@@ -335,13 +335,12 @@ function MessagesContent() {
                     onDeleteMessage={deleteMessage} onEditMessage={editMessage}
                     onToggleLike={handleToggleLike} onDeleteConversation={handleDeleteConversation}
                     isLoading={isLoadingMessages} otherParticipantLastRead={otherParticipantLastRead}
-                    onBack={() => setIsMobileListVisible(true)}
                     isOnline={isGroupChat ? false : (otherPerson ? onlineUsers.has(otherPerson.id) : false)} />
             </div>
         </div>
 
         {/* ── Mobile layout ── */}
-        <div className="flex md:hidden flex-col h-[calc(100dvh-80px)] bg-[#0a0a0a] overflow-hidden">
+        <div className="flex md:hidden flex-col h-[calc(100dvh-80px)] bg-background text-foreground overflow-hidden">
             {/* Contact list */}
             <div className={clsx("flex-1 flex flex-col overflow-hidden", !isMobileListVisible && 'hidden')}>
                 <ChatList conversations={filteredConversations} activeId={activeConversationId}
@@ -358,7 +357,7 @@ function MessagesContent() {
                     animate={{ x: 0 }}
                     exit={{ x: '100%' }}
                     transition={{ type: 'tween', duration: 0.22 }}
-                    className="fixed inset-0 z-[9999] flex flex-col bg-[#0a0a0a]"
+                    className="fixed inset-0 z-[9999] flex flex-col bg-background text-foreground"
                     style={{ paddingTop: 'env(safe-area-inset-top)', paddingBottom: 'env(safe-area-inset-bottom)' }}
                 >
             <div className="flex-1 flex flex-col overflow-hidden relative">

@@ -2,20 +2,23 @@
 
 import { useState, useRef, useEffect } from "react";
 import { showToast } from "@/components/GlobalToast";
-import { Send, Bot, User as UserIcon, Loader2, Dumbbell, PlayCircle, BarChart2, Calendar, Activity, TrendingUp, Award, Zap, X, Check, Clock, Trophy, RefreshCw } from "lucide-react";
+import { Send, Bot, User as UserIcon, Loader2, Dumbbell, PlayCircle, BarChart2, Calendar, Activity, TrendingUp, Award, Zap, X, Check, Clock, Trophy, RefreshCw, ShieldCheck, Users, Mail } from "lucide-react";
 import clsx from "clsx";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import Image from "next/image";
 
 import { getRecentPRs, getUserProfile, getPerformanceStats, scheduleWorkout } from "../training/actions";
-import { generateCoachResponse } from "./ai-actions";
+import { generateCoachResponse, getCoachRagSummary } from "./ai-actions";
 import { publishCoachWorkoutToFeed } from "./coach-actions";
+import { RIVAL_CONTACT } from "@/lib/contact";
 
 interface WorkoutExercise {
     name: string;
     sets: string;
     reps: string;
+    weight_scaled?: string;
+    weight_intermediate?: string;
+    weight_rx?: string;
 }
 
 interface Workout {
@@ -32,7 +35,28 @@ interface Message {
     role: 'user' | 'assistant';
     content: string;
     workout?: Workout | null;
+    escalation?: {
+        showProfessionals: boolean;
+        showCeoContact: boolean;
+    };
     sentAt?: Date;
+}
+
+interface RagSummaryState {
+    fullName: string;
+    level: string;
+    mainSport: string;
+    fatiguePct: number;
+    sourcesCount: {
+        prs: number;
+        workouts: number;
+        posts: number;
+        checkins: number;
+    };
+    remainingToday: number;
+    dailyLimit: number;
+    workoutRemainingToday: number;
+    workoutDailyLimit: number;
 }
 
 export default function CoachPage() {
@@ -41,7 +65,7 @@ export default function CoachPage() {
         {
             id: '1',
             role: 'assistant',
-            content: "Bienvenido, Atleta. Soy tu Head Coach Rival. Experto en alto rendimiento y programación deportiva integral. Analizaré tu progreso para diseñar tu estrategia de hoy. ¿En qué disciplina vamos a trabajar?",
+            content: "¡Hola, Atleta! Soy tu Rival Coach Virtual. Tengo conectado únicamente tu perfil, tus entrenamientos, tus marcas y tu fatiga reciente para darte recomendaciones reales sin inventar nada.\n\n¿Qué vamos a trabajar hoy? Puedes pedirme un entrenamiento adaptado a tu nivel, analizar tu progreso o ajustar tu recuperación.",
             sentAt: new Date(),
         }
     ]);
@@ -50,6 +74,7 @@ export default function CoachPage() {
     const [profile, setProfile] = useState<any>(null);
     const [prs, setPrs] = useState<any[]>([]);
     const [stats, setStats] = useState<any>({ daily: [], fatigue: 0 });
+    const [ragSummary, setRagSummary] = useState<RagSummaryState | null>(null);
     const [activeTab, setActiveTab] = useState<'chat' | 'insights'>('chat');
     const [isScheduling, setIsScheduling] = useState(false);
     const [isPublishing, setIsPublishing] = useState(false);
@@ -70,14 +95,21 @@ export default function CoachPage() {
 
     useEffect(() => {
         async function loadData() {
-            const [p, r, s] = await Promise.all([
+            const [p, r, s, rag] = await Promise.all([
                 getUserProfile(),
                 getRecentPRs(),
-                getPerformanceStats()
+                getPerformanceStats(),
+                getCoachRagSummary(),
             ]);
             setProfile(p);
             setPrs(r);
             setStats(s);
+            if (rag) {
+                setRagSummary(rag);
+                if (rag.remainingToday <= 0) {
+                    setDailyLimitReached(true);
+                }
+            }
         }
         loadData();
     }, []);
@@ -106,50 +138,30 @@ export default function CoachPage() {
         setMessages(prev => [...prev, userMsg]);
         setInput("");
         setIsTyping(true);
-        setLoadingStep("Conectando con CG Rival...");
+        setLoadingStep("Consultando tu perfil, marcas y entrenos...");
+
+        const t1 = setTimeout(() => setLoadingStep("Recuperando metodología de entrenamiento..."), 1800);
+        const t2 = setTimeout(() => setLoadingStep("Personalizando tu respuesta de Coach..."), 4500);
 
         try {
-            // ... (keep stats scoring logic)
-            setTimeout(() => setLoadingStep("Sincronizando modelos tácticos..."), 2000);
-            setTimeout(() => setLoadingStep("Generando programación personalizada..."), 6000);
-
-            const activityCount = stats.daily?.length || 0;
-            // ... (keep prCount, fatigue logic)
-            const prCount = prs?.length || 0;
-            const fatigue = stats.fatigue || 0;
-
-            let recentActivityScore = 5;
-            if (activityCount > 4) recentActivityScore += 2;
-            if (prCount > 1) recentActivityScore += 2;
-            if (fatigue > 70) recentActivityScore -= 1;
-            recentActivityScore = Math.min(Math.max(recentActivityScore, 1), 10);
-
-            let detectedLevel = profile?.level || 'Intermediate';
-            if (activityCount >= 5 && prCount >= 2) {
-                detectedLevel = 'Advanced';
-            } else if (activityCount < 2) {
-                detectedLevel = 'Beginner';
-            }
-
-            // Prepare history for AI
-            const history = messages.map(m => ({
+            const history = messages.slice(-8).map(m => ({
                 role: m.role,
                 content: m.content
             }));
 
-            const aiResponse = await generateCoachResponse(messageText, {
-                level: detectedLevel,
-                main_sport: profile?.main_sport || 'General Fitness',
-                full_name: profile?.full_name,
-                recent_activity_score: recentActivityScore,
-                injuries: profile?.injuries,
-                is_colaborador: profile?.is_colaborador,
-                prs_summary: prs ? prs.slice(0, 5).map((pr:any) => `${pr.exercise_name || pr.movement_name || 'Ejercicio'}: ${pr.weight_kg}kg`).join(', ') : '',
-                stats_summary: `Fatiga: ${fatigue}%, Ejercicios recientes: ${activityCount}`
-            }, history);
+            // El contexto del atleta se recupera exclusivamente en el servidor (RAG aislado)
+            const aiResponse = await generateCoachResponse(messageText, undefined, history);
 
             if (aiResponse.dailyLimitReached) {
                 setDailyLimitReached(true);
+            }
+
+            if (typeof aiResponse.remainingToday === 'number' || typeof aiResponse.workoutRemainingToday === 'number') {
+                setRagSummary(prev => prev ? {
+                    ...prev,
+                    remainingToday: typeof aiResponse.remainingToday === 'number' ? aiResponse.remainingToday : prev.remainingToday,
+                    workoutRemainingToday: typeof aiResponse.workoutRemainingToday === 'number' ? aiResponse.workoutRemainingToday : prev.workoutRemainingToday,
+                } : prev);
             }
 
             const botMsg: Message = {
@@ -157,6 +169,7 @@ export default function CoachPage() {
                 role: 'assistant',
                 content: aiResponse.replyText,
                 workout: aiResponse.workout,
+                escalation: aiResponse.escalation,
                 sentAt: new Date(),
             };
 
@@ -166,11 +179,14 @@ export default function CoachPage() {
             const errorMsg: Message = {
                 id: (Date.now() + 1).toString(),
                 role: 'assistant',
-                content: "Atleta, la línea está saturada. Inténtalo de nuevo o usa el Protocolo de Emergencia.",
+                content: `Tuvimos un problema de conexión puntual. Inténtalo de nuevo en unos segundos o, si necesitas atención personalizada, conecta con un entrenador en Profesionales o escribe al CEO & Coach en ${RIVAL_CONTACT.ceoCoachEmail}.`,
+                escalation: { showProfessionals: true, showCeoContact: true },
                 sentAt: new Date(),
             };
             setMessages(prev => [...prev, errorMsg]);
         } finally {
+            clearTimeout(t1);
+            clearTimeout(t2);
             setIsTyping(false);
         }
     };
@@ -213,49 +229,81 @@ export default function CoachPage() {
     };
 
     return (
-        <div className="h-[calc(100vh-140px)] flex flex-col bg-brand-gray border border-white/5 rounded-2xl overflow-hidden shadow-2xl">
+        <div className="h-[calc(100vh-140px)] flex flex-col bg-card border border-border rounded-2xl overflow-hidden shadow-2xl">
             {/* Chat Header */}
-            <div className="p-4 border-b border-white/5 bg-gray-100 dark:bg-black/40 backdrop-blur-md flex items-center justify-between">
+            <div className="p-4 border-b border-border bg-card/90 backdrop-blur-md flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-full bg-brand-red flex items-center justify-center shadow-[0_0_15px_rgba(220,38,38,0.5)]">
-                        <Zap className="w-6 h-6 text-white fill-current" />
+                    <div className="w-10 h-10 rounded-full bg-brand-red flex items-center justify-center shadow-[0_0_15px_rgba(220,38,38,0.45)] shrink-0">
+                        <Zap className="w-5 h-5 text-white fill-current" />
                     </div>
                     <div>
-                        <h2 className="font-heading font-bold text-white text-lg leading-none">Coach Online</h2>
-                        <p className="text-xs text-brand-red font-bold uppercase tracking-widest">Rival Assistant</p>
+                        <div className="flex items-center gap-2">
+                            <h2 className="font-heading font-bold text-foreground text-lg leading-none">Coach Online</h2>
+                            <span className="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/25 text-emerald-500 text-[9px] font-black uppercase tracking-wider">
+                                <ShieldCheck className="w-3 h-3" /> RAG Privado
+                            </span>
+                        </div>
+                        <p className="text-[11px] text-brand-red font-bold uppercase tracking-widest mt-0.5">
+                            Rival Virtual Coach{ragSummary ? ` · ${ragSummary.mainSport} (${ragSummary.level})` : ''}
+                        </p>
                     </div>
                 </div>
 
-                <div className="flex bg-white/5 rounded-lg p-1 border border-white/10 gap-1">
+                <div className="flex bg-muted/60 rounded-lg p-1 border border-border gap-1">
                     <button
                         onClick={() => {
                             setMessages([{
                                 id: '1',
                                 role: 'assistant',
-                                content: "Sesión reiniciada. Estoy listo para una nueva programación. ¿Cuál es el objetivo de hoy?",
+                                content: "Sesión reiniciada. Sigo teniendo conectado tu perfil y tu historial de entrenos. ¿Qué objetivo trabajamos ahora?",
                                 sentAt: new Date(),
                             }]);
                         }}
-                        className="px-3 py-1.5 rounded-md text-[10px] font-black uppercase tracking-widest text-gray-500 hover:text-white"
+                        className="px-2.5 py-1.5 rounded-md text-[10px] font-black uppercase tracking-widest text-muted-foreground hover:text-foreground transition-colors"
                         title="Reiniciar Chat"
+                        aria-label="Reiniciar Chat"
                     >
-                        <RefreshCw className="w-3 h-3" />
+                        <RefreshCw className="w-3.5 h-3.5" />
                     </button>
-                    <div className="w-px h-4 bg-white/10 self-center mx-1" />
+                    <div className="w-px h-4 bg-border self-center mx-0.5" />
                     <button
                         onClick={() => setActiveTab('chat')}
-                        className={clsx("px-3 py-1.5 rounded-md text-[10px] font-black uppercase tracking-widest transition-all", activeTab === 'chat' ? "bg-brand-red text-white" : "text-gray-500 hover:text-white")}
+                        className={clsx("px-3 py-1.5 rounded-md text-[10px] font-black uppercase tracking-widest transition-all", activeTab === 'chat' ? "bg-brand-red text-white" : "text-muted-foreground hover:text-foreground")}
                     >
                         Chat
                     </button>
                     <button
                         onClick={() => setActiveTab('insights')}
-                        className={clsx("px-3 py-1.5 rounded-md text-[10px] font-black uppercase tracking-widest transition-all", activeTab === 'insights' ? "bg-brand-red text-white" : "text-gray-500 hover:text-white")}
+                        className={clsx("px-3 py-1.5 rounded-md text-[10px] font-black uppercase tracking-widest transition-all", activeTab === 'insights' ? "bg-brand-red text-white" : "text-muted-foreground hover:text-foreground")}
                     >
                         Análisis
                     </button>
                 </div>
             </div>
+
+            {/* RAG Context Strip */}
+            {ragSummary && activeTab === 'chat' && (
+                <div className="px-4 py-2 border-b border-border bg-muted/30 flex flex-wrap items-center justify-between gap-2 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                        <span className="inline-flex items-center gap-1.5 text-foreground">
+                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                            Tu contexto activo:
+                        </span>
+                        <span>{ragSummary.sourcesCount.workouts} sesiones (30d)</span>
+                        <span>·</span>
+                        <span>{ragSummary.sourcesCount.prs} PRs</span>
+                        <span>·</span>
+                        <span>{ragSummary.sourcesCount.posts} posts</span>
+                        <span>·</span>
+                        <span>Fatiga {ragSummary.fatiguePct}%</span>
+                    </div>
+                    <div className="flex items-center gap-2.5 text-brand-red font-black">
+                        <span>{ragSummary.workoutRemainingToday}/{ragSummary.workoutDailyLimit} entreno hoy</span>
+                        <span className="text-border">·</span>
+                        <span>{ragSummary.remainingToday}/{ragSummary.dailyLimit} preguntas hoy</span>
+                    </div>
+                </div>
+            )}
 
             {activeTab === 'chat' ? (
                 <>
@@ -276,19 +324,45 @@ export default function CoachPage() {
                                     {msg.role === 'user' ? <UserIcon className="w-4 h-4 text-white" /> : <Bot className="w-4 h-4 text-white" />}
                                 </div>
 
-                                <div className="space-y-1">
+                                <div className="space-y-2 min-w-0">
                                     <div className={clsx(
-                                        "p-4 rounded-2xl text-sm leading-relaxed shadow-md",
+                                        "p-4 rounded-2xl text-sm leading-relaxed shadow-sm whitespace-pre-wrap",
                                         msg.role === 'user'
-                                            ? "bg-white text-black border border-border font-medium rounded-tr-none shadow-sm"
-                                            : "bg-gray-100 dark:bg-black/60 border border-gray-200 dark:border-white/10 text-gray-800 dark:text-gray-200 rounded-tl-none shadow-black/40"
+                                            ? "bg-brand-red text-white font-medium rounded-tr-none"
+                                            : "bg-muted/70 border border-border text-foreground rounded-tl-none"
                                     )}>
                                         {msg.content}
                                     </div>
                                     {msg.sentAt && (
-                                        <p className={clsx("text-[10px] text-gray-600 px-1", msg.role === 'user' ? "text-right" : "")}>
+                                        <p className={clsx("text-[10px] text-muted-foreground px-1", msg.role === 'user' ? "text-right" : "")}>
                                             {formatTime(msg.sentAt)}
                                         </p>
+                                    )}
+
+                                    {(msg.escalation?.showProfessionals || msg.escalation?.showCeoContact) && (
+                                        <div className="rounded-xl border border-brand-red/25 bg-brand-red/5 p-3.5 space-y-2.5 max-w-md">
+                                            <p className="text-[10px] font-black uppercase tracking-widest text-brand-red">
+                                                Atención Humana Recomendada
+                                            </p>
+                                            <div className="flex flex-wrap gap-2">
+                                                {msg.escalation.showProfessionals && (
+                                                    <Link
+                                                        href="/dashboard/gyms?type=personal_trainer"
+                                                        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-brand-red text-white text-[11px] font-black uppercase tracking-wider hover:bg-red-600 transition-colors"
+                                                    >
+                                                        <Users className="w-3.5 h-3.5" /> Ver Profesionales
+                                                    </Link>
+                                                )}
+                                                {msg.escalation.showCeoContact && (
+                                                    <a
+                                                        href={`mailto:${RIVAL_CONTACT.ceoCoachEmail}?subject=${encodeURIComponent('Consulta al CEO & Coach — RivalFit')}`}
+                                                        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-card border border-border text-foreground text-[11px] font-black uppercase tracking-wider hover:border-brand-red/50 transition-colors"
+                                                    >
+                                                        <Mail className="w-3.5 h-3.5 text-brand-red" /> Escribir al CEO & Coach
+                                                    </a>
+                                                )}
+                                            </div>
+                                        </div>
                                     )}
 
                                     {msg.workout && (
@@ -419,29 +493,35 @@ export default function CoachPage() {
 
                     {/* Quick Actions - hidden when limit reached */}
                     {!dailyLimitReached && (
-                        <div className="px-4 py-2 flex gap-2 overflow-x-auto no-scrollbar bg-black/20 border-t border-white/5 pb-4">
-                            <QuickAction label="Cross Training" onClick={() => handleSend("Dame un WOD de Cross Training del día. Profesional y exigente.")} />
-                            <QuickAction label="OCR" onClick={() => handleSend("Dame un entrenamiento de OCR. Incluye carrera y obstáculos técnicos.")} />
-                            <QuickAction label="Hybrid" onClick={() => handleSend("Dame una sesión de entrenamiento estilo Hybrid.")} />
-                            <QuickAction label="Running" onClick={() => handleSend("Dame un plan de Running para hoy.")} />
-                            <QuickAction label="Calistenia" onClick={() => handleSend("Entrenamiento de Calistenia para dominio corporal.")} />
+                        <div className="px-4 py-2.5 flex gap-2 overflow-x-auto no-scrollbar bg-muted/25 border-t border-border">
+                            <QuickAction label="Analiza mi progreso" onClick={() => handleSend("Analiza mi progreso real según mis entrenos, PRs y fatiga de los últimos días.")} />
+                            <QuickAction label="Cross Training" onClick={() => handleSend("Dame un WOD de Cross Training del día adaptado a mi nivel.")} />
+                            <QuickAction label="HYROX / Hybrid" onClick={() => handleSend("Dame una sesión de entrenamiento estilo HYROX / Hybrid para mi nivel.")} />
+                            <QuickAction label="OCR" onClick={() => handleSend("Dame un entrenamiento de OCR con carrera y agarre.")} />
+                            <QuickAction label="Running" onClick={() => handleSend("Dame un plan de Running para hoy según mi fatiga.")} />
+                            <QuickAction label="Calistenia" onClick={() => handleSend("Entrenamiento de Calistenia solo con peso corporal.")} />
                             <QuickAction label="Gym" onClick={() => handleSend("Rutina de Gym (Musculación) completa.")} />
-                            <div className="w-px h-6 bg-white/10 mx-2 shrink-0 self-center" />
-                            <QuickAction label="Tren Inferior" onClick={() => handleSend("Dame un entrenamiento de piernas")} />
-                            <QuickAction label="Empuje (Push)" onClick={() => handleSend("Crea un entrenamiento de pecho, hombros y tríceps")} />
-                            <QuickAction label="Tracción (Pull)" onClick={() => handleSend("Entrenamiento de espalda y bíceps")} />
+                            <div className="w-px h-6 bg-border mx-1 shrink-0 self-center" />
+                            <QuickAction label="Tren Inferior" onClick={() => handleSend("Dame un entrenamiento de piernas adaptado a mis marcas.")} />
+                            <QuickAction label="Empuje (Push)" onClick={() => handleSend("Crea un entrenamiento de pecho, hombros y tríceps.")} />
+                            <QuickAction label="Tracción (Pull)" onClick={() => handleSend("Entrenamiento de espalda y bíceps.")} />
                         </div>
                     )}
 
                     {/* Input Area */}
-                    <div className="p-4 bg-black border-t border-white/10">
+                    <div className="p-4 bg-card border-t border-border">
                         {dailyLimitReached ? (
-                            <div className="flex items-center gap-3 bg-white/5 border border-white/10 rounded-xl px-4 py-3">
+                            <div className="flex flex-wrap items-center gap-3 bg-muted/50 border border-border rounded-xl px-4 py-3">
                                 <Clock className="w-4 h-4 text-brand-red shrink-0" />
-                                <p className="text-[11px] font-bold text-gray-500 uppercase tracking-widest flex-1">
-                                    Misión del día completada · Vuelve mañana
+                                <p className="text-[11px] font-bold text-muted-foreground uppercase tracking-widest flex-1">
+                                    Consultas de hoy completadas · Vuelve mañana o conecta con un coach humano
                                 </p>
-                                <span className="text-[10px] font-black text-brand-red uppercase tracking-widest">🔒 1/día</span>
+                                <Link
+                                    href="/dashboard/gyms?type=personal_trainer"
+                                    className="text-[10px] font-black text-brand-red uppercase tracking-widest hover:underline"
+                                >
+                                    Ver Profesionales →
+                                </Link>
                             </div>
                         ) : (
                             <div className="relative flex items-center gap-2">
@@ -455,17 +535,18 @@ export default function CoachPage() {
                                             handleSend();
                                         }
                                     }}
-                                    placeholder="Dile al Coach qué quieres entrenar..."
+                                    placeholder="Pregúntale al Coach sobre tu entreno, tus PRs o tu recuperación..."
                                     disabled={isTyping}
-                                    className="w-full bg-brand-gray border border-white/10 text-white placeholder:text-gray-600 text-sm rounded-xl py-3 pl-4 pr-14 focus:outline-none focus:border-brand-red/50 focus:ring-1 focus:ring-brand-red/30 transition-all disabled:opacity-50"
+                                    className="w-full bg-background border border-border text-foreground placeholder:text-muted-foreground text-sm rounded-xl py-3 pl-4 pr-14 focus:outline-none focus:border-brand-red/50 focus:ring-1 focus:ring-brand-red/30 transition-all disabled:opacity-50"
                                 />
                                 <button
                                     onClick={() => handleSend()}
+                                    aria-label="Enviar consulta al Coach"
                                     className={clsx(
                                         "absolute right-2 p-2.5 rounded-xl text-white transition-all duration-200",
                                         input.trim() && !isTyping
                                             ? "bg-brand-red hover:bg-red-600 hover:scale-105 active:scale-95 shadow-[0_0_12px_rgba(220,38,38,0.4)]"
-                                            : "bg-white/5 cursor-not-allowed opacity-40"
+                                            : "bg-muted text-muted-foreground cursor-not-allowed opacity-50"
                                     )}
                                     disabled={!input.trim() || isTyping}
                                 >
@@ -476,13 +557,13 @@ export default function CoachPage() {
                     </div>
                 </>
             ) : (
-                <div className="flex-1 overflow-y-auto p-8 space-y-10 bg-black/40 relative">
-                    <div className="grid md:grid-cols-2 gap-8">
-                        <div className="bg-brand-gray/40 border border-white/5 p-6 rounded-3xl relative overflow-hidden group">
+                <div className="flex-1 overflow-y-auto p-6 sm:p-8 space-y-8 bg-background/50 relative">
+                    <div className="grid md:grid-cols-2 gap-6 sm:gap-8">
+                        <div className="bg-card border border-border p-6 rounded-3xl relative overflow-hidden group">
                             <div className="absolute top-0 right-0 p-4 text-brand-red/5 group-hover:text-brand-red/10 transition-colors">
                                 <BarChart2 className="w-20 h-20" />
                             </div>
-                            <h3 className="text-xs font-black text-gray-500 uppercase tracking-widest mb-6 flex items-center gap-2">
+                            <h3 className="text-xs font-black text-muted-foreground uppercase tracking-widest mb-6 flex items-center gap-2">
                                 <Activity className="w-3 h-3 text-brand-red" /> Progresión de Volumen
                             </h3>
 
@@ -493,25 +574,27 @@ export default function CoachPage() {
                                             className="w-full bg-brand-red/20 border border-brand-red/30 rounded-t-lg transition-all group-hover/bar:bg-brand-red group-hover/bar:shadow-[0_0_15px_rgba(220,38,38,0.5)]"
                                             style={{ height: `${Math.min((s.total_volume_kg / 5000) * 100, 100)}%` }}
                                         />
-                                        <span className="text-[8px] text-gray-600 font-bold uppercase">{new Date(s.created_at).toLocaleDateString('es-ES', { weekday: 'short' })}</span>
+                                        <span className="text-[8px] text-muted-foreground font-bold uppercase">{new Date(s.created_at).toLocaleDateString('es-ES', { weekday: 'short' })}</span>
                                     </div>
                                 )) : (
-                                    <div className="w-full h-full flex items-center justify-center text-gray-500 text-[10px] uppercase font-bold">Sin sesiones registradas</div>
+                                    <div className="w-full h-full flex items-center justify-center text-muted-foreground text-[10px] uppercase font-bold">Sin sesiones registradas</div>
                                 )}
                             </div>
                         </div>
 
                         <div className="space-y-6">
-                            <div className="bg-brand-gray/40 border border-white/5 p-6 rounded-3xl">
-                                <h3 className="text-xs font-black text-gray-500 uppercase tracking-widest mb-4">Análisis del Coach</h3>
+                            <div className="bg-card border border-border p-6 rounded-3xl">
+                                <h3 className="text-xs font-black text-muted-foreground uppercase tracking-widest mb-4">Análisis del Coach</h3>
                                 <div className="space-y-4">
                                     <div className="flex items-start gap-3">
                                         <div className="p-2 bg-green-500/10 rounded-lg">
                                             <TrendingUp className="w-4 h-4 text-green-500" />
                                         </div>
                                         <div>
-                                            <p className="text-xs text-white font-bold italic uppercase tracking-tight">Consistencia Alta</p>
-                                            <p className="text-[10px] text-gray-500">Rendimiento óptimo esta semana.</p>
+                                            <p className="text-xs text-foreground font-bold italic uppercase tracking-tight">Consistencia</p>
+                                            <p className="text-[11px] text-muted-foreground">
+                                                {ragSummary ? `${ragSummary.sourcesCount.workouts} sesiones registradas en los últimos 30 días.` : 'Rendimiento monitorizado esta semana.'}
+                                            </p>
                                         </div>
                                     </div>
                                     <div className="flex items-start gap-3">
@@ -519,23 +602,23 @@ export default function CoachPage() {
                                             <Award className="w-4 h-4 text-yellow-500" />
                                         </div>
                                         <div>
-                                            <p className="text-xs text-white font-bold italic uppercase tracking-tight">{prs.length} Récords Alcanzados</p>
-                                            <p className="text-[10px] text-gray-500">Tus niveles de fuerza están rompiendo límites.</p>
+                                            <p className="text-xs text-foreground font-bold italic uppercase tracking-tight">{ragSummary?.sourcesCount.prs ?? prs.length} Récords Registrados</p>
+                                            <p className="text-[11px] text-muted-foreground">El Coach usa tus marcas reales para sugerir cargas sin inventar datos.</p>
                                         </div>
                                     </div>
                                 </div>
                             </div>
 
-                            <div className="bg-brand-gray/40 border border-white/5 p-6 rounded-3xl">
-                                <h3 className="text-xs font-black text-gray-500 uppercase tracking-widest mb-4">Protocolo de Fatiga</h3>
+                            <div className="bg-card border border-border p-6 rounded-3xl">
+                                <h3 className="text-xs font-black text-muted-foreground uppercase tracking-widest mb-4">Protocolo de Fatiga</h3>
                                 <div className="space-y-4">
                                     <div className="flex justify-between items-end mb-2">
                                         <span className={clsx("text-xs font-black uppercase italic", stats.fatigue > 80 ? "text-brand-red" : stats.fatigue > 50 ? "text-yellow-500" : "text-green-500")}>
                                             {stats.fatigue > 80 ? "RECUPERACIÓN CRÍTICA" : stats.fatigue > 50 ? "ESTRÉS ACUMULADO" : "ESTADO ÓPTIMO"}
                                         </span>
-                                        <span className="text-[10px] text-gray-500 font-bold">{stats.fatigue}% ACUMULADO</span>
+                                        <span className="text-[10px] text-muted-foreground font-bold">{stats.fatigue}% ACUMULADO</span>
                                     </div>
-                                    <div className="h-2 w-full bg-white/5 rounded-full overflow-hidden border border-white/5">
+                                    <div className="h-2 w-full bg-muted rounded-full overflow-hidden border border-border">
                                         <div
                                             className={clsx("h-full transition-all duration-1000", stats.fatigue > 80 ? "bg-brand-red" : stats.fatigue > 50 ? "bg-yellow-500" : "bg-green-500")}
                                             style={{ width: `${stats.fatigue}%` }}
@@ -555,7 +638,7 @@ function QuickAction({ label, onClick }: { label: string, onClick: () => void })
     return (
         <button
             onClick={onClick}
-            className="whitespace-nowrap bg-white/5 border border-white/10 px-4 py-2 rounded-full text-[10px] font-black uppercase tracking-widest text-gray-400 hover:text-white hover:bg-brand-red hover:border-brand-red transition-all"
+            className="whitespace-nowrap bg-card border border-border px-3.5 py-2 rounded-full text-[10px] font-black uppercase tracking-widest text-muted-foreground hover:text-white hover:bg-brand-red hover:border-brand-red transition-all"
         >
             {label}
         </button>

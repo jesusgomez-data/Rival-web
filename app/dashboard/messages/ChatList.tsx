@@ -205,8 +205,8 @@ export default function ChatList({ conversations, activeId, onSearch, onSelect, 
     const [myStatus, setMyStatus] = useState('')
     const [favOpen, setFavOpen] = useState(true)
     const [onlineOpen, setOnlineOpen] = useState(true)
-    const [offlineOpen, setOfflineOpen] = useState(false)
-    const [groupsOpen, setGroupsOpen] = useState(false)
+    const [offlineOpen, setOfflineOpen] = useState(true)
+    const [groupsOpen, setGroupsOpen] = useState(true)
 
     // Separate conversations
     const groups = conversations.filter(c => c.is_group)
@@ -254,7 +254,7 @@ export default function ChatList({ conversations, activeId, onSearch, onSelect, 
                     </div>
 
                     {/* New chat button */}
-                    <button onClick={onNewChat}
+                    <button onClick={onNewChat} title="Nuevo chat" aria-label="Nuevo chat"
                         className="w-9 h-9 rounded-xl bg-brand-red flex items-center justify-center shadow-glow hover:bg-red-600 active:scale-90 transition-all shrink-0">
                         <Plus className="w-4 h-4 text-white" />
                     </button>
@@ -269,7 +269,7 @@ export default function ChatList({ conversations, activeId, onSearch, onSelect, 
                             onChange={e => onSearch(e.target.value)}
                             className={clsx("flex-1 bg-transparent text-sm focus:outline-none font-medium", dk ? "text-white/80 placeholder:text-white/20" : "text-gray-700 placeholder:text-gray-400")}
                         />
-                        <button onClick={onNewGroup} className={clsx("shrink-0 hover:text-brand-red transition-colors", dk ? "text-white/20" : "text-gray-400")}>
+                        <button onClick={onNewGroup} title="Crear grupo" aria-label="Crear grupo" className={clsx("shrink-0 hover:text-brand-red transition-colors", dk ? "text-white/30" : "text-gray-400")}>
                             <Users className="w-4 h-4" />
                         </button>
                     </div>
