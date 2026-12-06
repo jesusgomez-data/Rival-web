@@ -209,6 +209,11 @@ export default function ProfilePage() {
     // New state for upcoming trial reminder
     const [upcomingTrial, setUpcomingTrial] = useState<any>(null);
     const [athleteStats, setAthleteStats] = useState<any>(null);
+    const [followersCount, setFollowersCount] = useState<number>(0);
+    const [followingCount, setFollowingCount] = useState<number>(0);
+    const [followModal, setFollowModal] = useState<'followers' | 'following' | null>(null);
+    const [followList, setFollowList] = useState<any[]>([]);
+    const [loadingFollowList, setLoadingFollowList] = useState(false);
 
     // Badges & Gear
     const [userBadges, setUserBadges] = useState<any[]>([]);
@@ -361,6 +366,14 @@ export default function ProfilePage() {
             checkAndAwardBadges(data.id).catch((e) => console.warn("Error awarding badges:", e));
             seedDemoGear(data.id).catch((e) => console.warn("Error seeding gear:", e));
             getAthleteIdentityData(data.id).then(setIdentityData).catch((e) => console.warn("Error identity data:", e));
+
+            Promise.all([
+                supabase.from('follows').select('id', { count: 'exact', head: true }).eq('following_id', data.id),
+                supabase.from('follows').select('id', { count: 'exact', head: true }).eq('follower_id', data.id),
+            ]).then(([followersRes, followingRes]) => {
+                setFollowersCount(followersRes.count || 0);
+                setFollowingCount(followingRes.count || 0);
+            }).catch(() => {});
 
             const [stats, prSetsRes, workoutsRes, postsRes, orgs, badgesRes, gearRes] = await Promise.all([
                 getCombatStats(data.id),
@@ -1094,14 +1107,61 @@ export default function ProfilePage() {
                                         &ldquo;{formData.bio}&rdquo;
                                     </p>
                                 )}
+
+                                {/* Seguidores & Seguidos */}
+                                <div className="flex items-center gap-4 pt-1.5">
+                                    <button
+                                        type="button"
+                                        onClick={async () => {
+                                            if (!profile?.id) return;
+                                            setFollowModal('followers');
+                                            setLoadingFollowList(true);
+                                            setFollowList([]);
+                                            const { data: rows } = await supabase
+                                                .from('follows')
+                                                .select('follower:follower_id(id, full_name, username, avatar_url)')
+                                                .eq('following_id', profile.id)
+                                                .limit(100);
+                                            setFollowList((rows || []).map((r: any) => Array.isArray(r.follower) ? r.follower[0] : r.follower).filter(Boolean));
+                                            setLoadingFollowList(false);
+                                        }}
+                                        className="flex items-baseline gap-1.5 text-left hover:opacity-80 transition-opacity cursor-pointer"
+                                    >
+                                        <span className="text-sm font-heading font-black text-white tabular-nums">{followersCount}</span>
+                                        <span className="text-[11px] font-medium text-gray-400">Seguidores</span>
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={async () => {
+                                            if (!profile?.id) return;
+                                            setFollowModal('following');
+                                            setLoadingFollowList(true);
+                                            setFollowList([]);
+                                            const { data: rows } = await supabase
+                                                .from('follows')
+                                                .select('following:following_id(id, full_name, username, avatar_url)')
+                                                .eq('follower_id', profile.id)
+                                                .limit(100);
+                                            setFollowList((rows || []).map((r: any) => Array.isArray(r.following) ? r.following[0] : r.following).filter(Boolean));
+                                            setLoadingFollowList(false);
+                                        }}
+                                        className="flex items-baseline gap-1.5 text-left hover:opacity-80 transition-opacity cursor-pointer"
+                                    >
+                                        <span className="text-sm font-heading font-black text-white tabular-nums">{followingCount}</span>
+                                        <span className="text-[11px] font-medium text-gray-400">Seguidos</span>
+                                    </button>
+                                </div>
                             </div>
                         </div>
 
-                        {/* Top ID Actions & OVR (clean & unified) */}
+                        {/* Top ID Actions & Rating (clean & unified) */}
                         <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-stretch sm:items-center gap-2 w-full sm:w-auto justify-start sm:justify-end pt-2 sm:pt-0">
                             {/* Overall Rating */}
-                            <div className="bg-black/60 border border-white/10 px-3 py-2 rounded-xl flex items-center justify-center gap-2">
-                                <span className="text-[9px] font-mono font-bold uppercase tracking-widest text-gray-400">OVR</span>
+                            <div
+                                title="Valoración global del atleta (50–99) basada en potencia, resistencia, agilidad, constancia y racha"
+                                className="bg-black/60 border border-white/10 px-3 py-2 rounded-xl flex items-center justify-center gap-2 cursor-help"
+                            >
+                                <span className="text-[9px] font-mono font-bold uppercase tracking-widest text-gray-400">RATING</span>
                                 <span className="text-lg sm:text-xl font-heading font-black italic text-white leading-none tabular-nums">{overallRating}</span>
                             </div>
 
@@ -1986,6 +2046,63 @@ export default function ProfilePage() {
                             >
                                 Cerrar
                             </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+            {/* Followers / Following Modal */}
+            {followModal && (
+                <div
+                    className="fixed inset-0 z-[100] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
+                    onClick={() => setFollowModal(null)}
+                >
+                    <div
+                        className="bg-card border border-border rounded-2xl w-full max-w-md max-h-[75vh] flex flex-col overflow-hidden shadow-2xl"
+                        onClick={e => e.stopPropagation()}
+                    >
+                        <div className="px-5 py-4 border-b border-border flex items-center justify-between">
+                            <h3 className="text-sm font-heading font-black uppercase tracking-wider text-foreground">
+                                {followModal === 'followers' ? `Seguidores (${followersCount})` : `Seguidos (${followingCount})`}
+                            </h3>
+                            <button
+                                type="button"
+                                onClick={() => setFollowModal(null)}
+                                className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+                            >
+                                <X className="w-4 h-4" />
+                            </button>
+                        </div>
+                        <div className="flex-1 overflow-y-auto p-3 space-y-1.5 custom-scrollbar">
+                            {loadingFollowList ? (
+                                <div className="py-10 flex justify-center">
+                                    <Loader2 className="w-5 h-5 animate-spin text-brand-red" />
+                                </div>
+                            ) : followList.length === 0 ? (
+                                <p className="py-10 text-center text-xs text-muted-foreground">
+                                    {followModal === 'followers' ? 'Todavía no tienes seguidores.' : 'Todavía no sigues a ningún atleta.'}
+                                </p>
+                            ) : (
+                                followList.map((u: any) => (
+                                    <Link
+                                        key={u.id}
+                                        href={u.username ? `/dashboard/profile/${u.username}` : '#'}
+                                        onClick={() => setFollowModal(null)}
+                                        className="flex items-center gap-3 p-2.5 rounded-xl hover:bg-muted/50 transition-colors"
+                                    >
+                                        {u.avatar_url ? (
+                                            <img src={u.avatar_url} alt="" className="w-9 h-9 rounded-lg object-cover border border-border shrink-0" />
+                                        ) : (
+                                            <div className="w-9 h-9 rounded-lg bg-muted border border-border flex items-center justify-center text-xs font-bold text-foreground shrink-0">
+                                                {(u.full_name || u.username || 'A')[0]}
+                                            </div>
+                                        )}
+                                        <div className="min-w-0">
+                                            <p className="text-sm font-bold text-foreground truncate">{u.full_name || 'Atleta'}</p>
+                                            <p className="text-xs font-mono text-muted-foreground truncate">@{u.username || 'usuario'}</p>
+                                        </div>
+                                    </Link>
+                                ))
+                            )}
                         </div>
                     </div>
                 </div>
