@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { UserPlus, UserMinus, Loader2 } from "lucide-react";
 import { toggleFollow } from "./follows-actions";
+import { showToast } from "@/components/GlobalToast";
 import clsx from "clsx";
 
 interface FollowButtonProps {
@@ -31,20 +32,16 @@ export default function FollowButton({ targetId, isFollowingInitial, variant = '
             if (result.error) {
                 setIsFollowing(previousState);
                 onToggle?.(previousState);
-                alert("Error: " + result.error);
+                showToast("Error: " + result.error, "error");
             } else if (typeof result.following === 'boolean') {
                 setIsFollowing(result.following);
                 onToggle?.(result.following);
             }
         } catch (e) {
-            // Si el server action lanzaba una excepción sin capturar (en vez
-            // de devolver { error }), esto se quedaba como una promesa
-            // rechazada sin manejar: el estado optimista nunca se revertía
-            // ni se avisaba de nada — el botón parecía funcionar pero no.
             console.error('[FollowButton] toggleFollow threw:', e);
             setIsFollowing(previousState);
             onToggle?.(previousState);
-            alert('No se pudo actualizar el follow. Inténtalo de nuevo.');
+            showToast('No se pudo actualizar el seguimiento. Inténtalo de nuevo.', 'error');
         }
 
         setIsPending(false);
