@@ -6,11 +6,12 @@ import { createClient } from '@/utils/supabase/client'
 import {
     Calendar, Clock, Euro, MessageSquare, Star, Check, X,
     Briefcase, ChevronRight, ArrowUpRight, Edit, BanknoteIcon,
-    AlertCircle, CheckCircle2, Loader2, TrendingUp, Users
+    AlertCircle, CheckCircle2, Loader2, TrendingUp, Users,
+    MapPin, Share2, Plus, Wallet
 } from 'lucide-react'
 import { acceptServiceBooking, rejectServiceBooking } from '@/app/dashboard/gyms/professional-service-actions'
 import { getProfessionalBalance, requestPayout } from '@/app/dashboard/gyms/payout-actions'
-import { getTypeLabel, getTypeIcon, SERVICE_MODALITIES, BOOKING_STATUS_LABELS } from '@/lib/professional-types'
+import { getTypeLabel, SERVICE_MODALITIES, BOOKING_STATUS_LABELS } from '@/lib/professional-types'
 import CenterOnboardingChecklist from './CenterOnboardingChecklist'
 
 interface Props {
@@ -34,36 +35,54 @@ export default function ProfessionalDashboard({ id, centerDetails, userRole }: P
     const [rejectModal, setRejectModal] = useState<any | null>(null)
     const [rejectReason, setRejectReason] = useState('')
     const [toast, setToast] = useState<string | null>(null)
-    const [stripeBalance, setStripeBalance] = useState<{available: number, pending: number} | null>(null)
+    const [copiedLink, setCopiedLink] = useState(false)
+    const [stripeBalance, setStripeBalance] = useState<{ available: number; pending: number } | null>(null)
     const [showPayoutModal, setShowPayoutModal] = useState(false)
     const [payoutAmount, setPayoutAmount] = useState<string>('')
     const [payoutLoading, setPayoutLoading] = useState(false)
 
     const typeLabel = getTypeLabel(centerDetails?.center_type)
-    const typeIcon  = getTypeIcon(centerDetails?.center_type)
     const isOwner   = userRole === 'owner' || userRole === 'head_coach'
+    const todayLabel = new Date().toLocaleDateString('es-ES', {
+        weekday: 'long',
+        day: 'numeric',
+        month: 'long',
+    })
 
-    function showToast(msg: string) { setToast(msg); setTimeout(() => setToast(null), 3000) }
+    function showToast(msg: string) {
+        setToast(msg)
+        setTimeout(() => setToast(null), 3200)
+    }
+
+    async function handleShareProfile() {
+        try {
+            const url = `${window.location.origin}/trainer/${id}`
+            await navigator.clipboard.writeText(url)
+            setCopiedLink(true)
+            showToast('Enlace de perfil copiado')
+            setTimeout(() => setCopiedLink(false), 2000)
+        } catch {
+            showToast('No se pudo copiar el enlace')
+        }
+    }
 
     useEffect(() => { loadAll() }, [id])
 
     async function loadAll() {
         setLoading(true)
-        const todayStart = new Date(); todayStart.setHours(0,0,0,0)
-        const todayEnd   = new Date(); todayEnd.setHours(23,59,59,999)
-        const monthStart = new Date(); monthStart.setDate(1); monthStart.setHours(0,0,0,0)
+        const todayStart = new Date(); todayStart.setHours(0, 0, 0, 0)
+        const todayEnd   = new Date(); todayEnd.setHours(23, 59, 59, 999)
+        const monthStart = new Date(); monthStart.setDate(1); monthStart.setHours(0, 0, 0, 0)
 
         const [
             pendingRes, todayRes, servicesRes,
             reviewsRes, revenueRes, chatsRes, orgRes
         ] = await Promise.all([
-            // Pending requests
             supabase.from('service_bookings')
                 .select('*, client:client_id(full_name, avatar_url, username)')
                 .eq('professional_id', id).eq('status', 'pending')
                 .order('created_at', { ascending: false }).limit(10),
 
-            // Today's bookings (accepted/paid)
             supabase.from('service_bookings')
                 .select('*, client:client_id(full_name, avatar_url)')
                 .eq('professional_id', id)
@@ -72,29 +91,24 @@ export default function ProfessionalDashboard({ id, centerDetails, userRole }: P
                 .lte('scheduled_at', todayEnd.toISOString())
                 .order('scheduled_at', { ascending: true }),
 
-            // My services
             supabase.from('professional_services')
                 .select('*').eq('organization_id', id)
                 .eq('is_active', true).order('created_at'),
 
-            // Reviews
             supabase.from('service_reviews')
                 .select('rating').eq('professional_id', id),
 
-            // Revenue this month
             supabase.from('service_bookings')
                 .select('professional_payout_amount')
                 .eq('professional_id', id)
                 .in('status', ['completed', 'paid_out'])
                 .gte('completed_at', monthStart.toISOString()),
 
-            // Active chats
             supabase.from('service_conversations')
                 .select('*, booking:booking_id(service_name, client_id, status, client:client_id(full_name, avatar_url))')
                 .eq('professional_id', id)
                 .order('last_message_at', { ascending: false }).limit(5),
 
-            // Stripe status
             supabase.from('organizations')
                 .select('stripe_onboarding_complete').eq('id', id).single(),
         ])
@@ -114,11 +128,6 @@ export default function ProfessionalDashboard({ id, centerDetails, userRole }: P
 
         setActiveChats(chatsRes.data ?? [])
         setStripeReady(orgRes.data?.stripe_onboarding_complete ?? false)
-
-        // El resto del panel ya está listo para pintarse: no bloquear el
-        // spinner principal esperando a Stripe (llamada externa, mucho más
-        // lenta que las consultas a Supabase de arriba). El saldo aparece
-        // en cuanto llega, por separado.
         setLoading(false)
 
         if (orgRes.data?.stripe_onboarding_complete) {
@@ -136,7 +145,7 @@ export default function ProfessionalDashboard({ id, centerDetails, userRole }: P
         if (res.error) showToast(res.error)
         else {
             setPending(p => p.filter(b => b.id !== booking.id))
-            showToast('Reserva aceptada ✓')
+            showToast('Reserva aceptada')
         }
         setProcessing(null)
     }
@@ -149,7 +158,8 @@ export default function ProfessionalDashboard({ id, centerDetails, userRole }: P
         else {
             setPending(p => p.filter(b => b.id !== rejectModal.id))
             showToast('Solicitud rechazada')
-            setRejectModal(null); setRejectReason('')
+            setRejectModal(null)
+            setRejectReason('')
         }
         setProcessing(null)
     }
@@ -167,7 +177,7 @@ export default function ProfessionalDashboard({ id, centerDetails, userRole }: P
             showToast('Retiro solicitado con éxito')
             setShowPayoutModal(false)
             setPayoutAmount('')
-            loadAll() // refresh balance
+            loadAll()
         }
         setPayoutLoading(false)
     }
@@ -179,19 +189,15 @@ export default function ProfessionalDashboard({ id, centerDetails, userRole }: P
         try { return new Date(iso).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }) } catch { return '' }
     }
 
-    const kpis = [
-        { label: 'Solicitudes',  value: loading ? '…' : pending.length,    sub: 'requieren acción', color: 'text-yellow-400', bg: 'bg-yellow-500/10', icon: AlertCircle, warn: pending.length > 0 },
-        { label: 'Agenda hoy',   value: loading ? '…' : todayBookings.length, sub: 'sesiones confirmadas', color: 'text-blue-400', bg: 'bg-blue-500/10', icon: Calendar },
-        { label: 'Saldo', value: loading ? '…' : `€${(stripeBalance?.available || 0).toFixed(2)}`, sub: stripeBalance?.pending ? `€${stripeBalance.pending.toFixed(2)} en proceso` : 'disponible para retirar', color: 'text-green-400', bg: 'bg-green-500/10', icon: Euro },
-        { label: 'Valoración',   value: loading ? '…' : (avgRating ? avgRating.toFixed(1) : '—'), sub: `${reviewCount} reseña${reviewCount !== 1 ? 's' : ''}`, color: 'text-yellow-400', bg: 'bg-yellow-500/10', icon: Star },
-    ]
+    const availableBalance = stripeBalance?.available ?? 0
 
     return (
-        <div className="px-4 py-6 max-w-7xl mx-auto space-y-6 animate-fade-in">
+        <div className="px-4 sm:px-6 py-6 max-w-7xl mx-auto space-y-6 animate-fade-in">
 
             {toast && (
-                <div className="fixed top-4 right-4 z-50 bg-green-500/90 text-white px-4 py-2.5 rounded-xl font-bold text-sm shadow-xl animate-fade-in">
-                    {toast}
+                <div className="fixed bottom-6 right-6 z-50 bg-card border border-border border-l-2 border-l-brand-red text-foreground px-4 py-3 rounded-xl font-bold text-xs shadow-2xl flex items-center gap-2.5 animate-fade-in">
+                    <CheckCircle2 className="w-4 h-4 text-brand-red shrink-0" />
+                    <span>{toast}</span>
                 </div>
             )}
 
@@ -211,88 +217,194 @@ export default function ProfessionalDashboard({ id, centerDetails, userRole }: P
                 />
             )}
 
-            {/* ── HEADER ─────────────────────────────────────────────────────── */}
-            <div className="relative rounded-3xl overflow-hidden border border-border min-h-[130px]">
+            {/* ── EXECUTIVE HERO HEADER ──────────────────────────────────────── */}
+            <div className="dark-section relative rounded-2xl overflow-hidden border border-border bg-zinc-950">
                 {centerDetails.cover_photo_url
-                    ? <img src={centerDetails.cover_photo_url} className="absolute inset-0 w-full h-full object-cover opacity-20" alt="" />
-                    : <div className="absolute inset-0 bg-gradient-to-br from-brand-red/10 via-background to-muted" />
+                    ? <img src={centerDetails.cover_photo_url} className="absolute inset-0 w-full h-full object-cover opacity-25" alt="" />
+                    : <div className="absolute inset-0 bg-gradient-to-br from-brand-red/15 via-zinc-950 to-zinc-900" />
                 }
-                <div className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/50 to-transparent" />
+                <div className="absolute inset-0 bg-gradient-to-r from-black/85 via-black/60 to-black/30" />
 
-                <div className="relative z-10 p-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-                    <div className="flex items-center gap-4">
+                <div className="relative z-10 p-5 sm:p-6 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-5">
+                    <div className="flex items-center gap-4 min-w-0">
                         {centerDetails.logo_url
-                            ? <img src={centerDetails.logo_url} className="w-16 h-16 rounded-2xl object-cover border-2 border-white/10 shadow-xl shrink-0" alt={centerDetails.name} />
-                            : <div className="w-16 h-16 rounded-2xl bg-brand-red/20 border border-brand-red/30 flex items-center justify-center text-brand-red text-3xl shrink-0">
-                                {typeIcon}
+                            ? <img src={centerDetails.logo_url} className="w-14 h-14 sm:w-16 sm:h-16 rounded-xl object-cover border border-white/15 shadow-lg shrink-0" alt={centerDetails.name} />
+                            : <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-xl bg-brand-red/15 border border-brand-red/30 flex items-center justify-center text-brand-red font-heading font-black text-xl shrink-0">
+                                {(centerDetails.name || 'P').slice(0, 2).toUpperCase()}
                               </div>
                         }
-                        <div>
+                        <div className="min-w-0">
                             <div className="flex flex-wrap items-center gap-2 mb-1.5">
-                                <span className="text-[10px] font-mono font-bold uppercase tracking-widest px-2.5 py-1 rounded-md bg-brand-red/15 text-brand-red border border-brand-red/30">
-                                    {typeIcon} {typeLabel}
+                                <span className="text-[10px] font-mono font-bold uppercase tracking-widest px-2.5 py-0.5 rounded-md bg-brand-red/15 text-brand-red border border-brand-red/30">
+                                    {typeLabel}
                                 </span>
                                 {stripeReady
-                                    ? <span className="inline-flex items-center gap-1.5 text-[10px] font-mono font-bold uppercase tracking-wider px-2.5 py-1 rounded-md bg-black/50 backdrop-blur-sm border border-white/15 border-l-2 border-l-emerald-500 text-white/90">
+                                    ? <span className="inline-flex items-center gap-1.5 text-[10px] font-mono font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-md bg-black/50 backdrop-blur-sm border border-white/15 border-l-2 border-l-emerald-500 text-white/90">
                                         Cobros activos
                                       </span>
-                                    : <Link href={`/dashboard/gyms/${id}/settings/billing`} className="inline-flex items-center gap-1.5 text-[10px] font-mono font-bold uppercase tracking-wider px-2.5 py-1 rounded-md bg-black/50 backdrop-blur-sm border border-white/15 border-l-2 border-l-brand-red text-white hover:bg-black/70 transition-colors">
+                                    : <Link href={`/dashboard/gyms/${id}/settings/billing`} className="inline-flex items-center gap-1.5 text-[10px] font-mono font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-md bg-black/50 backdrop-blur-sm border border-white/15 border-l-2 border-l-brand-red text-white hover:bg-black/70 transition-colors">
                                         Configurar cobros
                                       </Link>
                                 }
+                                <span className="hidden sm:inline text-[10px] font-mono uppercase tracking-wider text-white/45 capitalize">
+                                    · {todayLabel}
+                                </span>
                             </div>
-                            <h1 className="text-2xl md:text-3xl font-heading font-black italic uppercase text-white leading-tight">{centerDetails.name}</h1>
+                            <h1 className="text-xl sm:text-2xl md:text-3xl font-heading font-black italic uppercase text-white leading-tight truncate">
+                                {centerDetails.name}
+                            </h1>
                             {(centerDetails.city || centerDetails.country) && (
-                                <p className="text-gray-400 text-sm mt-0.5">📍 {[centerDetails.city, centerDetails.country].filter(Boolean).join(', ')}</p>
+                                <p className="text-white/60 text-xs sm:text-sm mt-1 flex items-center gap-1.5">
+                                    <MapPin className="w-3.5 h-3.5 text-brand-red shrink-0" />
+                                    <span>{[centerDetails.city, centerDetails.country].filter(Boolean).join(', ')}</span>
+                                </p>
                             )}
                         </div>
                     </div>
 
-                    <div className="flex items-center gap-2 flex-wrap">
+                    <div className="flex items-center gap-2 flex-wrap w-full lg:w-auto">
+                        <button
+                            type="button"
+                            onClick={handleShareProfile}
+                            className="bg-white/10 border border-white/15 text-white px-3.5 py-2 rounded-lg font-bold text-xs hover:bg-white/15 transition-colors flex items-center gap-1.5"
+                        >
+                            {copiedLink ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Share2 className="w-3.5 h-3.5" />}
+                            <span>{copiedLink ? 'Copiado' : 'Compartir'}</span>
+                        </button>
                         <Link href={`/trainer/${id}`}
-                            className="bg-white/10 border border-white/15 text-white px-4 py-2.5 rounded-xl font-bold text-sm hover:bg-white/15 transition-all flex items-center gap-2">
-                            <ArrowUpRight className="w-4 h-4" /> Ver perfil
+                            className="bg-white/10 border border-white/15 text-white px-3.5 py-2 rounded-lg font-bold text-xs hover:bg-white/15 transition-colors flex items-center gap-1.5">
+                            <ArrowUpRight className="w-3.5 h-3.5" /> Perfil público
                         </Link>
                         {isOwner && (
                             <Link href={`/trainer/${id}/edit`}
-                                className="bg-white/10 border border-white/15 text-white px-4 py-2.5 rounded-xl font-bold text-sm hover:bg-white/15 transition-all flex items-center gap-2">
-                                <Edit className="w-4 h-4" /> Editar
+                                className="bg-white/10 border border-white/15 text-white px-3.5 py-2 rounded-lg font-bold text-xs hover:bg-white/15 transition-colors flex items-center gap-1.5">
+                                <Edit className="w-3.5 h-3.5" /> Editar
                             </Link>
                         )}
                         <Link href={`/dashboard/gyms/${id}/bookings`}
-                            className="bg-brand-red text-white px-4 py-2.5 rounded-xl font-bold text-sm hover:bg-red-600 transition-all flex items-center gap-2 shadow-[0_0_15px_rgba(220,38,38,0.3)]">
-                            <Calendar className="w-4 h-4" /> Ver reservas
+                            className="bg-brand-red text-white px-4 py-2 rounded-lg font-bold text-xs hover:bg-red-600 transition-colors flex items-center gap-1.5 ml-auto lg:ml-0">
+                            <Calendar className="w-3.5 h-3.5" /> Reservas
                         </Link>
                     </div>
                 </div>
             </div>
 
-            {/* ── KPIs ──────────────────────────────────────────────────────── */}
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                {kpis.map(({ label, value, sub, color, bg, icon: Icon, warn }) => (
-                    <div key={label} className={`bg-card border rounded-2xl p-4 relative overflow-hidden flex flex-col justify-between ${warn ? 'border-yellow-500/30' : 'border-border'}`}>
-                        {warn && <div className="absolute top-0 right-0 w-12 h-12 bg-yellow-500/10 rounded-bl-full" />}
-                        <div className="flex justify-between items-start mb-4">
-                            <div className={`w-9 h-9 rounded-xl ${bg} flex items-center justify-center`}>
-                                <Icon className={`w-4 h-4 ${color}`} />
-                            </div>
-                            {label === 'Saldo' && stripeBalance && (
-                                <button 
-                                    onClick={() => setShowPayoutModal(true)} 
-                                    disabled={stripeBalance.available <= 0}
-                                    className={`text-[10px] uppercase font-bold tracking-widest px-2.5 py-1.5 rounded transition ${stripeBalance.available > 0 ? 'bg-brand-red text-white hover:bg-red-600 shadow-[0_0_10px_rgba(220,38,38,0.3)]' : 'bg-white/5 text-gray-500 cursor-not-allowed'}`}
-                                >
-                                    Retirar
-                                </button>
-                            )}
+            {/* ── QUICK OPERATIONS BAR ───────────────────────────────────────── */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                {[
+                    { label: 'Agenda',      sub: 'Sesiones y huecos',   href: `/dashboard/gyms/${id}/schedule`,         icon: Calendar },
+                    { label: 'Servicios',   sub: 'Tarifas y duración',  href: `/dashboard/gyms/${id}/services`,         icon: Briefcase },
+                    { label: 'Clientes',    sub: 'Historial y fichas',  href: `/dashboard/gyms/${id}/members`,          icon: Users },
+                    { label: 'Facturación', sub: 'Stripe y retiros',    href: `/dashboard/gyms/${id}/settings/billing`, icon: BanknoteIcon },
+                ].map(({ label, sub, href, icon: Icon }) => (
+                    <Link
+                        key={href}
+                        href={href}
+                        className="group flex items-center gap-3 p-3 rounded-xl bg-card border border-border hover:border-brand-red/40 hover:bg-muted/30 transition-all"
+                    >
+                        <div className="w-9 h-9 rounded-lg bg-muted/60 border border-border group-hover:border-brand-red/30 group-hover:bg-brand-red/10 flex items-center justify-center shrink-0 transition-colors">
+                            <Icon className="w-4 h-4 text-muted-foreground group-hover:text-brand-red transition-colors" />
                         </div>
-                        <div>
-                            <p className="text-gray-500 text-[10px] font-bold uppercase tracking-widest">{label}</p>
-                            <p className="text-2xl font-black mt-0.5 text-white">{value}</p>
-                            <p className={`text-xs mt-0.5 ${warn ? 'text-yellow-400 font-bold' : 'text-gray-600'}`}>{sub}</p>
+                        <div className="min-w-0">
+                            <p className="text-foreground font-bold text-xs sm:text-sm truncate">{label}</p>
+                            <p className="text-muted-foreground text-[11px] truncate">{sub}</p>
                         </div>
-                    </div>
+                    </Link>
                 ))}
+            </div>
+
+            {/* ── KPIs (4 EXECUTIVE METRICS) ─────────────────────────────────── */}
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+                {/* 1. Solicitudes */}
+                <Link
+                    href={`/dashboard/gyms/${id}/bookings`}
+                    className={`group bg-card border rounded-xl p-4 flex flex-col justify-between gap-3 hover:bg-muted/30 transition-colors ${pending.length > 0 ? 'border-border border-l-2 border-l-brand-red' : 'border-border'}`}
+                >
+                    <div className="flex items-center justify-between">
+                        <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-muted-foreground">Solicitudes</span>
+                        <AlertCircle className={`w-4 h-4 ${pending.length > 0 ? 'text-brand-red' : 'text-muted-foreground/60'}`} />
+                    </div>
+                    <div>
+                        <p className="text-2xl sm:text-3xl font-heading font-black text-foreground leading-none">
+                            {loading ? '…' : pending.length}
+                        </p>
+                        <p className={`text-xs mt-1.5 ${pending.length > 0 ? 'text-brand-red font-semibold' : 'text-muted-foreground'}`}>
+                            {pending.length > 0 ? 'Requieren respuesta' : 'Todo al día'}
+                        </p>
+                    </div>
+                </Link>
+
+                {/* 2. Agenda hoy */}
+                <Link
+                    href={`/dashboard/gyms/${id}/schedule`}
+                    className="group bg-card border border-border rounded-xl p-4 flex flex-col justify-between gap-3 hover:bg-muted/30 transition-colors"
+                >
+                    <div className="flex items-center justify-between">
+                        <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-muted-foreground">Agenda hoy</span>
+                        <Calendar className="w-4 h-4 text-muted-foreground/60 group-hover:text-brand-red transition-colors" />
+                    </div>
+                    <div>
+                        <p className="text-2xl sm:text-3xl font-heading font-black text-foreground leading-none">
+                            {loading ? '…' : todayBookings.length}
+                        </p>
+                        <p className="text-xs text-muted-foreground mt-1.5">
+                            {todayBookings.length === 1 ? 'sesión confirmada' : 'sesiones confirmadas'}
+                        </p>
+                    </div>
+                </Link>
+
+                {/* 3. Ingresos del mes */}
+                <Link
+                    href={`/dashboard/gyms/${id}/analytics`}
+                    className="group bg-card border border-border rounded-xl p-4 flex flex-col justify-between gap-3 hover:bg-muted/30 transition-colors"
+                >
+                    <div className="flex items-center justify-between">
+                        <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-muted-foreground">Ingresos mes</span>
+                        <TrendingUp className="w-4 h-4 text-muted-foreground/60 group-hover:text-brand-red transition-colors" />
+                    </div>
+                    <div>
+                        <p className="text-2xl sm:text-3xl font-heading font-black text-foreground leading-none">
+                            {loading ? '…' : `€${monthRevenue.toFixed(0)}`}
+                        </p>
+                        <p className="text-xs text-muted-foreground mt-1.5">neto completado</p>
+                    </div>
+                </Link>
+
+                {/* 4. Saldo disponible + Retirar */}
+                <div className="bg-card border border-border rounded-xl p-4 flex flex-col justify-between gap-3">
+                    <div className="flex items-center justify-between gap-2">
+                        <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-muted-foreground">Saldo</span>
+                        {stripeReady ? (
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    setPayoutAmount(availableBalance > 0 ? availableBalance.toFixed(2) : '')
+                                    setShowPayoutModal(true)
+                                }}
+                                disabled={availableBalance <= 0}
+                                className={`text-[10px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded-md border transition-colors ${
+                                    availableBalance > 0
+                                        ? 'bg-brand-red text-white border-brand-red hover:bg-red-600'
+                                        : 'bg-muted/50 text-muted-foreground border-border cursor-not-allowed'
+                                }`}
+                            >
+                                Retirar
+                            </button>
+                        ) : (
+                            <Wallet className="w-4 h-4 text-muted-foreground/60" />
+                        )}
+                    </div>
+                    <div>
+                        <p className="text-2xl sm:text-3xl font-heading font-black text-foreground leading-none">
+                            {loading ? '…' : `€${availableBalance.toFixed(2)}`}
+                        </p>
+                        <p className="text-xs text-muted-foreground mt-1.5">
+                            {stripeBalance?.pending
+                                ? `€${stripeBalance.pending.toFixed(2)} en proceso`
+                                : stripeReady ? 'disponible para retirar' : 'conecta Stripe para cobrar'}
+                        </p>
+                    </div>
+                </div>
             </div>
 
             {/* ── MAIN GRID ──────────────────────────────────────────────────── */}
@@ -309,36 +421,44 @@ export default function ProfessionalDashboard({ id, centerDetails, userRole }: P
                         urgent={pending.length > 0}
                     >
                         {loading ? <Spinner /> : pending.length === 0
-                            ? <EmptyState icon={Check} text="Sin solicitudes pendientes — todo al día" />
-                            : <div className="space-y-2">
+                            ? <EmptyState icon={CheckCircle2} text="Sin solicitudes pendientes — todo al día" />
+                            : <div className="space-y-2.5">
                                 {pending.slice(0, 5).map(booking => {
                                     const client = booking.client || {}
                                     const isProc = processing === booking.id
                                     const modality = SERVICE_MODALITIES.find(m => m.key === booking.modality)
                                     return (
-                                        <div key={booking.id} className="flex flex-col sm:flex-row sm:items-center gap-3 p-3.5 bg-yellow-500/5 border border-yellow-500/15 rounded-2xl">
+                                        <div key={booking.id} className="flex flex-col sm:flex-row sm:items-center gap-3 p-3.5 bg-muted/30 border border-border border-l-2 border-l-brand-red rounded-xl">
                                             <div className="flex items-center gap-3 flex-1 min-w-0">
                                                 {client.avatar_url
-                                                    ? <img src={client.avatar_url} className="w-9 h-9 rounded-xl object-cover shrink-0" alt={client.full_name} />
-                                                    : <div className="w-9 h-9 rounded-xl bg-white/10 flex items-center justify-center font-black text-sm shrink-0">{(client.full_name || '?')[0]}</div>
+                                                    ? <img src={client.avatar_url} className="w-9 h-9 rounded-lg object-cover shrink-0 border border-border" alt={client.full_name} />
+                                                    : <div className="w-9 h-9 rounded-lg bg-muted border border-border flex items-center justify-center font-black text-sm text-foreground shrink-0">{(client.full_name || '?')[0]}</div>
                                                 }
                                                 <div className="min-w-0">
-                                                    <p className="text-white font-bold text-sm truncate">{client.full_name || client.username || 'Cliente'}</p>
-                                                    <p className="text-gray-500 text-xs truncate">
+                                                    <p className="text-foreground font-bold text-sm truncate">{client.full_name || client.username || 'Cliente'}</p>
+                                                    <p className="text-muted-foreground text-xs truncate">
                                                         {booking.service_name} · €{Number(booking.service_price).toFixed(2)}
-                                                        {modality && <> · {modality.icon} {modality.label}</>}
+                                                        {modality && <> · {modality.label}</>}
                                                         {booking.scheduled_at && <> · {fmtDate(booking.scheduled_at)} {fmtTime(booking.scheduled_at)}</>}
                                                     </p>
                                                 </div>
                                             </div>
                                             <div className="flex gap-2 shrink-0">
-                                                <button onClick={() => handleAccept(booking)} disabled={!!isProc}
-                                                    className="flex items-center gap-1.5 px-3.5 py-2 bg-green-500/10 border border-green-500/20 text-green-400 rounded-xl text-xs font-bold hover:bg-green-500/20 transition-colors disabled:opacity-50">
+                                                <button
+                                                    type="button"
+                                                    onClick={() => handleAccept(booking)}
+                                                    disabled={!!isProc}
+                                                    className="flex items-center gap-1.5 px-3.5 py-2 bg-foreground text-background rounded-lg text-xs font-bold hover:opacity-90 transition-opacity disabled:opacity-50"
+                                                >
                                                     {isProc ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />}
                                                     Aceptar
                                                 </button>
-                                                <button onClick={() => { setRejectModal(booking); setRejectReason('') }}
-                                                    className="flex items-center gap-1.5 px-3.5 py-2 bg-red-500/10 border border-red-500/20 text-red-400 rounded-xl text-xs font-bold hover:bg-red-500/20 transition-colors">
+                                                <button
+                                                    type="button"
+                                                    onClick={() => { setRejectModal(booking); setRejectReason('') }}
+                                                    aria-label="Rechazar solicitud"
+                                                    className="flex items-center justify-center px-3 py-2 bg-muted/60 border border-border text-muted-foreground hover:text-brand-red hover:border-brand-red/30 rounded-lg text-xs font-bold transition-colors"
+                                                >
                                                     <X className="w-3.5 h-3.5" />
                                                 </button>
                                             </div>
@@ -350,9 +470,9 @@ export default function ProfessionalDashboard({ id, centerDetails, userRole }: P
                     </Section>
 
                     {/* AGENDA HOY */}
-                    <Section title="Agenda de hoy" icon={Calendar} action={{ label: 'Ver reservas', href: `/dashboard/gyms/${id}/bookings` }}>
+                    <Section title="Agenda de hoy" icon={Calendar} action={{ label: 'Abrir agenda', href: `/dashboard/gyms/${id}/schedule` }}>
                         {loading ? <Spinner /> : todayBookings.length === 0
-                            ? <EmptyState icon={Calendar} text="Sin sesiones confirmadas hoy" />
+                            ? <EmptyState icon={Calendar} text="Sin sesiones confirmadas para hoy" />
                             : <div className="space-y-2">
                                 {todayBookings.map(booking => {
                                     const client = booking.client || {}
@@ -360,26 +480,26 @@ export default function ProfessionalDashboard({ id, centerDetails, userRole }: P
                                     const modality = SERVICE_MODALITIES.find(m => m.key === booking.modality)
                                     return (
                                         <Link key={booking.id} href={`/dashboard/bookings/${booking.id}`}
-                                            className="flex items-center gap-3 p-3.5 bg-white/3 border border-white/8 rounded-2xl hover:border-white/20 transition-all group">
+                                            className="flex items-center gap-3 p-3.5 bg-muted/25 border border-border rounded-xl hover:border-brand-red/30 hover:bg-muted/45 transition-all group">
                                             <div className="w-14 shrink-0 text-center">
-                                                <p className="text-brand-red font-black text-base leading-none">{fmtTime(booking.scheduled_at)}</p>
-                                                <p className="text-gray-600 text-[10px]">{booking.duration_minutes}min</p>
+                                                <p className="text-brand-red font-mono font-black text-sm leading-none">{fmtTime(booking.scheduled_at)}</p>
+                                                <p className="text-muted-foreground font-mono text-[10px] mt-1">{booking.duration_minutes}m</p>
                                             </div>
-                                            <div className="w-px h-8 bg-white/10" />
+                                            <div className="w-px h-8 bg-border shrink-0" />
                                             <div className="flex items-center gap-2.5 flex-1 min-w-0">
                                                 {client.avatar_url
-                                                    ? <img src={client.avatar_url} className="w-8 h-8 rounded-lg object-cover shrink-0" alt={client.full_name} />
-                                                    : <div className="w-8 h-8 rounded-lg bg-brand-red/20 flex items-center justify-center text-brand-red font-black text-xs shrink-0">{(client.full_name || '?')[0]}</div>
+                                                    ? <img src={client.avatar_url} className="w-8 h-8 rounded-lg object-cover shrink-0 border border-border" alt={client.full_name} />
+                                                    : <div className="w-8 h-8 rounded-lg bg-brand-red/10 border border-brand-red/20 flex items-center justify-center text-brand-red font-black text-xs shrink-0">{(client.full_name || '?')[0]}</div>
                                                 }
                                                 <div className="min-w-0">
-                                                    <p className="text-white font-bold text-sm truncate">{client.full_name || 'Cliente'}</p>
-                                                    <p className="text-gray-500 text-xs truncate">{booking.service_name} {modality && `· ${modality.icon}`}</p>
+                                                    <p className="text-foreground font-bold text-sm truncate">{client.full_name || 'Cliente'}</p>
+                                                    <p className="text-muted-foreground text-xs truncate">{booking.service_name}{modality ? ` · ${modality.label}` : ''}</p>
                                                 </div>
                                             </div>
-                                            <span className={`text-[9px] font-black px-2 py-0.5 rounded-full shrink-0 ${status?.color === 'blue' ? 'bg-blue-500/10 text-blue-400' : 'bg-green-500/10 text-green-400'}`}>
+                                            <span className="text-[10px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-muted border border-border text-foreground/80 shrink-0">
                                                 {status?.label}
                                             </span>
-                                            <ChevronRight className="w-4 h-4 text-gray-700 group-hover:text-white shrink-0" />
+                                            <ChevronRight className="w-4 h-4 text-muted-foreground group-hover:text-foreground shrink-0 transition-colors" />
                                         </Link>
                                     )
                                 })}
@@ -388,28 +508,28 @@ export default function ProfessionalDashboard({ id, centerDetails, userRole }: P
                     </Section>
 
                     {/* CONVERSACIONES ACTIVAS */}
-                    <Section title="Chats activos" icon={MessageSquare} action={{ label: 'Ver todos', href: `/dashboard/gyms/${id}/bookings` }}>
+                    <Section title="Mensajes recientes" icon={MessageSquare} action={{ label: 'Ver reservas', href: `/dashboard/gyms/${id}/bookings` }}>
                         {loading ? <Spinner /> : activeChats.length === 0
-                            ? <EmptyState icon={MessageSquare} text="Sin conversaciones activas" />
-                            : <div className="space-y-1.5">
+                            ? <EmptyState icon={MessageSquare} text="Sin conversaciones activas con clientes" />
+                            : <div className="space-y-1">
                                 {activeChats.map((conv: any) => {
                                     const booking = conv.booking || {}
                                     const client  = booking.client || {}
                                     return (
                                         <Link key={conv.id} href={`/dashboard/bookings/${conv.booking_id}`}
-                                            className="flex items-center gap-3 p-3 rounded-xl hover:bg-white/5 transition-colors group">
+                                            className="flex items-center gap-3 p-3 rounded-xl hover:bg-muted/40 transition-colors group">
                                             {client.avatar_url
-                                                ? <img src={client.avatar_url} className="w-9 h-9 rounded-xl object-cover shrink-0" alt={client.full_name} />
-                                                : <div className="w-9 h-9 rounded-xl bg-brand-red/15 flex items-center justify-center text-brand-red font-black text-sm shrink-0">{(client.full_name || '?')[0]}</div>
+                                                ? <img src={client.avatar_url} className="w-9 h-9 rounded-lg object-cover shrink-0 border border-border" alt={client.full_name} />
+                                                : <div className="w-9 h-9 rounded-lg bg-brand-red/10 border border-brand-red/20 flex items-center justify-center text-brand-red font-black text-sm shrink-0">{(client.full_name || '?')[0]}</div>
                                             }
                                             <div className="flex-1 min-w-0">
-                                                <p className="text-white font-bold text-sm truncate">{client.full_name || 'Cliente'}</p>
-                                                <p className="text-gray-500 text-xs truncate">{booking.service_name}</p>
+                                                <p className="text-foreground font-bold text-sm truncate">{client.full_name || 'Cliente'}</p>
+                                                <p className="text-muted-foreground text-xs truncate">{booking.service_name}</p>
                                             </div>
                                             {conv.last_message_at && (
-                                                <p className="text-gray-600 text-[10px] shrink-0">{fmtDate(conv.last_message_at)}</p>
+                                                <p className="text-muted-foreground font-mono text-[10px] shrink-0">{fmtDate(conv.last_message_at)}</p>
                                             )}
-                                            <ChevronRight className="w-3.5 h-3.5 text-gray-700 group-hover:text-white shrink-0" />
+                                            <ChevronRight className="w-3.5 h-3.5 text-muted-foreground group-hover:text-foreground shrink-0 transition-colors" />
                                         </Link>
                                     )
                                 })}
@@ -421,7 +541,7 @@ export default function ProfessionalDashboard({ id, centerDetails, userRole }: P
                 {/* ── RIGHT (1/3) ─────────────────────────────────────────── */}
                 <div className="space-y-5">
 
-                    {/* Stripe Connect banner */}
+                    {/* Stripe Connect status */}
                     {!stripeReady && (
                         <div className="p-5 rounded-xl bg-card border border-border border-l-2 border-l-brand-red space-y-3">
                             <div className="flex items-center gap-2.5">
@@ -455,33 +575,37 @@ export default function ProfessionalDashboard({ id, centerDetails, userRole }: P
                     )}
 
                     {/* Mis servicios */}
-                    <div className="bg-card border border-border rounded-2xl overflow-hidden">
-                        <div className="flex items-center justify-between px-5 py-3.5 border-b border-border">
+                    <div className="bg-card border border-border rounded-xl overflow-hidden">
+                        <div className="flex items-center justify-between px-4 py-3.5 border-b border-border">
                             <div className="flex items-center gap-2">
                                 <Briefcase className="w-4 h-4 text-brand-red" />
-                                <h3 className="text-sm font-black uppercase tracking-wider text-white">Mis Servicios</h3>
+                                <h3 className="text-xs font-heading font-black uppercase tracking-wider text-foreground">Mis Servicios</h3>
                             </div>
-                            <Link href={`/dashboard/gyms/${id}/services`} className="text-xs font-bold text-brand-red hover:underline flex items-center gap-1">
-                                Gestionar <ChevronRight className="w-3 h-3" />
+                            <Link href={`/dashboard/gyms/${id}/services`} className="text-xs font-bold text-brand-red hover:underline flex items-center gap-0.5">
+                                Gestionar <ChevronRight className="w-3.5 h-3.5" />
                             </Link>
                         </div>
-                        <div className="p-3 space-y-1.5">
+                        <div className="p-2.5 space-y-1">
                             {loading ? <Spinner /> : services.length === 0
-                                ? <div className="py-6 text-center">
-                                    <p className="text-gray-500 text-xs mb-3">Aún no tienes servicios publicados</p>
+                                ? <div className="py-6 text-center px-3">
+                                    <p className="text-muted-foreground text-xs mb-3">Aún no tienes servicios publicados</p>
                                     <Link href={`/dashboard/gyms/${id}/services`}
-                                        className="text-xs font-bold text-brand-red hover:underline">
-                                        + Crear primer servicio
+                                        className="inline-flex items-center gap-1 text-xs font-bold text-brand-red hover:underline">
+                                        <Plus className="w-3.5 h-3.5" /> Crear primer servicio
                                     </Link>
                                   </div>
                                 : services.slice(0, 5).map((s: any) => (
-                                    <div key={s.id} className="flex items-center justify-between px-3 py-2.5 rounded-xl hover:bg-white/5 transition-colors">
+                                    <Link
+                                        key={s.id}
+                                        href={`/dashboard/gyms/${id}/services`}
+                                        className="flex items-center justify-between px-3 py-2.5 rounded-lg hover:bg-muted/40 transition-colors"
+                                    >
                                         <div className="min-w-0">
-                                            <p className="text-white text-sm font-bold truncate">{s.name}</p>
-                                            <p className="text-gray-500 text-xs">{s.duration_minutes} min</p>
+                                            <p className="text-foreground text-sm font-bold truncate">{s.name}</p>
+                                            <p className="text-muted-foreground text-xs">{s.duration_minutes} min</p>
                                         </div>
-                                        <span className="text-white font-black text-sm ml-4 shrink-0">€{Number(s.price).toFixed(0)}</span>
-                                    </div>
+                                        <span className="text-foreground font-mono font-bold text-sm ml-4 shrink-0">€{Number(s.price).toFixed(0)}</span>
+                                    </Link>
                                 ))
                             }
                         </div>
@@ -489,78 +613,146 @@ export default function ProfessionalDashboard({ id, centerDetails, userRole }: P
 
                     {/* Disponibilidad */}
                     <Link href={`/dashboard/gyms/${id}/services`}
-                        className="flex items-center gap-3 p-4 bg-card border border-border rounded-2xl hover:border-brand-red/30 transition-all group">
-                        <div className="w-10 h-10 rounded-xl bg-brand-red/10 flex items-center justify-center shrink-0">
-                            <Clock className="w-5 h-5 text-brand-red" />
+                        className="flex items-center gap-3 p-4 bg-card border border-border rounded-xl hover:border-brand-red/40 hover:bg-muted/30 transition-all group">
+                        <div className="w-9 h-9 rounded-lg bg-muted/60 border border-border group-hover:border-brand-red/30 group-hover:bg-brand-red/10 flex items-center justify-center shrink-0 transition-colors">
+                            <Clock className="w-4 h-4 text-muted-foreground group-hover:text-brand-red transition-colors" />
                         </div>
                         <div className="flex-1 min-w-0">
-                            <p className="text-white font-bold text-sm">Disponibilidad</p>
-                            <p className="text-gray-500 text-xs">Configura tus horarios de atención</p>
+                            <p className="text-foreground font-bold text-sm">Disponibilidad</p>
+                            <p className="text-muted-foreground text-xs">Configura tus horarios de atención</p>
                         </div>
-                        <ChevronRight className="w-4 h-4 text-gray-600 group-hover:text-brand-red" />
+                        <ChevronRight className="w-4 h-4 text-muted-foreground group-hover:text-brand-red transition-colors" />
                     </Link>
 
-                    {/* Quick links */}
-                    <div className="bg-card border border-border rounded-2xl overflow-hidden">
-                        <p className="text-[10px] font-black uppercase tracking-widest text-gray-500 px-5 py-3 border-b border-border">Accesos</p>
-                        <div className="p-2 space-y-0.5">
-                            {[
-                                { label: 'Reservas',       href: `/dashboard/gyms/${id}/bookings`,        icon: Calendar },
-                                { label: 'Mis Servicios',  href: `/dashboard/gyms/${id}/services`,        icon: Briefcase },
-                                { label: 'Clientes',       href: `/dashboard/gyms/${id}/members`,         icon: Users },
-                                { label: 'Perfil público', href: `/trainer/${id}`,                        icon: ArrowUpRight },
-                                { label: 'Facturación',    href: `/dashboard/gyms/${id}/settings/billing`,icon: BanknoteIcon },
-                            ].map(({ label, href, icon: Icon }) => (
-                                <Link key={href} href={href}
-                                    className="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-white/5 transition-colors group">
-                                    <Icon className="w-4 h-4 text-gray-500 group-hover:text-brand-red transition-colors shrink-0" />
-                                    <span className="text-white font-medium text-sm">{label}</span>
-                                    <ChevronRight className="w-3.5 h-3.5 text-gray-700 group-hover:text-white ml-auto" />
-                                </Link>
-                            ))}
-                        </div>
-                    </div>
-
-                    {/* Rating summary */}
-                    {reviewCount > 0 && (
-                        <div className="p-4 bg-card border border-border rounded-2xl space-y-2">
+                    {/* Reputación / Valoraciones */}
+                    <div className="p-4 bg-card border border-border rounded-xl space-y-2.5">
+                        <div className="flex items-center justify-between">
                             <div className="flex items-center gap-2">
-                                <Star className="w-4 h-4 text-yellow-400" />
-                                <p className="text-xs font-black uppercase tracking-widest text-gray-500">Valoraciones</p>
+                                <Star className="w-4 h-4 text-brand-red" />
+                                <p className="text-xs font-heading font-black uppercase tracking-wider text-foreground">Reputación</p>
                             </div>
-                            <div className="flex items-end gap-3">
-                                <span className="text-4xl font-black text-white">{avgRating?.toFixed(1)}</span>
-                                <div>
-                                    <div className="flex gap-0.5 mb-0.5">
-                                        {[1,2,3,4,5].map(i => (
-                                            <Star key={i} className={`w-3.5 h-3.5 ${(avgRating || 0) >= i ? 'text-yellow-400 fill-yellow-400' : 'text-gray-700'}`} />
+                            <Link href={`/trainer/${id}`} className="text-[11px] font-bold text-muted-foreground hover:text-foreground transition-colors">
+                                Ver perfil
+                            </Link>
+                        </div>
+                        {reviewCount > 0 ? (
+                            <div className="flex items-end gap-3 pt-1">
+                                <span className="text-3xl font-heading font-black text-foreground leading-none">{avgRating?.toFixed(1)}</span>
+                                <div className="pb-0.5">
+                                    <div className="flex gap-0.5 mb-1">
+                                        {[1, 2, 3, 4, 5].map(i => (
+                                            <Star key={i} className={`w-3.5 h-3.5 ${(avgRating || 0) >= i ? 'text-amber-500 fill-amber-500' : 'text-muted-foreground/30'}`} />
                                         ))}
                                     </div>
-                                    <p className="text-gray-500 text-xs">{reviewCount} reseña{reviewCount !== 1 ? 's' : ''}</p>
+                                    <p className="text-muted-foreground text-xs">{reviewCount} reseña{reviewCount !== 1 ? 's' : ''} verificada{reviewCount !== 1 ? 's' : ''}</p>
                                 </div>
                             </div>
-                        </div>
-                    )}
+                        ) : (
+                            <p className="text-muted-foreground text-xs leading-relaxed">
+                                Todavía no tienes reseñas. Comparte tu perfil público al terminar tus sesiones.
+                            </p>
+                        )}
+                    </div>
                 </div>
             </div>
 
-            {/* Reject Modal */}
+            {/* ── REJECT MODAL ───────────────────────────────────────────────── */}
             {rejectModal && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
-                    <div className="bg-zinc-900 border border-white/10 rounded-3xl p-6 w-full max-w-sm space-y-4 shadow-2xl">
-                        <h3 className="text-white font-black text-lg">Rechazar solicitud</h3>
-                        <textarea value={rejectReason} onChange={e => setRejectReason(e.target.value)}
-                            placeholder="Motivo del rechazo..."
+                    <div className="bg-card border border-border rounded-2xl p-6 w-full max-w-sm space-y-4 shadow-2xl">
+                        <div>
+                            <h3 className="text-foreground font-heading font-black uppercase text-base">Rechazar solicitud</h3>
+                            <p className="text-muted-foreground text-xs mt-1">Indica brevemente el motivo para notificar al cliente.</p>
+                        </div>
+                        <textarea
+                            value={rejectReason}
+                            onChange={e => setRejectReason(e.target.value)}
+                            placeholder="Ej. Horario no disponible, te propongo otro día..."
                             rows={3}
-                            className="w-full bg-black/40 border border-white/10 rounded-xl px-4 py-2.5 text-white text-sm outline-none focus:border-brand-red/50 resize-none" />
-                        <div className="flex gap-3">
-                            <button onClick={() => setRejectModal(null)}
-                                className="flex-1 py-2.5 rounded-xl border border-white/10 text-gray-400 font-bold text-sm hover:bg-white/5 transition-colors">
+                            className="w-full bg-muted/40 border border-border rounded-xl px-3.5 py-2.5 text-foreground placeholder:text-muted-foreground text-sm outline-none focus:border-brand-red/50 resize-none"
+                        />
+                        <div className="flex gap-2.5">
+                            <button
+                                type="button"
+                                onClick={() => setRejectModal(null)}
+                                className="flex-1 py-2.5 rounded-xl border border-border text-muted-foreground font-bold text-xs uppercase tracking-wider hover:bg-muted/50 transition-colors"
+                            >
                                 Cancelar
                             </button>
-                            <button onClick={handleReject} disabled={!rejectReason.trim() || !!processing}
-                                className="flex-1 py-2.5 rounded-xl bg-red-600 text-white font-bold text-sm hover:bg-red-700 transition-colors disabled:opacity-50">
+                            <button
+                                type="button"
+                                onClick={handleReject}
+                                disabled={!rejectReason.trim() || !!processing}
+                                className="flex-1 py-2.5 rounded-xl bg-brand-red text-white font-bold text-xs uppercase tracking-wider hover:bg-red-600 transition-colors disabled:opacity-50"
+                            >
                                 {processing ? <Loader2 className="w-4 h-4 animate-spin mx-auto" /> : 'Rechazar'}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {/* ── PAYOUT MODAL ───────────────────────────────────────────────── */}
+            {showPayoutModal && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+                    <div className="bg-card border border-border rounded-2xl p-6 w-full max-w-sm space-y-4 shadow-2xl">
+                        <div className="flex items-start justify-between gap-2">
+                            <div>
+                                <h3 className="text-foreground font-heading font-black uppercase text-base">Retirar saldo</h3>
+                                <p className="text-muted-foreground text-xs mt-1">
+                                    Disponible: <span className="font-mono font-bold text-foreground">€{availableBalance.toFixed(2)}</span>
+                                </p>
+                            </div>
+                            <button
+                                type="button"
+                                onClick={() => setShowPayoutModal(false)}
+                                className="p-1 text-muted-foreground hover:text-foreground transition-colors"
+                            >
+                                <X className="w-4 h-4" />
+                            </button>
+                        </div>
+
+                        <div className="space-y-2">
+                            <label className="text-[11px] font-mono font-bold uppercase tracking-wider text-muted-foreground">
+                                Importe a retirar (EUR)
+                            </label>
+                            <div className="relative">
+                                <Euro className="w-4 h-4 text-muted-foreground absolute left-3.5 top-1/2 -translate-y-1/2" />
+                                <input
+                                    type="number"
+                                    min="1"
+                                    max={availableBalance}
+                                    step="0.01"
+                                    value={payoutAmount}
+                                    onChange={e => setPayoutAmount(e.target.value)}
+                                    placeholder="0.00"
+                                    className="w-full bg-muted/40 border border-border rounded-xl pl-9 pr-16 py-2.5 text-foreground font-mono font-bold text-sm outline-none focus:border-brand-red/50"
+                                />
+                                <button
+                                    type="button"
+                                    onClick={() => setPayoutAmount(availableBalance.toFixed(2))}
+                                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] font-mono font-bold uppercase text-brand-red hover:underline"
+                                >
+                                    Máx
+                                </button>
+                            </div>
+                        </div>
+
+                        <div className="flex gap-2.5 pt-1">
+                            <button
+                                type="button"
+                                onClick={() => setShowPayoutModal(false)}
+                                className="flex-1 py-2.5 rounded-xl border border-border text-muted-foreground font-bold text-xs uppercase tracking-wider hover:bg-muted/50 transition-colors"
+                            >
+                                Cancelar
+                            </button>
+                            <button
+                                type="button"
+                                onClick={handlePayout}
+                                disabled={payoutLoading || !payoutAmount || parseFloat(payoutAmount) <= 0 || parseFloat(payoutAmount) > availableBalance}
+                                className="flex-1 py-2.5 rounded-xl bg-brand-red text-white font-bold text-xs uppercase tracking-wider hover:bg-red-600 transition-colors disabled:opacity-50"
+                            >
+                                {payoutLoading ? <Loader2 className="w-4 h-4 animate-spin mx-auto" /> : 'Confirmar retiro'}
                             </button>
                         </div>
                     </div>
@@ -572,15 +764,15 @@ export default function ProfessionalDashboard({ id, centerDetails, userRole }: P
 
 function Section({ title, icon: Icon, children, action, urgent }: any) {
     return (
-        <div className={`bg-card border rounded-2xl overflow-hidden ${urgent ? 'border-yellow-500/30' : 'border-border'}`}>
-            <div className="flex items-center justify-between px-5 py-3.5 border-b border-border">
+        <div className={`bg-card border rounded-xl overflow-hidden ${urgent ? 'border-border border-l-2 border-l-brand-red' : 'border-border'}`}>
+            <div className="flex items-center justify-between px-4 sm:px-5 py-3.5 border-b border-border">
                 <div className="flex items-center gap-2">
-                    <Icon className={`w-4 h-4 ${urgent ? 'text-yellow-400' : 'text-brand-red'}`} />
-                    <h3 className="text-sm font-black uppercase tracking-wider text-white">{title}</h3>
+                    <Icon className="w-4 h-4 text-brand-red shrink-0" />
+                    <h3 className="text-xs font-heading font-black uppercase tracking-wider text-foreground">{title}</h3>
                 </div>
                 {action && (
-                    <Link href={action.href} className="text-xs font-bold text-brand-red hover:underline flex items-center gap-1">
-                        {action.label} <ChevronRight className="w-3 h-3" />
+                    <Link href={action.href} className="text-xs font-bold text-brand-red hover:underline flex items-center gap-0.5 shrink-0">
+                        {action.label} <ChevronRight className="w-3.5 h-3.5" />
                     </Link>
                 )}
             </div>
@@ -600,8 +792,8 @@ function Spinner() {
 function EmptyState({ icon: Icon, text }: any) {
     return (
         <div className="flex flex-col items-center justify-center py-8 gap-2 text-center">
-            <Icon className="w-7 h-7 text-gray-700" />
-            <p className="text-gray-500 text-sm">{text}</p>
+            <Icon className="w-6 h-6 text-muted-foreground/40" />
+            <p className="text-muted-foreground text-sm">{text}</p>
         </div>
     )
 }

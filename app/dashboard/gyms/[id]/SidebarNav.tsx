@@ -134,7 +134,9 @@ export default function SidebarNav({
                     </div>
                     <div className="flex items-center justify-between gap-2 mt-1">
                         <span className="text-[10px] font-mono text-muted-foreground">
-                            {planConfig.maxMembers < Infinity ? `Hasta ${planConfig.maxMembers} socios` : 'Socios ilimitados'}
+                            {planConfig.maxMembers < Infinity
+                                ? `Hasta ${planConfig.maxMembers} ${isProfessional ? 'clientes' : 'socios'}`
+                                : (isProfessional ? 'Clientes ilimitados' : 'Socios ilimitados')}
                         </span>
                         {planConfig.id === 'free' && (
                             <span className="text-[10px] font-bold uppercase tracking-wider text-brand-red group-hover:underline">
