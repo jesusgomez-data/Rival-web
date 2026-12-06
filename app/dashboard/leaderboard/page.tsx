@@ -1,6 +1,6 @@
 import { createClient } from "@/utils/supabase/server";
 import { createAdminClient } from "@/utils/supabase/admin";
-import { Trophy, Flame, TrendingUp, Award, Swords } from "lucide-react";
+import { TrendingUp, Swords, Trophy } from "lucide-react";
 import Link from "next/link";
 import LeaderboardClient from "./LeaderboardClient";
 import ChallengesSection from "./ChallengesSection";
@@ -8,149 +8,157 @@ import { getActiveChallenges } from "./ranking-actions";
 
 export const dynamic = 'force-dynamic';
 
+export const metadata = {
+    title: "Clasificación | RivalFit",
+    description: "Ranking global de atletas por XP, victorias en duelos y comunidad.",
+};
+
 export default async function LeaderboardPage() {
     const supabase = await createClient();
     const { data: { user } } = await supabase.auth.getUser();
 
-    // Fetch athletes, follows, active challenges and user profile in parallel
     const [athletesRes, myFollowsRes, challenges, myProfileRes] = await Promise.all([
         supabase
             .from('profiles')
             .select('id, username, full_name, avatar_url, xp_points, level, is_official')
             .neq('is_official', true)
             .order('xp_points', { ascending: false })
-            .limit(20),
+            .limit(30),
         user
             ? createAdminClient().from('follows').select('following_id').eq('follower_id', user.id)
             : Promise.resolve({ data: [] as { following_id: string }[] }),
         getActiveChallenges(),
         user
-            ? supabase.from('profiles').select('xp_points, full_name, avatar_url, username, level, is_admin').eq('id', user.id).single()
+            ? supabase
+                .from('profiles')
+                .select('xp_points, full_name, avatar_url, username, level, is_admin, subscription_tier')
+                .eq('id', user.id)
+                .single()
             : Promise.resolve({ data: null }),
     ]);
 
-    const athletes = athletesRes.data;
-    const followedIds = new Set(myFollowsRes.data?.map(f => f.following_id) || []);
+    const athletes = athletesRes.data || [];
+    const followedIds = (myFollowsRes.data || []).map((f) => f.following_id);
 
-    // Get current user's rank
-    let myRank = null;
+    let myRank: number | null = null;
     const myProfile: any = myProfileRes.data;
     if (myProfile) {
         const { count } = await supabase
             .from('profiles')
             .select('id', { count: 'exact', head: true })
             .neq('is_official', true)
-            .gt('xp_points', myProfile.xp_points);
+            .gt('xp_points', myProfile.xp_points || 0);
         myRank = (count || 0) + 1;
     }
 
+    const isPremium = myProfile?.subscription_tier === 'premium' || myProfile?.subscription_tier === 'elite';
+
     return (
-        <div className="max-w-6xl mx-auto space-y-8 sm:space-y-12 pb-20 pl-0 pr-3 sm:px-0">
-            {/* Header Section */}
-            <div className="relative p-8 sm:p-12 rounded-[40px] sm:rounded-[50px] bg-black border border-white/5 overflow-hidden shadow-2xl group/header">
-                <Trophy className="absolute -right-16 -top-16 w-60 h-60 sm:w-80 sm:h-80 text-brand-red opacity-5 rotate-12 group-hover/header:rotate-[15deg] group-hover/header:scale-110 transition-all duration-1000" />
-                <div className="relative z-10">
-                    <div className="flex items-center gap-3 mb-4 sm:mb-6">
-                        <span className="w-8 sm:w-12 h-1 bg-brand-red rounded-full" />
-                        <span className="text-[10px] sm:text-xs font-black text-brand-red uppercase tracking-[0.5em] italic">Elite Status</span>
-                    </div>
-                    <h1 className="text-4xl sm:text-6xl font-heading font-black text-white mb-4 sm:mb-6 uppercase italic tracking-tighter leading-none">
-                        HALL OF <span className="text-brand-red">FAME</span>
+        <div className="max-w-6xl mx-auto px-3 sm:px-6 py-5 sm:py-6 space-y-6 pb-20 animate-in fade-in duration-300">
+            {/* ── Header limpio ── */}
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+                <div>
+                    <h1 className="text-3xl sm:text-4xl font-heading font-black text-foreground uppercase italic tracking-tight leading-none">
+                        CLASIFICACIÓN <span className="text-brand-red">GLOBAL</span>
                     </h1>
-                    <p className="text-gray-400 max-w-xl text-sm sm:text-lg font-medium leading-relaxed">
-                        El lugar donde las leyendas se forjan. Entrena más duro, gana más duelos y escala hasta la cima del ecosistema Rival.
+                    <p className="text-muted-foreground text-xs sm:text-sm mt-1.5 max-w-xl">
+                        Compara tu constancia, victorias en duelos y actividad frente a la comunidad RivalFit.
                     </p>
                 </div>
-            </div>
 
-            <div className="grid lg:grid-cols-12 gap-8 lg:gap-10">
-                {/* Mobile Personal Status (shown at top on small screens) */}
-                {myProfile && (
-                    <div className="lg:hidden">
-                        <div className="bg-brand-red p-[1px] rounded-[32px] shadow-glow-sm overflow-hidden group">
-                            <div className="bg-zinc-900 p-6 rounded-[32px] relative overflow-hidden">
-                                <div className="relative z-10 flex items-center justify-between">
-                                    <div>
-                                        <p className="text-[8px] font-black text-brand-red uppercase tracking-[0.3em] mb-1">Tu Rango</p>
-                                        <div className="text-4xl font-heading font-black text-white italic tracking-tighter">
-                                            #{myRank}
-                                        </div>
-                                    </div>
-                                    <div className="flex gap-6 text-right">
-                                        <div>
-                                            <p className="text-lg font-black text-white italic">{myProfile.xp_points.toLocaleString()}</p>
-                                            <p className="text-[8px] font-black text-gray-500 uppercase tracking-widest">XP</p>
-                                        </div>
-                                        <div>
-                                            <p className="text-lg font-black text-brand-red italic">{myProfile.level}</p>
-                                            <p className="text-[8px] font-black text-gray-500 uppercase tracking-widest">Lvl</p>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
+                {myProfile && myRank != null && (
+                    <div className="inline-flex items-center gap-3 px-4 py-2.5 rounded-2xl bg-card border border-brand-red/30 self-start sm:self-auto">
+                        <Trophy className="w-4 h-4 text-brand-red shrink-0" />
+                        <div className="flex items-baseline gap-2">
+                            <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-muted-foreground">
+                                Tu posición
+                            </span>
+                            <span className="font-heading text-xl font-black italic text-foreground tabular-nums">
+                                #{myRank}
+                            </span>
                         </div>
+                        <span className="text-border">·</span>
+                        <span className="font-mono text-xs font-bold text-brand-red tabular-nums">
+                            {(myProfile.xp_points || 0).toLocaleString()} XP
+                        </span>
                     </div>
                 )}
+            </div>
 
-                {/* Left: Leaderboards */}
-                <div className="lg:col-span-8 space-y-8">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                {/* ── Izquierda: Podio + Ranking ── */}
+                <div className="lg:col-span-8 space-y-6">
                     <LeaderboardClient
-                        initialData={athletes || []}
+                        initialData={athletes}
                         currentUser={user}
                         followedIds={followedIds}
                     />
                 </div>
 
-                {/* Right: Challenges & Desktop Personal Status */}
-                <div className="lg:col-span-4 space-y-8">
-                    {/* Desktop Personal Status */}
-                    {myProfile && (
-                        <div className="hidden lg:block">
-                            <div className="bg-brand-red p-[1px] rounded-[40px] shadow-glow-sm overflow-hidden group">
-                                <div className="bg-zinc-900 p-8 rounded-[40px] relative overflow-hidden">
-                                    <div className="absolute top-0 right-0 p-8 text-brand-red opacity-5 group-hover:scale-125 transition-transform duration-700">
-                                        <TrendingUp className="w-32 h-32" />
+                {/* ── Derecha: Tu Estatus + Retos ── */}
+                <aside className="lg:col-span-4 space-y-5 lg:sticky lg:top-24">
+                    {myProfile && myRank != null && (
+                        <div className="bg-card border border-brand-red/35 rounded-3xl p-6 relative overflow-hidden shadow-sm">
+                            <TrendingUp className="absolute -right-4 -top-4 w-28 h-28 text-brand-red opacity-[0.06] pointer-events-none" />
+                            <div className="relative z-10 text-center">
+                                <span className="inline-block text-[10px] font-mono font-bold text-brand-red uppercase tracking-[0.25em] mb-2">
+                                    Tu Estatus Actual
+                                </span>
+                                <div className="text-5xl font-heading font-black text-foreground italic tracking-tight tabular-nums">
+                                    #{myRank}
+                                </div>
+                                <p className="text-[10px] font-mono font-bold text-muted-foreground uppercase tracking-widest mt-1 mb-5">
+                                    Rango Global
+                                </p>
+                                <div className="h-px bg-border w-full mb-5" />
+                                <div className="grid grid-cols-2 gap-3">
+                                    <div className="bg-muted/40 border border-border rounded-2xl p-3">
+                                        <p className="font-heading text-xl font-black text-foreground italic tabular-nums">
+                                            {(myProfile.xp_points || 0).toLocaleString()}
+                                        </p>
+                                        <p className="text-[9px] font-mono font-bold text-muted-foreground uppercase tracking-widest mt-0.5">
+                                            XP Total
+                                        </p>
                                     </div>
-                                    <div className="relative z-10 text-center">
-                                        <p className="text-[10px] font-black text-brand-red uppercase tracking-[0.3em] mb-4">Tu Estatus Actual</p>
-                                        <div className="text-6xl font-heading font-black text-white italic mb-2 tracking-tighter">
-                                            #{myRank}
-                                        </div>
-                                        <p className="text-xs font-black text-gray-500 uppercase tracking-widest mb-6">Rango Global</p>
-                                        <div className="h-px bg-white/5 w-full mb-6" />
-                                        <div className="grid grid-cols-2 gap-4">
-                                            <div>
-                                                <p className="text-xl font-black text-white italic">{myProfile.xp_points.toLocaleString()}</p>
-                                                <p className="text-[9px] font-black text-gray-500 uppercase tracking-widest mt-1">XP Total</p>
-                                            </div>
-                                            <div>
-                                                <p className="text-xl font-black text-brand-red italic">{myProfile.level}</p>
-                                                <p className="text-[9px] font-black text-gray-500 uppercase tracking-widest mt-1">Nivel</p>
-                                            </div>
-                                        </div>
+                                    <div className="bg-muted/40 border border-border rounded-2xl p-3">
+                                        <p className="font-heading text-xl font-black text-brand-red italic tabular-nums">
+                                            Nivel {myProfile.level || 1}
+                                        </p>
+                                        <p className="text-[9px] font-mono font-bold text-muted-foreground uppercase tracking-widest mt-0.5">
+                                            Progreso
+                                        </p>
                                     </div>
                                 </div>
                             </div>
                         </div>
                     )}
 
-                    {/* Community Challenges */}
-                    <ChallengesSection 
+                    {/* Retos de la comunidad */}
+                    <ChallengesSection
                         challenges={challenges}
                         userId={user?.id}
                         isAdmin={!!myProfile?.is_admin}
                     />
 
-                    {/* Ad/Promo */}
-                    <div className="bg-gradient-to-br from-brand-red to-red-950 p-6 sm:p-8 rounded-[40px] shadow-2xl relative overflow-hidden group">
-                        <Swords className="absolute -bottom-10 -left-10 w-48 h-48 opacity-10 -rotate-12 group-hover:rotate-0 transition-all duration-700 hidden sm:block" />
-                        <h3 className="text-2xl font-heading font-black text-white italic uppercase tracking-tighter mb-4 leading-none">Únete a la<br />Élite Premium</h3>
-                        <p className="text-sm text-white/70 mb-6 font-medium">Desbloquea multiplicadores de XP y duelos exclusivos de temporada.</p>
-                        <Link href="/dashboard/settings/billing" className="block w-full bg-white text-black py-4 rounded-2xl font-black uppercase text-[10px] tracking-widest hover:bg-black hover:text-white transition-all text-center">
-                            Mejora tu Plan
-                        </Link>
-                    </div>
-                </div>
+                    {/* Promo solo para cuentas no premium */}
+                    {!isPremium && (
+                        <div className="dark-section bg-gradient-to-br from-brand-red to-red-950 p-6 rounded-3xl shadow-lg relative overflow-hidden">
+                            <Swords className="absolute -bottom-8 -left-8 w-36 h-36 opacity-10 -rotate-12 pointer-events-none" />
+                            <h3 className="text-xl font-heading font-black text-white italic uppercase tracking-tight mb-2 leading-tight">
+                                Sube de nivel con Rival Pro
+                            </h3>
+                            <p className="text-xs text-white/80 mb-5 leading-relaxed">
+                                Desbloquea multiplicadores de XP, analíticas avanzadas y duelos exclusivos de temporada.
+                            </p>
+                            <Link
+                                href="/dashboard/settings/billing"
+                                className="block w-full bg-white text-black py-3 rounded-xl font-black uppercase text-[10px] tracking-widest hover:bg-black hover:text-white transition-all text-center"
+                            >
+                                Ver Planes
+                            </Link>
+                        </div>
+                    )}
+                </aside>
             </div>
         </div>
     );
