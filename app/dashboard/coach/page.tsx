@@ -229,7 +229,7 @@ export default function CoachPage() {
     };
 
     return (
-        <div className="h-[calc(100vh-140px)] flex flex-col bg-card border border-border rounded-2xl overflow-hidden shadow-2xl">
+        <div className="w-full max-w-full min-w-0 h-[calc(100dvh-140px)] flex flex-col bg-card border border-border rounded-2xl overflow-hidden shadow-2xl">
             {/* Chat Header */}
             <div className="p-4 border-b border-border bg-card/90 backdrop-blur-md flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
@@ -326,7 +326,7 @@ export default function CoachPage() {
 
                                 <div className="space-y-2 min-w-0">
                                     <div className={clsx(
-                                        "p-4 rounded-2xl text-sm leading-relaxed shadow-sm whitespace-pre-wrap",
+                                        "p-4 rounded-2xl text-sm leading-relaxed shadow-sm whitespace-pre-wrap break-words",
                                         msg.role === 'user'
                                             ? "bg-brand-red text-white font-medium rounded-tr-none"
                                             : "bg-muted/70 border border-border text-foreground rounded-tl-none"
@@ -493,7 +493,7 @@ export default function CoachPage() {
 
                     {/* Quick Actions - hidden when limit reached */}
                     {!dailyLimitReached && (
-                        <div className="px-4 py-2.5 flex gap-2 overflow-x-auto no-scrollbar bg-muted/25 border-t border-border">
+                        <div className="w-full max-w-full min-w-0 px-4 py-2.5 flex gap-2 overflow-x-auto no-scrollbar bg-muted/25 border-t border-border">
                             <QuickAction label="Analiza mi progreso" onClick={() => handleSend("Analiza mi progreso real según mis entrenos, PRs y fatiga de los últimos días.")} />
                             <QuickAction label="Cross Training" onClick={() => handleSend("Dame un WOD de Cross Training del día adaptado a mi nivel.")} />
                             <QuickAction label="HYROX / Hybrid" onClick={() => handleSend("Dame una sesión de entrenamiento estilo HYROX / Hybrid para mi nivel.")} />

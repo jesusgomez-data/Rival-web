@@ -807,7 +807,7 @@ function DashboardContent({ children }: { children: React.ReactNode }) {
                     </aside>
                 )}
 
-                <main className={clsx("flex-1 min-h-screen relative bg-background w-full overflow-x-clip transition-all duration-300", showSidebar && "lg:ml-64")}>
+                <main className={clsx("flex-1 min-w-0 min-h-screen relative bg-background overflow-x-clip transition-all duration-300", showSidebar && "lg:ml-64")}>
                     {/* Mobile Header Bar */}
                     {showMobileNav && (
                         <div className="lg:hidden flex flex-col sticky top-0 bg-background z-[1000]">
