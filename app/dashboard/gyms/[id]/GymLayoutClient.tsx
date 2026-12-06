@@ -31,15 +31,14 @@ function CenterToast() {
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{ opacity: 0, y: 24 }}
                     transition={{ type: 'spring', stiffness: 500, damping: 35 }}
-                    className={`fixed bottom-8 left-1/2 -translate-x-1/2 z-[9999] flex items-center gap-3 px-5 py-3.5 rounded-2xl shadow-2xl font-bold text-sm max-w-xs text-center keep-white ${
-                        toast.type === 'error'   ? 'bg-red-500 text-white'
+                    className={`fixed bottom-8 left-1/2 -translate-x-1/2 z-[9999] flex items-center gap-3 px-5 py-3.5 rounded-2xl shadow-2xl font-bold text-sm max-w-xs text-center keep-white ${toast.type === 'error' ? 'bg-red-500 text-white'
                         : toast.type === 'success' ? 'bg-green-600 text-white'
-                        : 'bg-zinc-800 text-white border border-white/10 dark-section'
-                    }`}
+                            : 'bg-zinc-800 text-white border border-white/10 dark-section'
+                        }`}
                 >
-                    {toast.type === 'error'   ? <AlertCircle  className="w-4 h-4 shrink-0" />
-                    : toast.type === 'success' ? <CheckCircle2 className="w-4 h-4 shrink-0" />
-                    :                            <CheckCircle2 className="w-4 h-4 shrink-0 text-blue-400" />}
+                    {toast.type === 'error' ? <AlertCircle className="w-4 h-4 shrink-0" />
+                        : toast.type === 'success' ? <CheckCircle2 className="w-4 h-4 shrink-0" />
+                            : <CheckCircle2 className="w-4 h-4 shrink-0 text-blue-400" />}
                     {toast.message}
                 </motion.div>
             )}
@@ -102,10 +101,14 @@ export default function GymLayoutClient({
                 <SidebarNav id={org.id} isAdmin={isAdmin} centerType={org.center_type} plan={org.plan || 'free'} pendingTrials={pendingTrials} />
 
                 {/* Sidebar footer */}
-                <div className="px-3 py-2.5 border-t border-gray-200 dark:border-white/[0.06] shrink-0">
+                <div className="px-3 py-2.5 border-t border-border shrink-0 space-y-1">
                     <Link href="/dashboard/gyms"
-                        className="flex items-center gap-2.5 px-3 py-2 text-[11px] font-bold uppercase tracking-widest text-gray-400 dark:text-white/25 hover:text-gray-700 dark:hover:text-white/70 hover:bg-gray-100 dark:hover:bg-white/[0.04] rounded-lg transition-all">
+                        className="flex items-center gap-2.5 px-3 py-2 text-[11px] font-bold uppercase tracking-widest text-muted-foreground hover:text-foreground hover:bg-muted/60 rounded-lg transition-all">
                         <LogOut className="w-3.5 h-3.5" /> Cambiar Centro
+                    </Link>
+                    <Link href="/dashboard"
+                        className="flex items-center gap-2.5 px-3 py-1.5 text-[10px] font-mono font-bold uppercase tracking-wider text-muted-foreground/70 hover:text-brand-red transition-colors">
+                        ← Volver a Modo Atleta
                     </Link>
                 </div>
             </aside>
@@ -114,11 +117,12 @@ export default function GymLayoutClient({
             <div className={`flex-1 flex flex-col h-full min-w-0 transition-all duration-300 ease-in-out ${sidebarOpen ? 'lg:ml-56 xl:ml-60' : 'ml-0'}`}>
 
                 {/* Desktop header */}
-                <header className="hidden lg:flex h-14 border-b border-white/[0.06] bg-background/90 backdrop-blur px-4 xl:px-6 items-center justify-between shrink-0 z-20">
+                <header className="hidden lg:flex h-14 border-b border-border bg-background/90 backdrop-blur px-4 xl:px-6 items-center justify-between shrink-0 z-20">
                     <div className="flex items-center gap-3 flex-1 min-w-0">
                         {!sidebarOpen && (
                             <button onClick={() => setSidebarOpen(true)}
-                                className="p-2 text-white/40 hover:text-white hover:bg-white/5 rounded-lg transition-colors shrink-0">
+                                aria-label="Abrir menú lateral"
+                                className="p-2 text-muted-foreground hover:text-foreground hover:bg-muted rounded-lg transition-colors shrink-0">
                                 <Menu className="w-5 h-5" />
                             </button>
                         )}
@@ -130,7 +134,7 @@ export default function GymLayoutClient({
                         <ThemeToggle />
                         <NotificationBell />
                         <Link href="/dashboard/profile"
-                            className="w-8 h-8 rounded-full border border-white/10 hover:border-brand-red/50 transition-all shrink-0 overflow-hidden flex items-center justify-center">
+                            className="w-8 h-8 rounded-full border border-border hover:border-brand-red/50 transition-all shrink-0 overflow-hidden flex items-center justify-center">
                             {profile?.avatar_url
                                 ? <img src={profile.avatar_url} alt="" className="w-full h-full object-cover" />
                                 : <div className="w-full h-full bg-brand-red/10 flex items-center justify-center text-brand-red font-black text-xs">{(profile?.full_name || 'A')[0].toUpperCase()}</div>
@@ -140,28 +144,28 @@ export default function GymLayoutClient({
                 </header>
 
                 {/* Mobile header */}
-                <div 
-                    className="lg:hidden sticky top-0 z-30 bg-background/95 backdrop-blur border-b border-gray-200 dark:border-white/[0.06]"
+                <div
+                    className="lg:hidden sticky top-0 z-30 bg-background/95 backdrop-blur border-b border-border"
                     style={{ paddingTop: 'max(12px, env(safe-area-inset-top))' }}
                 >
                     <div className="px-4 py-2.5 flex items-center justify-between gap-3">
                         <div className="flex items-center gap-2.5 min-w-0">
                             {org.logo_url
-                                ? <div className="w-6 h-6 rounded-lg overflow-hidden shrink-0 border border-white/10"><Image src={org.logo_url} alt="" width={24} height={24} className="object-cover" /></div>
+                                ? <div className="w-6 h-6 rounded-lg overflow-hidden shrink-0 border border-border"><Image src={org.logo_url} alt="" width={24} height={24} className="object-cover" /></div>
                                 : <div className="w-6 h-6 rounded-lg bg-brand-red/20 border border-brand-red/30 flex items-center justify-center shrink-0"><span className="text-brand-red font-black text-[10px]">{org.name?.[0]?.toUpperCase()}</span></div>
                             }
                             <div className="min-w-0">
-                                <h1 className="font-black text-sm italic text-gray-900 dark:text-white truncate leading-tight">{org.name}</h1>
+                                <h1 className="font-black text-sm italic text-foreground truncate leading-tight">{org.name}</h1>
                                 <p className="text-[9px] font-bold text-brand-red uppercase tracking-widest leading-none">{userRole === 'owner' ? 'Propietario' : 'Coach'}</p>
                             </div>
                         </div>
                         <div className="flex items-center gap-1.5 shrink-0">
                             <NotificationBell />
                             <ThemeToggle className="bg-transparent border-none p-1.5 shadow-none" />
-                            <Link href="/dashboard/profile" className="w-7 h-7 rounded-full border border-white/10 overflow-hidden">
+                            <Link href="/dashboard/profile" className="w-7 h-7 rounded-full border border-border overflow-hidden">
                                 {profile?.avatar_url
                                     ? <img src={profile.avatar_url} alt="" className="w-full h-full object-cover" />
-                                    : <div className="w-full h-full bg-gray-800 flex items-center justify-center text-[10px] text-gray-400">{(profile?.full_name || 'A')[0].toUpperCase()}</div>
+                                    : <div className="w-full h-full bg-muted flex items-center justify-center text-[10px] text-muted-foreground font-bold">{(profile?.full_name || 'A')[0].toUpperCase()}</div>
                                 }
                             </Link>
                         </div>
