@@ -1600,7 +1600,93 @@ export async function deleteLiftRecord(setId: string) {
         .eq('id', setId)
 
     if (error) return { error: 'No se pudo borrar la marca.' }
+    revalidatePath('/dashboard/hyrox')
     return { success: true }
+}
+
+/**
+ * Permite registrar un PR de levantamiento directamente desde "Mis Marcas".
+ * Crea un registro en `workouts` + `workout_sets` (is_pr = true) y sincroniza featured_rms.
+ */
+export async function addManualLiftRecord(data: {
+    exerciseName: string;
+    weightKg: number;
+    reps: number;
+    achievedAt?: string;
+}): Promise<{ lift?: MyLift; error?: string }> {
+    const supabase = await createClient()
+    const { data: { user } } = await supabase.auth.getUser()
+    if (!user) return { error: 'No autorizado' }
+
+    const cleanName = (data.exerciseName || '').trim()
+    const weightKg = Number(data.weightKg)
+    const reps = Math.max(1, Math.round(Number(data.reps) || 1))
+
+    if (!cleanName || cleanName.length < 2) {
+        return { error: 'Escribe el nombre del ejercicio (ej: Back Squat).' }
+    }
+    if (!Number.isFinite(weightKg) || weightKg <= 0 || weightKg >= 500) {
+        return { error: 'Introduce un peso válido entre 0.5 kg y 499 kg.' }
+    }
+
+    const createdAtIso = data.achievedAt
+        ? new Date(`${data.achievedAt}T12:00:00.000Z`).toISOString()
+        : new Date().toISOString()
+
+    const { data: workout, error: workoutErr } = await supabase
+        .from('workouts')
+        .insert({
+            user_id: user.id,
+            title: `PR · ${cleanName}`,
+            total_volume_kg: Math.round(weightKg * reps),
+            max_weight_kg: weightKg,
+            created_at: createdAtIso,
+        })
+        .select('id, created_at')
+        .single()
+
+    if (workoutErr || !workout) {
+        console.error('Error creating workout for manual PR:', workoutErr)
+        return { error: 'No se pudo guardar el registro de PR.' }
+    }
+
+    const { data: insertedSet, error: setErr } = await supabase
+        .from('workout_sets')
+        .insert({
+            workout_id: workout.id,
+            exercise_name: cleanName,
+            weight_kg: weightKg,
+            reps,
+            is_pr: true,
+        })
+        .select('id, exercise_name, weight_kg, reps')
+        .single()
+
+    if (setErr || !insertedSet) {
+        console.error('Error creating workout_set for manual PR:', setErr)
+        return { error: 'No se pudo guardar la marca.' }
+    }
+
+    // Sincronizar con featured_rms del perfil si aplica
+    try {
+        await syncFeaturedRm(user.id, cleanName, weightKg)
+    } catch {
+        // No bloquear si el ejercicio no está en los RMs destacados
+    }
+
+    revalidatePath('/dashboard/hyrox')
+    revalidatePath('/dashboard/profile')
+
+    return {
+        lift: {
+            set_id: insertedSet.id,
+            exercise_name: insertedSet.exercise_name,
+            weight_kg: Number(insertedSet.weight_kg),
+            reps: Number(insertedSet.reps),
+            achieved_at: workout.created_at || createdAtIso,
+            source: 'set',
+        },
+    }
 }
 
 // 16. Get Exercise Previous Record

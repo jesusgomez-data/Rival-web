@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { Plus, X, Trash2, Trophy, Timer, Flag, ChevronDown, ChevronUp, Loader2, TrendingDown, ArrowLeft, Medal, Settings2, Dumbbell } from "lucide-react";
+import { Plus, X, Trash2, Trophy, Timer, Flag, ChevronDown, ChevronUp, Loader2, TrendingDown, ArrowLeft, Medal, Settings2, Dumbbell, Check } from "lucide-react";
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from "recharts";
 import { HYROX_SEGMENTS, HYROX_CATEGORIES, secondsToClock, parseClock, formatDelta, type CompetitionTemplate, type HyroxSegment } from "@/lib/hyrox";
 import { saveRaceResult, deleteRaceResult, adminCreateCompetition } from "./actions";
@@ -29,12 +29,15 @@ export default function HyroxClient({ initialResults, competitions, isAdmin, ini
     initialLifts: MyLift[];
 }) {
     const [activeTab, setActiveTab] = useState<'lifts' | 'races'>('lifts');
+    const [liftsCount, setLiftsCount] = useState<number>(initialLifts.length);
+    const [showLiftForm, setShowLiftForm] = useState(false);
     const [results, setResults] = useState<RaceResult[]>(initialResults);
     const [activeSlug, setActiveSlug] = useState(competitions[0]?.slug || 'hyrox');
     const [showForm, setShowForm] = useState(false);
     const [expandedId, setExpandedId] = useState<string | null>(null);
     const [isSaving, setIsSaving] = useState(false);
     const [deletingId, setDeletingId] = useState<string | null>(null);
+    const [confirmDeleteRaceId, setConfirmDeleteRaceId] = useState<string | null>(null);
     const [errorMsg, setErrorMsg] = useState<string | null>(null);
     const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
@@ -184,10 +187,10 @@ export default function HyroxClient({ initialResults, competitions, isAdmin, ini
     }
 
     async function handleDelete(id: string) {
-        if (!confirm('¿Eliminar este resultado? Esta acción no se puede deshacer.')) return;
         setDeletingId(id);
         const res = await deleteRaceResult(id);
         setDeletingId(null);
+        setConfirmDeleteRaceId(null);
         if (res.error) {
             flash(res.error, true);
         } else {
@@ -218,49 +221,72 @@ export default function HyroxClient({ initialResults, competitions, isAdmin, ini
     const inputCls = "w-full bg-background border border-border rounded-xl p-3 text-foreground outline-none focus:border-brand-red text-sm";
 
     return (
-        <div className="max-w-5xl mx-auto px-4 py-6 space-y-6 animate-in fade-in duration-500">
+        <div className="max-w-5xl mx-auto px-3 sm:px-4 py-5 sm:py-6 space-y-5 sm:space-y-6 animate-in fade-in duration-500">
             {/* Header */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
                 <div>
-                    <Link href="/dashboard" className="flex items-center gap-2 text-gray-500 hover:text-foreground transition-colors text-xs mb-2">
-                        <ArrowLeft className="w-4 h-4" /> Inicio
+                    <Link href="/dashboard" className="inline-flex items-center gap-1.5 text-muted-foreground hover:text-foreground transition-colors text-xs mb-2">
+                        <ArrowLeft className="w-3.5 h-3.5" /> Inicio
                     </Link>
-                    <h1 className="text-3xl sm:text-4xl font-black italic uppercase tracking-tighter text-foreground">
+                    <h1 className="font-heading text-3xl sm:text-4xl font-black italic uppercase tracking-tight text-foreground leading-none">
                         MIS <span className="text-brand-red">MARCAS</span>
                     </h1>
-                    <p className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground mt-1">
+                    <p className="text-[11px] font-mono font-bold uppercase tracking-widest text-muted-foreground mt-1.5">
                         {activeTab === 'lifts'
-                            ? 'Tus PRs de levantamiento, siempre a mano'
+                            ? 'PRs de fuerza, 1RM estimado y calculadora de porcentajes'
                             : (activeComp?.description || 'Splits y PRs por segmento en cada competencia')}
                     </p>
                 </div>
-                {activeTab === 'races' && (
+
+                {activeTab === 'lifts' ? (
+                    <button
+                        onClick={() => setShowLiftForm(v => !v)}
+                        className={`${showLiftForm ? 'bg-muted text-muted-foreground border border-border' : 'bg-brand-red text-white shadow-lg hover:bg-red-600'} py-2.5 px-5 rounded-xl text-xs font-black uppercase tracking-widest flex items-center justify-center gap-2 transition-all active:scale-95 w-full sm:w-auto`}
+                    >
+                        {showLiftForm ? (<><X className="w-4 h-4" /> Cerrar</>) : (<><Plus className="w-4 h-4" /> Nueva Marca</>)}
+                    </button>
+                ) : (
                     <button
                         onClick={() => { setShowForm(!showForm); setErrorMsg(null); }}
-                        className={`${showForm ? 'bg-muted text-muted-foreground border border-border' : 'bg-brand-red text-white shadow-lg hover:bg-red-600'} py-3 px-6 rounded-xl text-xs font-black uppercase tracking-widest flex items-center justify-center gap-2 transition-all active:scale-95`}
+                        className={`${showForm ? 'bg-muted text-muted-foreground border border-border' : 'bg-brand-red text-white shadow-lg hover:bg-red-600'} py-2.5 px-5 rounded-xl text-xs font-black uppercase tracking-widest flex items-center justify-center gap-2 transition-all active:scale-95 w-full sm:w-auto`}
                     >
-                        {showForm ? (<><X className="w-4 h-4" /> Cerrar</>) : (<><Plus className="w-4 h-4" /> Nueva Marca</>)}
+                        {showForm ? (<><X className="w-4 h-4" /> Cerrar</>) : (<><Plus className="w-4 h-4" /> Nueva Carrera</>)}
                     </button>
                 )}
             </div>
 
-            {/* Pestañas: Levantamientos vs Carreras */}
-            <div className="flex gap-2 border-b border-border">
+            {/* Pestañas: Levantamientos vs Carreras (segmented control responsive) */}
+            <div className="grid grid-cols-2 sm:inline-flex bg-card border border-border rounded-2xl p-1 gap-1">
                 <button
                     onClick={() => setActiveTab('lifts')}
-                    className={`flex items-center gap-2 px-4 py-3 text-xs font-black uppercase tracking-widest border-b-2 transition-colors ${activeTab === 'lifts' ? 'border-brand-red text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'}`}
+                    className={`flex items-center justify-center gap-2 px-4 sm:px-5 py-2.5 rounded-xl text-xs font-black uppercase tracking-widest transition-all ${activeTab === 'lifts' ? 'bg-brand-red text-white shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
                 >
-                    <Dumbbell className="w-4 h-4" /> Levantamientos
+                    <Dumbbell className="w-4 h-4" />
+                    <span>Levantamientos</span>
+                    <span className={`font-mono text-[10px] px-1.5 py-0.5 rounded-md ${activeTab === 'lifts' ? 'bg-white/20 text-white' : 'bg-muted text-muted-foreground'}`}>
+                        {liftsCount}
+                    </span>
                 </button>
                 <button
                     onClick={() => setActiveTab('races')}
-                    className={`flex items-center gap-2 px-4 py-3 text-xs font-black uppercase tracking-widest border-b-2 transition-colors ${activeTab === 'races' ? 'border-brand-red text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'}`}
+                    className={`flex items-center justify-center gap-2 px-4 sm:px-5 py-2.5 rounded-xl text-xs font-black uppercase tracking-widest transition-all ${activeTab === 'races' ? 'bg-brand-red text-white shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
                 >
-                    <Flag className="w-4 h-4" /> Carreras
+                    <Flag className="w-4 h-4" />
+                    <span>Carreras</span>
+                    <span className={`font-mono text-[10px] px-1.5 py-0.5 rounded-md ${activeTab === 'races' ? 'bg-white/20 text-white' : 'bg-muted text-muted-foreground'}`}>
+                        {results.length}
+                    </span>
                 </button>
             </div>
 
-            {activeTab === 'lifts' && <LiftsPanel lifts={initialLifts} />}
+            {activeTab === 'lifts' && (
+                <LiftsPanel
+                    lifts={initialLifts}
+                    showNewForm={showLiftForm}
+                    onCloseNewForm={() => setShowLiftForm(false)}
+                    onCountChange={setLiftsCount}
+                />
+            )}
 
             {activeTab === 'races' && (
             <>
@@ -504,14 +530,34 @@ export default function HyroxClient({ initialResults, competitions, isAdmin, ini
                                         )}
 
                                         <div className="flex justify-end">
-                                            <button
-                                                onClick={() => handleDelete(r.id)}
-                                                disabled={deletingId === r.id}
-                                                className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest text-muted-foreground hover:text-red-500 transition-colors disabled:opacity-50"
-                                            >
-                                                {deletingId === r.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Trash2 className="w-3.5 h-3.5" />}
-                                                Eliminar
-                                            </button>
+                                            {confirmDeleteRaceId === r.id ? (
+                                                <div className="flex items-center gap-2 bg-red-500/10 border border-red-500/25 rounded-xl px-3 py-1.5">
+                                                    <span className="text-[10px] font-black uppercase text-red-500">¿Eliminar marca?</span>
+                                                    <button
+                                                        onClick={() => handleDelete(r.id)}
+                                                        disabled={deletingId === r.id}
+                                                        className="p-1 text-red-500 hover:text-red-400"
+                                                        aria-label="Confirmar eliminación"
+                                                    >
+                                                        {deletingId === r.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />}
+                                                    </button>
+                                                    <button
+                                                        onClick={() => setConfirmDeleteRaceId(null)}
+                                                        className="p-1 text-muted-foreground hover:text-foreground"
+                                                        aria-label="Cancelar"
+                                                    >
+                                                        <X className="w-3.5 h-3.5" />
+                                                    </button>
+                                                </div>
+                                            ) : (
+                                                <button
+                                                    onClick={() => setConfirmDeleteRaceId(r.id)}
+                                                    className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest text-muted-foreground hover:text-red-500 transition-colors"
+                                                >
+                                                    <Trash2 className="w-3.5 h-3.5" />
+                                                    Eliminar
+                                                </button>
+                                            )}
                                         </div>
                                     </div>
                                 )}
