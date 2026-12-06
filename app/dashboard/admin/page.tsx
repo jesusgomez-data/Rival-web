@@ -1,30 +1,41 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { motion } from 'framer-motion';
+import { useEffect, useState, useCallback } from 'react';
+import Link from 'next/link';
 import {
     Shield,
     Users,
     Building2,
-    Zap,
     TrendingUp,
     CreditCard,
     Activity,
     Search,
     Download,
-    Filter,
     MoreHorizontal,
-    User,
     Flag,
     Plus,
     Trash2,
     Edit2,
-    Sun,
-    Moon,
     Brain,
+    RefreshCw,
+    Megaphone,
+    ExternalLink,
+    Eye,
+    MousePointer2,
+    Zap,
+    ZapOff,
+    BarChart3,
+    Terminal as TerminalIcon,
+    ArrowUpRight,
+    CheckCircle2,
+    AlertTriangle,
+    Sparkles,
+    Clock,
+    Wallet,
+    ChevronDown,
 } from 'lucide-react';
 import {
-    getAdminStats,
+    getCEOCommandSnapshot,
     getRecentOrganizations,
     getAllUsers,
     deleteUser,
@@ -35,32 +46,39 @@ import {
     getSystemActivity,
     getFinanceStats,
     getApplicationPlans,
-    deleteApplicationPlan
+    deleteApplicationPlan,
 } from './actions';
 import { getSupportTickets } from './support-actions';
 import { getModerationReports, takeModerationAction, deleteModerationReport } from './report-actions';
-import { getAds, toggleAd, deleteAd, updateAd } from './ad-actions';
+import { getAds, toggleAd, deleteAd } from './ad-actions';
 import CreateAdModal from './CreateAdModal';
 import EditAdModal from './EditAdModal';
 import BroadcastModal from './BroadcastModal';
 import TerminalActivity from './TerminalActivity';
 import ManagementIntelligence from './ManagementIntelligence';
 import ViewAnalytics from './ViewAnalytics';
-import { Megaphone, ExternalLink, Eye, MousePointer2, ZapOff, BarChart3, LineChart, Terminal as TerminalIcon } from 'lucide-react';
 import SupportInbox from './SupportInbox';
 import EditCenterModal from './EditCenterModal';
 import EditUserModal from './EditUserModal';
 import ReviewReportModal from './ReviewReportModal';
 import EditPlanModal from './EditPlanModal';
+import AITeamDashboard, { type Agent } from './ai-team/AITeamDashboard';
 import { createClient } from '@/utils/supabase/client';
-import Image from 'next/image';
-import Link from 'next/link';
-import { cn } from '@/lib/utils'; // Use utils for conditional classes
-import { useTheme } from '@/app/ThemeContext';
+import { cn } from '@/lib/utils';
+import type { CEOCommandSnapshot, CEOOpportunity } from '@/lib/ceo-snapshot';
+
+type AdminTab = 'radar' | 'centers' | 'users' | 'analytics' | 'plans' | 'ads' | 'reports' | 'system';
+
+const AGENT_BADGE_LABELS: Record<CEOOpportunity['agent'], string> = {
+    ceo: 'CEO',
+    cfo: 'CFO',
+    cmo: 'CMO',
+    coo: 'COO',
+    cto: 'CTO',
+};
 
 export default function AdminDashboard() {
-    const { theme, toggleTheme } = useTheme();
-    const [stats, setStats] = useState<any>({ users: 0, centers: 0, workouts: 0, mrr: 0 });
+    const [snapshot, setSnapshot] = useState<CEOCommandSnapshot | null>(null);
     const [centers, setCenters] = useState<any[]>([]);
     const [users, setUsers] = useState<any[]>([]);
     const [tickets, setTickets] = useState<any[]>([]);
@@ -72,13 +90,26 @@ export default function AdminDashboard() {
     const [financeData, setFinanceData] = useState<any>({ orders: [], sales: [] });
     const [plans, setPlans] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
+    const [refreshing, setRefreshing] = useState(false);
 
-    // UI State
-    const [activeTab, setActiveTab] = useState<'centers' | 'users' | 'plans' | 'reports' | 'ads' | 'system' | 'analytics'>('centers');
+    // Navigation & Filters
+    const [activeTab, setActiveTab] = useState<AdminTab>('radar');
     const [systemSubTab, setSystemSubTab] = useState<'terminal' | 'audit' | 'finance'>('terminal');
-    const [reportsSubTab, setReportsSubTab] = useState<'moderation' | 'intelligence'>('moderation');
+    const [analyticsSubTab, setAnalyticsSubTab] = useState<'intelligence' | 'views'>('intelligence');
     const [searchQuery, setSearchQuery] = useState('');
     const [filterPlan, setFilterPlan] = useState('all');
+    const [showExportMenu, setShowExportMenu] = useState(false);
+
+    // AI Team inline prompt handoff
+    const [agentPromptHandoff, setAgentPromptHandoff] = useState<{
+        agentId: Agent['id'];
+        text: string;
+        nonce: number;
+    } | null>(null);
+
+    // Inline delete confirmations (no native confirm())
+    const [confirmDeleteKey, setConfirmDeleteKey] = useState<string | null>(null);
+    const [toast, setToast] = useState<string | null>(null);
 
     // Modals
     const [editingCenter, setEditingCenter] = useState<any>(null);
@@ -89,27 +120,36 @@ export default function AdminDashboard() {
     const [isCreatingAd, setIsCreatingAd] = useState(false);
     const [isBroadcasting, setIsBroadcasting] = useState(false);
 
-    const handleAdd = () => {
-        if (activeTab === 'plans') setEditingPlan({});
-        else if (activeTab === 'ads') setIsCreatingAd(true);
-        else if (activeTab === 'centers') alert('Para crear un centro, usa el flujo de registro de Sedes.');
-        else if (activeTab === 'users') alert('Para crear un usuario, usa el flujo de registro público.');
-        else if (activeTab === 'reports') alert('Los reportes son generados automáticamente por la comunidad.');
-        else if (activeTab === 'analytics') alert('Las analíticas se generan automáticamente a partir de la actividad de la app.');
-    };
+    const showToast = useCallback((msg: string) => {
+        setToast(msg);
+        setTimeout(() => setToast(null), 3200);
+    }, []);
 
-    async function refreshData() {
-        const safeCall = async (fn: () => Promise<any>, fallback: any) => {
+    const refreshData = useCallback(async (isManual = false) => {
+        if (isManual) setRefreshing(true);
+        const safeCall = async <T,>(fn: () => Promise<T>, fallback: T): Promise<T> => {
             try {
                 return await fn();
             } catch (err) {
-                console.error("Dashboard failed loading some data:", err);
+                console.error('Admin dashboard query failed:', err);
                 return fallback;
             }
         };
 
-        const [statsData, centersData, usersData, ticketsData, reportsData, adsData, bizData, auditData, activityData, finData, plansData] = await Promise.all([
-            safeCall(getAdminStats, { users: 0, centers: 0, workouts: 0, mrr: 0, visits: 0, recentVisits: 0, churn: 0 }),
+        const [
+            snapData,
+            centersData,
+            usersData,
+            ticketsData,
+            reportsData,
+            adsData,
+            bizData,
+            auditData,
+            activityData,
+            finData,
+            plansData,
+        ] = await Promise.all([
+            safeCall(getCEOCommandSnapshot, null),
             safeCall(getRecentOrganizations, []),
             safeCall(getAllUsers, []),
             safeCall(getSupportTickets, []),
@@ -119,21 +159,25 @@ export default function AdminDashboard() {
             safeCall(getAdminAuditLogs, []),
             safeCall(getSystemActivity, []),
             safeCall(getFinanceStats, { orders: [], sales: [] }),
-            safeCall(getApplicationPlans, [])
+            safeCall(getApplicationPlans, []),
         ]);
 
-        setStats(statsData);
-        setCenters(centersData);
+        if (snapData) setSnapshot(snapData);
+        setCenters(centersData || []);
         setUsers(usersData || []);
         setTickets(ticketsData || []);
         setReports(reportsData || []);
         setAds(adsData || []);
         setBusinessStats(bizData);
-        setAuditLogs(auditData);
-        setSystemActivity(activityData);
-        setFinanceData(finData);
+        setAuditLogs(auditData || []);
+        setSystemActivity(activityData || []);
+        setFinanceData(finData || { orders: [], sales: [] });
         setPlans(plansData || []);
-    }
+        if (isManual) {
+            setRefreshing(false);
+            showToast('Datos sincronizados en tiempo real');
+        }
+    }, [showToast]);
 
     useEffect(() => {
         async function loadData() {
@@ -145,868 +189,1346 @@ export default function AdminDashboard() {
                 const userEmail = user?.email?.toLowerCase().trim();
 
                 if (!user || !userEmail || !adminEmails.includes(userEmail)) {
-                    console.warn('[ADMIN] Unauthorized access attempt blocked');
                     window.location.href = '/dashboard';
                     return;
                 }
 
-                await refreshData();
-                logVisit('/admin', navigator.userAgent);
+                await refreshData(false);
+                logVisit('/admin', navigator.userAgent).catch(() => {});
             } catch (e) {
-                console.error("Error loading admin data", e);
+                console.error('Error loading admin data', e);
             } finally {
                 setLoading(false);
             }
         }
         loadData();
-    }, []);
+    }, [refreshData]);
 
-    // El Terminal decía "● Live Feed" pero solo cargaba una vez al entrar —
-    // nada se actualizaba solo mientras la pestaña estaba abierta. Ahora sí
-    // refresca de verdad cada 12s, pero SOLO mientras esa pestaña concreta
-    // está visible (no tiene sentido gastar peticiones de fondo en las
-    // otras 6 pestañas del panel que el admin no está mirando).
-    useEffect(() => {
-        if (activeTab !== 'system' || systemSubTab !== 'terminal') return;
-        const interval = setInterval(() => {
-            getSystemActivity().then(setSystemActivity).catch(() => {});
-        }, 12_000);
-        return () => clearInterval(interval);
-    }, [activeTab, systemSubTab]);
+    const handleExportCSV = async (type: 'users' | 'centers' | 'workouts') => {
+        setShowExportMenu(false);
+        try {
+            const csv = await getExportData(type);
+            if (!csv) {
+                showToast('No hay registros para exportar');
+                return;
+            }
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `rival_${type}_${new Date().toISOString().split('T')[0]}.csv`;
+            a.click();
+            window.URL.revokeObjectURL(url);
+            showToast(`Exportación CSV (${type}) descargada`);
+        } catch (err: any) {
+            showToast(`Error al exportar: ${err.message || 'inténtalo de nuevo'}`);
+        }
+    };
 
-    // Filter Logic
-    const filteredCenters = centers.filter(center => {
-        const matchesSearch = center.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-            center.city?.toLowerCase().includes(searchQuery.toLowerCase());
-        const matchesFilter = filterPlan === 'all' || center.plan === filterPlan || (filterPlan === 'free' && !center.plan);
-        return matchesSearch && matchesFilter;
+    const handleOpportunityAction = (opp: CEOOpportunity) => {
+        if (opp.actionType === 'filter_trials') {
+            setActiveTab('centers');
+            setFilterPlan('trial');
+            setSearchQuery('');
+        } else if (opp.actionType === 'open_broadcast') {
+            setIsBroadcasting(true);
+        } else if (opp.actionType === 'open_reports') {
+            setActiveTab('reports');
+        } else if (opp.actionType === 'open_support') {
+            const el = document.getElementById('ceo-support-inbox');
+            el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        } else if (opp.actionType === 'ask_agent' && opp.agentPrompt) {
+            setActiveTab('radar');
+            setAgentPromptHandoff({
+                agentId: opp.agent,
+                text: opp.agentPrompt,
+                nonce: Date.now(),
+            });
+            const el = document.getElementById('ceo-ai-board');
+            setTimeout(() => el?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
+        }
+    };
+
+    // Filtering
+    const filteredCenters = centers.filter(c => {
+        const q = searchQuery.toLowerCase();
+        const matchesSearch =
+            (c.name || '').toLowerCase().includes(q) ||
+            (c.city || '').toLowerCase().includes(q);
+        if (filterPlan === 'all') return matchesSearch;
+        if (filterPlan === 'trial') return matchesSearch && c.subscription_status === 'trial';
+        if (filterPlan === 'active') return matchesSearch && c.subscription_status === 'active';
+        return matchesSearch && (c.plan || 'free').toLowerCase() === filterPlan;
     });
 
-    const filteredUsers = users.filter(user => {
-        const matchesSearch = (user.full_name?.toLowerCase() || '').includes(searchQuery.toLowerCase()) ||
-            (user.email?.toLowerCase() || '').includes(searchQuery.toLowerCase()) ||
-            (user.username?.toLowerCase() || '').includes(searchQuery.toLowerCase());
-        // Simple filter logic for users can be added later if needed (e.g. by tier)
-        const matchesFilter = filterPlan === 'all' || user.subscription_tier === filterPlan || (filterPlan === 'free' && !user.subscription_tier);
-        return matchesSearch && matchesFilter;
+    const filteredUsers = users.filter(u => {
+        const q = searchQuery.toLowerCase();
+        const matchesSearch =
+            (u.full_name || '').toLowerCase().includes(q) ||
+            (u.username || '').toLowerCase().includes(q) ||
+            (u.email || '').toLowerCase().includes(q);
+        const matchesPlan = filterPlan === 'all' || (u.subscription_tier || 'free').toLowerCase() === filterPlan;
+        return matchesSearch && matchesPlan;
     });
 
-    // Dynamic plans loaded from DB
+    const rev = snapshot?.revenue;
+    const gr = snapshot?.growth;
+    const op = snapshot?.operations;
+    const series = gr?.dailySeries14d || [];
+    const maxDailyActivity = Math.max(...series.map(d => d.workouts + d.users), 1);
 
+    const tabs: Array<{ id: AdminTab; label: string; count?: number }> = [
+        { id: 'radar', label: 'Radar CEO & IA' },
+        { id: 'centers', label: 'Centros & Pros', count: centers.length },
+        { id: 'users', label: 'Atletas', count: gr?.totalUsers ?? users.length },
+        { id: 'analytics', label: 'Inteligencia' },
+        { id: 'plans', label: 'Planes', count: plans.length },
+        { id: 'ads', label: 'Anuncios', count: ads.length },
+        { id: 'reports', label: 'Moderación', count: op?.pendingReports || undefined },
+        { id: 'system', label: 'Sistema' },
+    ];
 
-
-    if (loading) return (
-        <div className="flex h-screen items-center justify-center bg-gray-50 dark:bg-[#050505] text-brand-red font-black uppercase tracking-widest animate-pulse transition-colors duration-500">
-            Iniciando Protocolo de Mando...
-        </div>
-    );
+    if (loading) {
+        return (
+            <div className="min-h-screen bg-background flex flex-col items-center justify-center gap-3">
+                <div className="w-8 h-8 border-2 border-brand-red border-t-transparent rounded-full animate-spin" />
+                <p className="text-xs font-mono uppercase tracking-widest text-muted-foreground">
+                    Cargando Rival Command...
+                </p>
+            </div>
+        );
+    }
 
     return (
-        <div key={theme} className="min-h-screen bg-background text-foreground font-sans selection:bg-brand-red selection:text-white transition-colors duration-300">
-            {/* Header */}
-            <header className="border-b border-gray-200 dark:border-white/5 bg-white/80 dark:bg-[#0a0a0a]/50 backdrop-blur-xl sticky top-0 z-50 transition-colors duration-300">
-                <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
+        <div className="min-h-screen bg-background text-foreground pb-20">
+            {/* Toast Notification */}
+            {toast && (
+                <div className="fixed bottom-6 right-6 z-50 bg-card border border-border border-l-2 border-l-brand-red text-foreground px-4 py-3 rounded-xl font-bold text-xs shadow-2xl flex items-center gap-2.5 animate-fade-in">
+                    <CheckCircle2 className="w-4 h-4 text-brand-red shrink-0" />
+                    <span>{toast}</span>
+                </div>
+            )}
+
+            {/* ── EXECUTIVE HEADER ───────────────────────────────────────────── */}
+            <header className="border-b border-border bg-card/80 backdrop-blur-md sticky top-0 z-30">
+                <div className="max-w-[1600px] mx-auto px-4 sm:px-6 py-3.5 flex flex-col md:flex-row md:items-center justify-between gap-3">
                     <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 bg-brand-red flex items-center justify-center rounded-lg shadow-[0_0_20px_rgba(220,38,38,0.5)]">
-                            <Shield className="w-6 h-6 text-white" />
+                        <div className="w-10 h-10 bg-brand-red rounded-xl flex items-center justify-center shrink-0">
+                            <Shield className="w-5 h-5 text-white" />
                         </div>
                         <div>
-                            <h1 className="text-xl font-heading font-black italic uppercase tracking-tighter text-foreground transition-colors duration-300">Rival <span className="text-brand-red">Fit Command</span></h1>
-                            <p className="text-[10px] text-gray-500 font-bold uppercase tracking-widest">Panel de Control Global</p>
+                            <div className="flex items-center gap-2">
+                                <h1 className="font-heading font-black italic text-lg sm:text-xl tracking-tight text-foreground leading-none">
+                                    RIVAL <span className="text-brand-red">COMMAND</span>
+                                </h1>
+                                <span className="hidden sm:inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-muted border border-border text-[10px] font-mono font-bold text-muted-foreground uppercase">
+                                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                                    En vivo
+                                </span>
+                            </div>
+                            <p className="text-[11px] text-muted-foreground mt-0.5">
+                                Centro de control del CEO · Métricas reales, ingresos y Junta Directiva IA
+                            </p>
                         </div>
                     </div>
 
-                    <div className="flex items-center gap-4">
+                    <div className="flex items-center gap-2 flex-wrap">
+                        <button
+                            type="button"
+                            onClick={() => refreshData(true)}
+                            disabled={refreshing}
+                            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-muted/60 hover:bg-muted border border-border text-xs font-bold text-foreground transition-colors disabled:opacity-50"
+                        >
+                            <RefreshCw className={cn('w-3.5 h-3.5', refreshing && 'animate-spin')} />
+                            <span className="hidden sm:inline">Actualizar</span>
+                        </button>
+
+                        {/* Export CSV Dropdown */}
+                        <div className="relative">
+                            <button
+                                type="button"
+                                onClick={() => setShowExportMenu(v => !v)}
+                                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-muted/60 hover:bg-muted border border-border text-xs font-bold text-foreground transition-colors"
+                            >
+                                <Download className="w-3.5 h-3.5" />
+                                <span>Exportar</span>
+                                <ChevronDown className="w-3 h-3 text-muted-foreground" />
+                            </button>
+                            {showExportMenu && (
+                                <>
+                                    <div className="fixed inset-0 z-40" onClick={() => setShowExportMenu(false)} />
+                                    <div className="absolute right-0 mt-1.5 w-44 rounded-xl bg-card border border-border shadow-xl py-1.5 z-50">
+                                        <button
+                                            type="button"
+                                            onClick={() => handleExportCSV('centers')}
+                                            className="w-full text-left px-3.5 py-2 text-xs font-semibold text-foreground hover:bg-muted transition-colors"
+                                        >
+                                            Centros y Pros (CSV)
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={() => handleExportCSV('users')}
+                                            className="w-full text-left px-3.5 py-2 text-xs font-semibold text-foreground hover:bg-muted transition-colors"
+                                        >
+                                            Atletas (CSV)
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={() => handleExportCSV('workouts')}
+                                            className="w-full text-left px-3.5 py-2 text-xs font-semibold text-foreground hover:bg-muted transition-colors"
+                                        >
+                                            Entrenamientos (CSV)
+                                        </button>
+                                    </div>
+                                </>
+                            )}
+                        </div>
+
+                        <button
+                            type="button"
+                            onClick={() => setIsBroadcasting(true)}
+                            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-muted/60 hover:bg-muted border border-border text-xs font-bold text-foreground transition-colors"
+                        >
+                            <Megaphone className="w-3.5 h-3.5 text-brand-red" />
+                            <span>Comunicado</span>
+                        </button>
+
                         <Link
                             href="/dashboard/admin/ai-team"
-                            className="flex items-center gap-2 px-3 py-2 rounded-xl bg-brand-red/10 border border-brand-red/20 hover:bg-brand-red/20 transition-all"
+                            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-brand-red hover:bg-red-600 text-white text-xs font-bold transition-colors"
                         >
-                            <Brain className="w-4 h-4 text-brand-red" />
-                            <span className="text-xs font-black text-brand-red uppercase tracking-widest hidden sm:inline">AI Team</span>
-                            <span className="w-1.5 h-1.5 bg-green-400 rounded-full animate-pulse" />
+                            <Brain className="w-3.5 h-3.5" />
+                            <span>Junta IA</span>
+                            <ArrowUpRight className="w-3.5 h-3.5" />
                         </Link>
-                        <button
-                            onClick={toggleTheme}
-                            className="p-2 rounded-xl bg-gray-100 dark:bg-white/5 hover:bg-gray-200 dark:hover:bg-white/10 text-gray-500 dark:text-gray-400 hover:text-black dark:hover:text-white transition-all active:scale-95 shadow-sm dark:shadow-none border border-gray-200 dark:border-white/10"
-                            title={theme === 'dark' ? "Cambiar a modo claro" : "Cambiar a modo oscuro"}
-                        >
-                            {theme === 'dark' ? (
-                                <Sun className="w-5 h-5 text-amber-500 animate-in spin-in-90 duration-500" />
-                            ) : (
-                                <Moon className="w-5 h-5 text-blue-400 animate-in spin-in-90 duration-500" />
-                            )}
-                        </button>
-                        <div className="h-2 w-2 rounded-full bg-green-500 animate-pulse shadow-[0_0_10px_#22c55e]" />
-                        <span className="text-xs font-mono text-green-500 hidden sm:inline-block italic uppercase">
-                            System Online • v2.2 - Intelligence & Broadcast • {theme}
-                        </span>
                     </div>
                 </div>
             </header>
 
-            <main className="max-w-7xl mx-auto px-6 py-8 space-y-12 transition-colors duration-300 min-h-screen">
-
-                {/* KPI Grid */}
-                <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-                    <KpiCard
-                        title="Ingresos Recurrentes (MRR)"
-                        value={`${(stats.mrr || 0).toFixed(2)}€`}
-                        trend="+12.5%"
+            <main className="max-w-[1600px] mx-auto px-4 sm:px-6 py-6 space-y-6">
+                {/* ── 6 REAL EXECUTIVE KPIs ──────────────────────────────────── */}
+                <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">
+                    <ExecutiveKpi
+                        title="MRR Real"
+                        value={`€${(rev?.mrr ?? 0).toLocaleString('es-ES', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`}
+                        sub={`ARR €${Math.round(rev?.arr ?? 0).toLocaleString('es-ES')} · ${rev?.payingOrgs ?? 0} pagando`}
                         icon={CreditCard}
-                        color="text-green-500"
-                        delay={0}
+                        accent
                     />
-                    <KpiCard
-                        title="Centros Activos"
-                        value={stats.centers}
-                        trend="+3 this week"
+                    <ExecutiveKpi
+                        title="Pipeline Pruebas"
+                        value={`€${Math.round(rev?.pipelineTrialMrr ?? 0).toLocaleString('es-ES')}`}
+                        sub={`${rev?.trialOrgs ?? 0} activas${(op?.expiringTrials.filter(t => t.daysLeft <= 7).length ?? 0) > 0 ? ` · ${op?.expiringTrials.filter(t => t.daysLeft <= 7).length} vencen pronto` : ''}`}
+                        icon={Clock}
+                        urgent={(op?.expiringTrials.filter(t => t.daysLeft <= 7).length ?? 0) > 0}
+                        onClick={() => {
+                            setActiveTab('centers');
+                            setFilterPlan('trial');
+                        }}
+                    />
+                    <ExecutiveKpi
+                        title="Centros & Pros"
+                        value={String(gr?.totalOrgs ?? centers.length)}
+                        sub={`${gr?.centersCount ?? 0} centros · ${gr?.professionalsCount ?? 0} pros (+${gr?.newOrgs7d ?? 0} 7d)`}
                         icon={Building2}
-                        color="text-brand-red"
-                        delay={0.1}
+                        onClick={() => {
+                            setActiveTab('centers');
+                            setFilterPlan('all');
+                        }}
                     />
-                    <KpiCard
-                        title="Atletas Totales"
-                        value={stats.users}
-                        trend="+156"
+                    <ExecutiveKpi
+                        title="Atletas"
+                        value={String(gr?.totalUsers ?? users.length)}
+                        sub={`${gr?.wau ?? 0} WAU · ${gr?.activationRatePct ?? 0}% activación (+${gr?.newUsers7d ?? 0} 7d)`}
                         icon={Users}
-                        color="text-blue-500"
-                        delay={0.2}
+                        onClick={() => setActiveTab('users')}
                     />
-                    <KpiCard
-                        title="Visitas (Totales)"
-                        value={stats.visits || 0}
-                        trend={`+${stats.recentVisits || 0} (30d)`}
+                    <ExecutiveKpi
+                        title="GMV Servicios"
+                        value={`€${Math.round(rev?.servicesGmvTotal ?? 0).toLocaleString('es-ES')}`}
+                        sub={`Comisión 10%: €${(rev?.platformCommissionTotal ?? 0).toFixed(2)}`}
+                        icon={Wallet}
+                    />
+                    <ExecutiveKpi
+                        title="Visitas (30d)"
+                        value={(gr?.visits30d ?? 0).toLocaleString('es-ES')}
+                        sub={`+${(gr?.visits7d ?? 0).toLocaleString('es-ES')} últimos 7d · ${(gr?.totalVisits ?? 0).toLocaleString('es-ES')} tot.`}
                         icon={Activity}
-                        color="text-yellow-500"
-                        delay={0.3}
                     />
-                </section>
+                </div>
 
-                {/* Main Dashboard Area */}
-                <div className="grid lg:grid-cols-3 gap-8">
-
-                    {/* Left Column: Management Tables */}
-                    <div className="lg:col-span-2 space-y-6">
-
-                        {/* Control Bar (Tabs & Filters) */}
-                        <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
-                            <div className="flex p-1 bg-gray-200 dark:bg-white/5 rounded-xl self-start overflow-x-auto max-w-full transition-colors">
+                {/* ── NAVIGATION TABS ────────────────────────────────────────── */}
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                        {tabs.map(tab => {
+                            const active = activeTab === tab.id;
+                            return (
                                 <button
-                                    onClick={() => setActiveTab('centers')}
+                                    key={tab.id}
+                                    type="button"
+                                    onClick={() => {
+                                        setActiveTab(tab.id);
+                                        setConfirmDeleteKey(null);
+                                    }}
                                     className={cn(
-                                        "px-4 py-2 rounded-lg text-xs font-black uppercase tracking-wider transition-all whitespace-nowrap",
-                                        activeTab === 'centers' ? "bg-brand-red text-white shadow-lg" : "text-gray-500 hover:text-black dark:hover:text-white"
+                                        'inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold transition-colors border',
+                                        active
+                                            ? 'bg-brand-red text-white border-brand-red'
+                                            : 'bg-card text-muted-foreground border-border hover:text-foreground hover:bg-muted/60'
                                     )}
                                 >
-                                    Centros
-                                </button>
-                                <button
-                                    onClick={() => setActiveTab('users')}
-                                    className={cn(
-                                        "px-4 py-2 rounded-lg text-xs font-black uppercase tracking-wider transition-all whitespace-nowrap",
-                                        activeTab === 'users' ? "bg-brand-red text-white shadow-lg" : "text-gray-500 hover:text-black dark:hover:text-white"
-                                    )}
-                                >
-                                    Atletas
-                                </button>
-                                <button
-                                    onClick={() => setActiveTab('reports')}
-                                    className={cn(
-                                        "px-4 py-2 rounded-lg text-xs font-black uppercase tracking-wider transition-all whitespace-nowrap",
-                                        activeTab === 'reports' ? "bg-brand-red text-white shadow-lg" : "text-gray-500 hover:text-black dark:hover:text-white"
-                                    )}
-                                >
-                                    Reportes
-                                </button>
-                                <button
-                                    onClick={() => setActiveTab('plans')}
-                                    className={cn(
-                                        "px-4 py-2 rounded-lg text-xs font-black uppercase tracking-wider transition-all whitespace-nowrap",
-                                        activeTab === 'plans' ? "bg-brand-red text-white shadow-lg" : "text-gray-500 hover:text-black dark:hover:text-white"
-                                    )}
-                                >
-                                    Planes
-                                </button>
-                                <button
-                                    onClick={() => setActiveTab('ads')}
-                                    className={cn(
-                                        "px-4 py-2 rounded-lg text-xs font-black uppercase tracking-wider transition-all whitespace-nowrap",
-                                        activeTab === 'ads' ? "bg-brand-red text-white shadow-lg" : "text-gray-500 hover:text-black dark:hover:text-white"
-                                    )}
-                                >
-                                    Publicidad
-                                </button>
-                                <button
-                                    onClick={() => setActiveTab('system')}
-                                    className={cn(
-                                        "px-4 py-2 rounded-lg text-xs font-black uppercase tracking-wider transition-all whitespace-nowrap flex items-center gap-2",
-                                        activeTab === 'system' ? "bg-blue-600 text-white shadow-lg" : "text-gray-500 hover:text-black dark:hover:text-white"
-                                    )}
-                                >
-                                    <TerminalIcon className="w-3 h-3" /> System Hub
-                                </button>
-                                <button
-                                    onClick={() => setActiveTab('analytics')}
-                                    className={cn(
-                                        "px-4 py-2 rounded-lg text-xs font-black uppercase tracking-wider transition-all whitespace-nowrap flex items-center gap-2",
-                                        activeTab === 'analytics' ? "bg-blue-600 text-white shadow-lg" : "text-gray-500 hover:text-black dark:hover:text-white"
-                                    )}
-                                >
-                                    <Eye className="w-3 h-3" /> Analíticas
-                                </button>
-                            </div>
-
-                            <div className="flex flex-col sm:flex-row gap-2 w-full xl:w-auto">
-                                <div className="relative group flex-1 sm:flex-none">
-                                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500 group-focus-within:text-black dark:group-focus-within:text-white transition-colors" />
-                                    <input
-                                        type="text"
-                                        placeholder="Buscar..."
-                                        value={searchQuery}
-                                        onChange={(e) => setSearchQuery(e.target.value)}
-                                        className="bg-white dark:bg-[#0a0a0a] border border-gray-200 dark:border-white/10 rounded-xl pl-10 pr-4 py-2.5 text-sm text-foreground focus:border-brand-red outline-none w-full sm:w-48 xl:w-64 transition-all placeholder:text-gray-400 dark:placeholder:text-gray-600"
-                                    />
-                                </div>
-                                <select
-                                    value={filterPlan}
-                                    onChange={(e) => setFilterPlan(e.target.value)}
-                                    className="bg-white dark:bg-[#0a0a0a] border border-gray-200 dark:border-white/10 rounded-xl px-4 py-2.5 text-sm text-gray-500 dark:text-gray-400 focus:border-brand-red outline-none appearance-none cursor-pointer hover:text-black dark:hover:text-white transition-colors w-full sm:w-auto min-w-[140px]"
-                                >
-
-                                    <option value="all">Todos los Planes</option>
-                                    <option value="free">Free</option>
-                                    <option value={activeTab === 'centers' ? 'starter' : 'premium'}>{activeTab === 'centers' ? 'Starter' : 'Premium'}</option>
-                                    <option value={activeTab === 'centers' ? 'pro' : 'elite'}>{activeTab === 'centers' ? 'Pro' : 'Elite'}</option>
-                                </select>
-                            </div>
-                        </div>
-
-                        {/* REQUISITION: Enhanced Reports Section */}
-                        {activeTab === 'reports' && (
-                            <div className="flex gap-4 mb-4">
-                                <button
-                                    onClick={() => setReportsSubTab('moderation')}
-                                    className={cn(
-                                        "px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all ring-1 ring-gray-200 dark:ring-white/10",
-                                        reportsSubTab === 'moderation' ? "bg-brand-red text-white ring-brand-red" : "bg-white dark:bg-white/5 text-gray-500 hover:text-foreground"
-                                    )}
-                                >
-                                    Moderación
-                                </button>
-                                <button
-                                    onClick={() => setReportsSubTab('intelligence')}
-                                    className={cn(
-                                        "px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all ring-1 ring-gray-200 dark:ring-white/10 flex items-center gap-2",
-                                        reportsSubTab === 'intelligence' ? "bg-blue-600 text-white ring-blue-600" : "bg-white dark:bg-white/5 text-gray-500 hover:text-foreground"
-                                    )}
-                                >
-                                    <BarChart3 className="w-3 h-3" /> Inteligencia de Negocio
-                                </button>
-                            </div>
-                        )}
-
-                        {/* REQUISITION: System Hub Section */}
-                        {activeTab === 'system' && (
-                            <div className="flex gap-4 mb-4">
-                                <button
-                                    onClick={() => setSystemSubTab('terminal')}
-                                    className={cn(
-                                        "px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all ring-1 ring-gray-200 dark:ring-white/10",
-                                        systemSubTab === 'terminal' ? "bg-black text-white ring-black" : "bg-white dark:bg-white/5 text-gray-500 hover:text-foreground"
-                                    )}
-                                >
-                                    Server Activity
-                                </button>
-                                <button
-                                    onClick={() => setSystemSubTab('audit')}
-                                    className={cn(
-                                        "px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all ring-1 ring-gray-200 dark:ring-white/10 flex items-center gap-2",
-                                        systemSubTab === 'audit' ? "bg-purple-600 text-white ring-purple-600" : "bg-white dark:bg-white/5 text-gray-500 hover:text-foreground"
-                                    )}
-                                >
-                                    <Shield className="w-3 h-3" /> Audit Logs
-                                </button>
-                                <button
-                                    onClick={() => setSystemSubTab('finance')}
-                                    className={cn(
-                                        "px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all ring-1 ring-gray-200 dark:ring-white/10 flex items-center gap-2",
-                                        systemSubTab === 'finance' ? "bg-emerald-600 text-white ring-emerald-600" : "bg-white dark:bg-white/5 text-gray-500 hover:text-foreground"
-                                    )}
-                                >
-                                    <CreditCard className="w-3 h-3" /> Transacciones
-                                </button>
-                            </div>
-                        )}
-
-                        {/* DATA TABLE */}
-                        <div className="bg-white dark:bg-[#0a0a0a] border border-gray-200 dark:border-white/5 rounded-3xl overflow-hidden min-h-[400px] shadow-sm dark:shadow-none transition-colors duration-300">
-                            <div className="p-6 border-b border-gray-200 dark:border-white/5 flex items-center justify-between">
-                                <h3 className="text-lg font-bold italic uppercase flex items-center gap-2 text-foreground transition-colors duration-300">
-                                    {activeTab === 'centers' ? <Building2 className="w-5 h-5 text-brand-red" /> :
-                                        activeTab === 'users' ? <Users className="w-5 h-5 text-brand-red" /> :
-                                            activeTab === 'plans' ? <Zap className="w-5 h-5 text-brand-red" /> :
-                                                activeTab === 'ads' ? <Megaphone className="w-5 h-5 text-brand-red" /> :
-                                                    activeTab === 'reports' && reportsSubTab === 'moderation' ? <Flag className="w-5 h-5 text-brand-red" /> :
-                                                        activeTab === 'system' ? <TerminalIcon className="w-5 h-5 text-blue-500" /> :
-                                                            activeTab === 'analytics' ? <Eye className="w-5 h-5 text-blue-500" /> :
-                                                            <LineChart className="w-5 h-5 text-blue-500" />}
-                                    {activeTab === 'centers' ? 'Base de Datos de Centros' :
-                                        activeTab === 'users' ? 'Directorio de Atletas' :
-                                            activeTab === 'plans' ? 'Configuración de Planes' :
-                                                activeTab === 'ads' ? 'Gestión Publicitaria' :
-                                                    activeTab === 'reports' && reportsSubTab === 'moderation' ? 'Reportes de Moderación' :
-                                                        activeTab === 'system' ? (systemSubTab === 'terminal' ? 'Sistema en Tiempo Real' : systemSubTab === 'audit' ? 'Registro de Auditoría' : 'Control Financiero') :
-                                                            activeTab === 'analytics' ? 'Visualizaciones y Visitas' :
-                                                            'Inteligencia y Retención'}
-                                </h3>
-                                <div className="flex items-center gap-4">
-                                    {activeTab !== 'analytics' && (
-                                    <span className="text-xs font-mono text-gray-500">
-                                        {activeTab === 'centers' ? filteredCenters.length :
-                                            activeTab === 'users' ? filteredUsers.length :
-                                                activeTab === 'plans' ? plans.length :
-                                                    activeTab === 'ads' ? ads.length :
-                                                        activeTab === 'system' ? (systemSubTab === 'terminal' ? systemActivity.length : systemSubTab === 'audit' ? auditLogs.length : financeData.sales.length) :
-                                                            reports.length} REGISTROS
-                                    </span>
-                                    )}
-                                    {(activeTab === 'plans' || activeTab === 'ads') && (
-                                        <button
-                                            onClick={handleAdd}
-                                            className="bg-brand-red hover:bg-brand-accent text-white p-1.5 rounded-lg transition-all shadow-lg active:scale-95"
-                                            title={activeTab === 'plans' ? "Crear Nuevo Plan" : "Nuevo Anuncio"}
+                                    <span>{tab.label}</span>
+                                    {typeof tab.count === 'number' && tab.count > 0 && (
+                                        <span
+                                            className={cn(
+                                                'text-[10px] font-mono font-bold px-1.5 py-0.5 rounded',
+                                                active
+                                                    ? 'bg-white/20 text-white'
+                                                    : tab.id === 'reports'
+                                                    ? 'bg-brand-red/15 text-brand-red'
+                                                    : 'bg-muted text-muted-foreground'
+                                            )}
                                         >
-                                            <Plus className="w-4 h-4" />
-                                        </button>
+                                            {tab.count}
+                                        </span>
                                     )}
-                                </div>
+                                </button>
+                            );
+                        })}
+                    </div>
+
+                    {/* Contextual Search / Filter / Add */}
+                    {(activeTab === 'centers' || activeTab === 'users') && (
+                        <div className="flex items-center gap-2 w-full sm:w-auto">
+                            <div className="relative flex-1 sm:w-56">
+                                <Search className="w-3.5 h-3.5 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2" />
+                                <input
+                                    type="text"
+                                    placeholder={activeTab === 'centers' ? 'Buscar centro o ciudad...' : 'Buscar atleta o email...'}
+                                    value={searchQuery}
+                                    onChange={e => setSearchQuery(e.target.value)}
+                                    className="w-full bg-card border border-border rounded-lg pl-8 pr-3 py-1.5 text-xs text-foreground placeholder:text-muted-foreground outline-none focus:border-brand-red/50"
+                                />
                             </div>
+                            <select
+                                value={filterPlan}
+                                onChange={e => setFilterPlan(e.target.value)}
+                                className="bg-card border border-border rounded-lg px-2.5 py-1.5 text-xs text-foreground outline-none focus:border-brand-red/50"
+                            >
+                                <option value="all">Todos</option>
+                                {activeTab === 'centers' ? (
+                                    <>
+                                        <option value="trial">En prueba</option>
+                                        <option value="active">Pagando</option>
+                                        <option value="free">Free</option>
+                                        <option value="starter">Starter</option>
+                                        <option value="pro">Pro</option>
+                                        <option value="elite">Elite</option>
+                                    </>
+                                ) : (
+                                    <>
+                                        <option value="free">Free</option>
+                                        <option value="premium">Premium</option>
+                                        <option value="elite">Elite</option>
+                                    </>
+                                )}
+                            </select>
+                        </div>
+                    )}
 
-                            {activeTab === 'reports' && reportsSubTab === 'intelligence' && (
-                                <div className="p-6">
-                                    <ManagementIntelligence />
-                                </div>
-                            )}
+                    {(activeTab === 'plans' || activeTab === 'ads') && (
+                        <button
+                            type="button"
+                            onClick={() => (activeTab === 'plans' ? setEditingPlan({}) : setIsCreatingAd(true))}
+                            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-brand-red hover:bg-red-600 text-white text-xs font-bold transition-colors"
+                        >
+                            <Plus className="w-3.5 h-3.5" />
+                            <span>{activeTab === 'plans' ? 'Nuevo plan' : 'Nuevo anuncio'}</span>
+                        </button>
+                    )}
+                </div>
 
-                            {activeTab === 'system' && systemSubTab === 'terminal' && (
-                                <div className="p-6">
-                                    <div className="bg-[#0f0f0f] border border-white/5 rounded-3xl overflow-hidden h-[500px] shadow-2xl">
-                                        <TerminalActivity activities={systemActivity} />
+                {/* ── MAIN WORKSPACE + RIGHT OPERATIONS RAIL ─────────────────── */}
+                <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
+                    {/* LEFT MAIN COLUMN (8/12) */}
+                    <div className="xl:col-span-8 space-y-6 min-w-0">
+                        {/* TAB 1: RADAR CEO & JUNTA IA */}
+                        {activeTab === 'radar' && (
+                            <>
+                                {/* Real-Time Growth & Revenue Opportunities */}
+                                <section className="bg-card border border-border rounded-2xl p-5 space-y-4">
+                                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                                        <div>
+                                            <h2 className="text-xs font-heading font-black uppercase tracking-wider text-foreground flex items-center gap-2">
+                                                <TrendingUp className="w-4 h-4 text-brand-red" />
+                                                Palancas de Crecimiento Hoy
+                                            </h2>
+                                            <p className="text-xs text-muted-foreground mt-0.5">
+                                                Priorizadas automáticamente sobre tus datos reales de ingresos, pruebas y retención.
+                                            </p>
+                                        </div>
+                                        <span className="text-[10px] font-mono text-muted-foreground">
+                                            {snapshot?.opportunities.length ?? 0} acciones clave
+                                        </span>
                                     </div>
-                                </div>
-                            )}
 
-                            {activeTab === 'analytics' && (
-                                <div className="p-6">
-                                    <ViewAnalytics />
-                                </div>
-                            )}
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                        {(snapshot?.opportunities ?? []).map(opp => (
+                                            <div
+                                                key={opp.id}
+                                                className={cn(
+                                                    'p-4 rounded-xl bg-muted/30 border border-border flex flex-col justify-between gap-3',
+                                                    opp.priority === 'alta' && 'border-l-2 border-l-brand-red'
+                                                )}
+                                            >
+                                                <div className="space-y-1.5">
+                                                    <div className="flex items-center justify-between gap-2">
+                                                        <span className="text-[10px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-card border border-border text-muted-foreground">
+                                                            {AGENT_BADGE_LABELS[opp.agent]}
+                                                        </span>
+                                                        <span className="text-[10px] font-mono font-bold text-emerald-600 dark:text-emerald-400">
+                                                            {opp.impactLabel}
+                                                        </span>
+                                                    </div>
+                                                    <h3 className="text-sm font-bold text-foreground leading-snug">
+                                                        {opp.title}
+                                                    </h3>
+                                                    <p className="text-xs text-muted-foreground leading-relaxed">
+                                                        {opp.detail}
+                                                    </p>
+                                                </div>
 
-                            {((activeTab !== 'reports' || reportsSubTab !== 'intelligence') && (activeTab !== 'system' || systemSubTab !== 'terminal') && activeTab !== 'analytics') && (
+                                                <div className="flex items-center gap-2 pt-1">
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => handleOpportunityAction(opp)}
+                                                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-foreground text-background hover:opacity-90 text-xs font-bold transition-opacity"
+                                                    >
+                                                        <span>{opp.actionLabel}</span>
+                                                        <ArrowUpRight className="w-3.5 h-3.5" />
+                                                    </button>
+                                                    {opp.agentPrompt && opp.actionType !== 'ask_agent' && (
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => {
+                                                                setAgentPromptHandoff({
+                                                                    agentId: opp.agent,
+                                                                    text: opp.agentPrompt!,
+                                                                    nonce: Date.now(),
+                                                                });
+                                                                const el = document.getElementById('ceo-ai-board');
+                                                                el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                                                            }}
+                                                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-card border border-border hover:border-brand-red/40 text-xs font-semibold text-muted-foreground hover:text-foreground transition-colors"
+                                                        >
+                                                            <Brain className="w-3.5 h-3.5 text-brand-red" />
+                                                            <span>Pedir guion</span>
+                                                        </button>
+                                                    )}
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </section>
+
+                                {/* Expiring Trials Pipeline (only when trials exist) */}
+                                {(op?.expiringTrials.length ?? 0) > 0 && (
+                                    <section className="bg-card border border-border border-l-2 border-l-brand-red rounded-2xl overflow-hidden">
+                                        <div className="px-5 py-3.5 border-b border-border flex items-center justify-between">
+                                            <div className="flex items-center gap-2">
+                                                <AlertTriangle className="w-4 h-4 text-brand-red" />
+                                                <h2 className="text-xs font-heading font-black uppercase tracking-wider text-foreground">
+                                                    Pruebas por vencer (próximos 14 días)
+                                                </h2>
+                                            </div>
+                                            <span className="text-[10px] font-mono font-bold text-brand-red">
+                                                €{op!.expiringTrials.reduce((s, t) => s + t.potentialMrr, 0)}/mes en juego
+                                            </span>
+                                        </div>
+                                        <div className="divide-y divide-border">
+                                            {op!.expiringTrials.map(trial => {
+                                                const fullOrg = centers.find(c => c.id === trial.id);
+                                                return (
+                                                    <div key={trial.id} className="px-5 py-3 flex items-center justify-between gap-3 hover:bg-muted/30 transition-colors">
+                                                        <div className="min-w-0">
+                                                            <p className="text-sm font-bold text-foreground truncate">{trial.name}</p>
+                                                            <p className="text-xs text-muted-foreground">
+                                                                {trial.isPro ? 'Profesional' : 'Centro'} · Plan {trial.plan.toUpperCase()} · {trial.city || 'Sin ciudad'}
+                                                            </p>
+                                                        </div>
+                                                        <div className="flex items-center gap-3 shrink-0">
+                                                            <div className="text-right">
+                                                                <p className={cn('text-xs font-mono font-bold', trial.daysLeft <= 3 ? 'text-brand-red' : 'text-amber-600 dark:text-amber-400')}>
+                                                                    {trial.daysLeft <= 0 ? 'Vencida' : `${trial.daysLeft}d restantes`}
+                                                                </p>
+                                                                <p className="text-[11px] font-mono text-muted-foreground">€{trial.potentialMrr}/mes</p>
+                                                            </div>
+                                                            {fullOrg && (
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => setEditingCenter(fullOrg)}
+                                                                    className="px-2.5 py-1.5 rounded-lg bg-muted hover:bg-brand-red hover:text-white text-xs font-bold text-foreground transition-colors"
+                                                                >
+                                                                    Gestionar
+                                                                </button>
+                                                            )}
+                                                        </div>
+                                                    </div>
+                                                );
+                                            })}
+                                        </div>
+                                    </section>
+                                )}
+
+                                {/* Inline AI Board (5 C-Level Agents connected to real data) */}
+                                <section id="ceo-ai-board" className="space-y-3">
+                                    <div className="flex items-center justify-between">
+                                        <div>
+                                            <h2 className="text-xs font-heading font-black uppercase tracking-wider text-foreground flex items-center gap-2">
+                                                <Brain className="w-4 h-4 text-brand-red" />
+                                                Junta Directiva IA en Tiempo Real
+                                            </h2>
+                                            <p className="text-xs text-muted-foreground mt-0.5">
+                                                Consulta directamente a tu CEO, CFO, CMO, COO o CTO con el estado real de RivalFit.
+                                            </p>
+                                        </div>
+                                    </div>
+                                    <AITeamDashboard
+                                        embedded
+                                        externalPrompt={agentPromptHandoff}
+                                    />
+                                </section>
+                            </>
+                        )}
+
+                        {/* TAB 2: CENTERS & PROFESSIONALS */}
+                        {activeTab === 'centers' && (
+                            <div className="bg-card border border-border rounded-2xl overflow-hidden">
+                                <div className="px-5 py-3.5 border-b border-border flex items-center justify-between">
+                                    <h2 className="text-xs font-heading font-black uppercase tracking-wider text-foreground flex items-center gap-2">
+                                        <Building2 className="w-4 h-4 text-brand-red" />
+                                        Centros y Profesionales
+                                    </h2>
+                                    <span className="text-[11px] font-mono text-muted-foreground">
+                                        {filteredCenters.length} registros
+                                    </span>
+                                </div>
                                 <div className="overflow-x-auto">
-                                    <table className="w-full text-sm text-left">
-                                        <thead className="text-[10px] text-gray-500 uppercase bg-gray-50 dark:bg-white/5 font-black tracking-widest">
-                                            <tr>
-                                                <th className="px-6 py-4">
-                                                    {activeTab === 'centers' ? 'Organización' :
-                                                        activeTab === 'users' ? 'Usuario' :
-                                                            activeTab === 'plans' ? 'Nombre del Plan' :
-                                                                activeTab === 'ads' ? 'Título del Anuncio' :
-                                                                    activeTab === 'reports' && reportsSubTab === 'intelligence' ? 'Métrica' :
-                                                                        activeTab === 'system' && systemSubTab === 'audit' ? 'Acción' :
-                                                                            activeTab === 'system' && systemSubTab === 'finance' ? 'Referencia' :
-                                                                                'Tipo de Reporte'}
-                                                </th>
-                                                <th className="px-6 py-4">
-                                                    {activeTab === 'centers' || activeTab === 'users' ? 'Plan / Tier' :
-                                                        activeTab === 'plans' ? 'Precio' :
-                                                            activeTab === 'ads' ? 'Estadísticas' :
-                                                                activeTab === 'reports' && reportsSubTab === 'intelligence' ? 'Valor' :
-                                                                    activeTab === 'system' && systemSubTab === 'audit' ? 'Target / Admin' :
-                                                                        activeTab === 'system' && systemSubTab === 'finance' ? 'Importe' :
-                                                                            'Usuario Reportado'}
-                                                </th>
-                                                <th className="px-6 py-4 text-right">Acciones</th>
+                                    <table className="w-full text-left border-collapse">
+                                        <thead>
+                                            <tr className="border-b border-border text-[10px] font-mono uppercase tracking-wider text-muted-foreground bg-muted/30">
+                                                <th className="py-3 px-4">Organización</th>
+                                                <th className="py-3 px-4">Plan / Estado</th>
+                                                <th className="py-3 px-4 hidden sm:table-cell">Stripe</th>
+                                                <th className="py-3 px-4 text-right">Acciones</th>
                                             </tr>
                                         </thead>
-                                        <tbody className="divide-y divide-gray-200 dark:divide-white/5">
-                                            {activeTab === 'centers' ? (
-                                                filteredCenters.map((center) => (
-                                                    <tr key={center.id} className="hover:bg-gray-50 dark:hover:bg-white/5 transition-colors group">
-                                                        <td className="px-6 py-4 font-medium">
-                                                            <Link href={`/gym/${center.id}`} className="flex items-center gap-3 group/link">
-                                                                <div className="w-8 h-8 rounded bg-gray-100 dark:bg-white/10 flex items-center justify-center overflow-hidden shrink-0">
-                                                                    {center.logo_url ? (
-                                                                        <Image src={center.logo_url} width={32} height={32} alt={center.name} className="w-full h-full object-cover" />
-                                                                    ) : (
-                                                                        <Building2 className="w-4 h-4 text-gray-500" />
-                                                                    )}
-                                                                </div>
-                                                                <div>
-                                                                    <div className="text-foreground group-hover/link:text-brand-red transition-colors font-bold">{center.name}</div>
-                                                                    <div className="text-[10px] text-gray-500 truncate max-w-[150px]">{center.city || 'N/A'}, {center.country}</div>
-                                                                </div>
-                                                            </Link>
-                                                        </td>
-                                                        <td className="px-6 py-4">
-                                                            <PlanBadge plan={center.plan || 'free'} type="center" subscriptionStatus={center.subscription_status} />
-                                                        </td>
-                                                        <td className="px-6 py-4 text-right">
-                                                            <button
-                                                                onClick={() => setEditingCenter(center)}
-                                                                className="p-1.5 hover:bg-gray-100 dark:hover:bg-white/10 rounded-lg text-gray-500 hover:text-black dark:hover:text-white transition-colors"
-                                                            >
-                                                                <MoreHorizontal className="w-4 h-4" />
-                                                            </button>
-                                                        </td>
-                                                    </tr>
-                                                ))
-                                            ) : activeTab === 'users' ? (
-                                                filteredUsers.map((user) => (
-                                                    <tr key={user.id} className="hover:bg-gray-50 dark:hover:bg-white/5 transition-colors group">
-                                                        <td className="px-6 py-4 font-medium">
-                                                            <Link href={user.username ? `/dashboard/profile/${user.username}` : `/dashboard/admin`} className="flex items-center gap-3 group/link">
-                                                                <div className="w-8 h-8 rounded-full bg-gray-100 dark:bg-white/10 flex items-center justify-center overflow-hidden shrink-0">
-                                                                    {user.avatar_url ? (
-                                                                        <Image src={user.avatar_url} width={32} height={32} alt={user.full_name || 'U'} className="w-full h-full object-cover" />
-                                                                    ) : (
-                                                                        <User className="w-4 h-4 text-gray-500" />
-                                                                    )}
-                                                                </div>
-                                                                <div>
-                                                                    <div className="text-foreground group-hover/link:text-brand-red transition-colors font-bold">{user.full_name || 'Usuario'}</div>
-                                                                    <div className="text-[10px] text-gray-500 truncate max-w-[150px]">{user.email}</div>
-                                                                </div>
-                                                            </Link>
-                                                        </td>
-                                                        <td className="px-6 py-4">
-                                                            <PlanBadge plan={user.subscription_tier || 'free'} type="user" />
-                                                        </td>
-                                                        <td className="px-6 py-4 text-right">
-                                                            <div className="flex justify-end gap-2">
-                                                                <button
-                                                                    onClick={() => setEditingUser(user)}
-                                                                    className="p-1.5 hover:bg-gray-100 dark:hover:bg-white/10 rounded-lg text-gray-500 hover:text-black dark:hover:text-white transition-colors"
-                                                                >
-                                                                    <MoreHorizontal className="w-4 h-4" />
-                                                                </button>
-                                                                <button
-                                                                    onClick={async () => {
-                                                                        if (confirm(`¿Estás seguro de que deseas eliminar permanentemente al usuario ${user.full_name || user.email}? Esta acción no se puede deshacer.`)) {
-                                                                            try {
-                                                                                await deleteUser(user.id);
-                                                                                await refreshData();
-                                                                                alert('Usuario eliminado correctamente.');
-                                                                            } catch (error: any) {
-                                                                                alert('Error al eliminar usuario: ' + error.message);
-                                                                            }
-                                                                        }
-                                                                    }}
-                                                                    className="p-1.5 hover:bg-red-500/10 rounded-lg text-gray-500 hover:text-red-500 transition-colors"
-                                                                    title="Eliminar Usuario"
-                                                                >
-                                                                    <Trash2 className="w-4 h-4" />
-                                                                </button>
-                                                            </div>
-                                                        </td>
-                                                    </tr>
-                                                ))
-                                            ) : activeTab === 'plans' ? (
-                                                plans.map((plan) => (
-                                                    <tr key={plan.id} className="hover:bg-gray-50 dark:hover:bg-white/5 transition-colors group">
-                                                        <td className="px-6 py-4 font-medium">
-                                                            <div className="flex items-center gap-3">
-                                                                <div className="w-8 h-8 rounded bg-brand-red/10 flex items-center justify-center shrink-0">
-                                                                    <Zap className="w-4 h-4 text-brand-red" />
-                                                                </div>
-                                                                <div className="text-foreground font-bold">{plan.name}</div>
-                                                            </div>
-                                                        </td>
-                                                        <td className="px-6 py-4 text-brand-red font-black">
-                                                            {plan.price}
-                                                        </td>
-                                                        <td className="px-6 py-4 text-right">
-                                                            <div className="flex justify-end gap-2">
-                                                                <button
-                                                                    onClick={() => setEditingPlan(plan)}
-                                                                    className="p-1.5 hover:bg-gray-100 dark:hover:bg-white/10 rounded-lg text-gray-500 hover:text-black dark:hover:text-white transition-colors"
-                                                                >
-                                                                    <Edit2 className="w-4 h-4" />
-                                                                </button>
-                                                                <button
-                                                                    onClick={async () => {
-                                                                        if (confirm(`¿Seguro que deseas eliminar el plan ${plan.name}?`)) {
-                                                                            try {
-                                                                                await deleteApplicationPlan(plan.id);
-                                                                                await refreshData();
-                                                                            } catch (err: any) {
-                                                                                alert('Error al eliminar plan: ' + err.message);
-                                                                            }
-                                                                        }
-                                                                    }}
-                                                                    className="p-1.5 hover:bg-red-500/10 rounded-lg text-gray-500 hover:text-red-500 transition-colors"
-                                                                >
-                                                                    <Trash2 className="w-4 h-4" />
-                                                                </button>
-                                                            </div>
-                                                        </td>
-                                                    </tr>
-                                                ))
-                                            ) : activeTab === 'ads' ? (
-                                                ads.map((ad) => (
-                                                    <tr key={ad.id} className="hover:bg-gray-50 dark:hover:bg-white/5 transition-colors group">
-                                                        <td className="px-6 py-4">
-                                                            <div
-                                                                className="flex items-center gap-3 cursor-pointer group/item"
-                                                                onClick={() => setEditingAd(ad)}
-                                                            >
-                                                                <div className="w-12 h-12 rounded-lg overflow-hidden shrink-0 border border-gray-200 dark:border-white/10 group-hover/item:border-brand-red transition-colors">
-                                                                    <img src={ad.image_url} alt="" className="w-full h-full object-cover group-hover/item:scale-110 transition-transform" />
-                                                                </div>
-                                                                <div>
-                                                                    <div className="text-foreground font-bold group-hover/item:text-brand-red transition-colors">{ad.title}</div>
-                                                                    <div className="text-[10px] text-gray-500 uppercase">{ad.placement}</div>
-                                                                </div>
-                                                            </div>
-                                                        </td>
-                                                        <td className="px-6 py-4">
-                                                            <div className="flex items-center gap-4 text-xs font-mono">
-                                                                <div className="flex items-center gap-1 text-blue-500"><Eye className="w-3 h-3" /> {ad.views_count || 0}</div>
-                                                                <div className="flex items-center gap-1 text-brand-red"><MousePointer2 className="w-3 h-3" /> {ad.clicks_count || 0}</div>
-                                                            </div>
-                                                        </td>
-                                                        <td className="px-6 py-4 text-right">
-                                                            <div className="flex justify-end gap-2">
-                                                                <button
-                                                                    onClick={(e) => {
-                                                                        e.stopPropagation();
-                                                                        toggleAd(ad.id, !ad.is_active).then(refreshData);
-                                                                    }}
-                                                                    className={cn("p-1.5 rounded-lg transition-colors", ad.is_active ? "text-green-500 hover:bg-green-500/10" : "text-gray-400 hover:bg-gray-100 dark:hover:bg-white/10")}
-                                                                >
-                                                                    <Zap className="w-4 h-4" />
-                                                                </button>
-                                                                <button
-                                                                    onClick={() => setEditingAd(ad)}
-                                                                    className="p-1.5 hover:bg-gray-100 dark:hover:bg-white/10 rounded-lg text-gray-500 hover:text-black dark:hover:text-white transition-colors"
-                                                                >
-                                                                    <Edit2 className="w-4 h-4" />
-                                                                </button>
-                                                                <button
-                                                                    onClick={async () => { if (confirm('¿Eliminar este anuncio?')) { await deleteAd(ad.id); refreshData(); } }}
-                                                                    className="p-1.5 hover:bg-red-500/10 rounded-lg text-gray-500 hover:text-red-500 transition-colors"
-                                                                >
-                                                                    <Trash2 className="w-4 h-4" />
-                                                                </button>
-                                                            </div>
-                                                        </td>
-                                                    </tr>
-                                                ))
-                                            ) : activeTab === 'reports' ? (
-                                                reportsSubTab === 'moderation' ? (
-                                                    reports.map((report) => (
-                                                        <tr key={report.id} className="hover:bg-gray-50 dark:hover:bg-white/5 transition-colors group">
-                                                            <td className="px-6 py-4 font-medium flex items-center gap-3">
-                                                                <div className="p-2 rounded-lg bg-red-500/10 text-red-500">
-                                                                    <Flag className="w-4 h-4" />
-                                                                </div>
-                                                                <div>
-                                                                    <div className="className text-foreground font-bold">{report.reason}</div>
-                                                                    <div className="text-[10px] text-gray-500">Por: {report.reporter?.full_name || 'Alguien'}</div>
-                                                                </div>
-                                                            </td>
-                                                            <td className="px-6 py-4 text-foreground font-mono text-xs">
-                                                                ID: {report.target_id?.substring(0, 8)}...
-                                                            </td>
-                                                            <td className="px-6 py-4 text-right">
-                                                                <button
-                                                                    onClick={() => setReviewingReport(report)}
-                                                                    className="px-3 py-1 bg-brand-red/10 text-brand-red rounded text-[10px] font-black uppercase hover:bg-brand-red hover:text-white transition-all shadow-sm"
-                                                                >
-                                                                    Revisar
-                                                                </button>
-                                                            </td>
-                                                        </tr>
-                                                    ))
-                                                ) : (
-                                                    <>
-                                                        {businessStats.topPages.map((page: any, i: number) => (
-                                                            <tr key={`page-${i}`} className="hover:bg-gray-50 dark:hover:bg-white/5 transition-colors">
-                                                                <td className="px-6 py-4 font-medium flex items-center gap-3">
-                                                                    <div className="w-6 h-6 rounded bg-blue-500/10 text-blue-500 flex items-center justify-center text-[10px] font-black">
-                                                                        {i + 1}
-                                                                    </div>
-                                                                    <div className="text-foreground">Página: {page.path}</div>
-                                                                </td>
-                                                                <td className="px-6 py-4 text-blue-500 font-black">
-                                                                    {page.count} VISITAS
-                                                                </td>
-                                                                <td className="px-6 py-4 text-right text-[10px] text-gray-500 uppercase tracking-widest font-black">Populares</td>
-                                                            </tr>
-                                                        ))}
-                                                        {businessStats.churn.map((log: any, i: number) => (
-                                                            <tr key={`churn-${i}`} className="hover:bg-red-500/5 transition-colors">
-                                                                <td className="px-6 py-4 font-medium flex items-center gap-3 text-red-500">
-                                                                    <ZapOff className="w-4 h-4" />
-                                                                    <div>
-                                                                        <div className="font-bold">{log.profiles?.full_name || 'Desconocido'}</div>
-                                                                        <div className="text-[10px] text-gray-500 uppercase">{log.event_type}</div>
-                                                                    </div>
-                                                                </td>
-                                                                <td className="px-6 py-4">
-                                                                    <div className="text-[10px] text-gray-500 font-mono">
-                                                                        {log.old_tier} → {log.new_tier}
-                                                                    </div>
-                                                                </td>
-                                                                <td className="px-6 py-4 text-right text-[10px] text-red-500 uppercase font-black">Churn log</td>
-                                                            </tr>
-                                                        ))}
-                                                    </>
-                                                )
-                                            ) : activeTab === 'system' ? (
-                                                systemSubTab === 'terminal' ? (
-                                                    null
-                                                ) : systemSubTab === 'audit' ? (
-                                                    auditLogs.map((log) => (
-                                                        <tr key={log.id} className="hover:bg-gray-50 dark:hover:bg-white/5 transition-colors group">
-                                                            <td className="px-6 py-4 font-medium">
-                                                                <div className="flex items-center gap-2">
-                                                                    <div className="w-2 h-2 rounded-full bg-purple-500" />
-                                                                    <div className="className text-foreground font-bold uppercase text-[11px] tracking-wider">{log.action_type.replace(/_/g, ' ')}</div>
-                                                                </div>
-                                                                <div className="text-[9px] text-gray-400 font-mono mt-0.5">{new Date(log.created_at).toLocaleString()}</div>
-                                                            </td>
-                                                            <td className="px-6 py-4">
-                                                                <div className="text-[10px] text-foreground font-bold">{log.target_type}: {log.target_id?.substring(0, 8)}</div>
-                                                                <div className="text-[9px] text-purple-600 font-mono">{log.admin?.email}</div>
-                                                            </td>
-                                                            <td className="px-6 py-4 text-right">
-                                                                <div className="text-[10px] text-gray-400 truncate max-w-[150px]">{JSON.stringify(log.details)}</div>
-                                                            </td>
-                                                        </tr>
-                                                    ))
-                                                ) : (
-                                                    financeData.sales.map((sale: any) => (
-                                                        <tr key={sale.id} className="hover:bg-emerald-500/5 transition-colors">
-                                                            <td className="px-6 py-4 font-medium flex items-center gap-3">
-                                                                <div className="p-1.5 rounded bg-emerald-500/10 text-emerald-500">
-                                                                    <CreditCard className="w-4 h-4" />
-                                                                </div>
-                                                                <div>
-                                                                    <div className="font-bold">Pago: {sale.organizations?.name}</div>
-                                                                    <div className="text-[10px] text-gray-500">{new Date(sale.created_at).toLocaleDateString()}</div>
-                                                                </div>
-                                                            </td>
-                                                            <td className="px-6 py-4 text-emerald-600 font-black">
-                                                                +{sale.amount}€
-                                                            </td>
-                                                            <td className="px-6 py-4 text-right text-[10px] text-gray-400 font-mono">
-                                                                S_REF_{sale.id.substring(0, 8)}
-                                                            </td>
-                                                        </tr>
-                                                    ))
-                                                )
-                                            ) : (
+                                        <tbody className="divide-y divide-border text-sm">
+                                            {filteredCenters.map(center => (
+                                                <tr key={center.id} className="hover:bg-muted/30 transition-colors">
+                                                    <td className="py-3.5 px-4">
+                                                        <p className="font-bold text-foreground">{center.name}</p>
+                                                        <p className="text-xs text-muted-foreground">
+                                                            {[center.city, center.country].filter(Boolean).join(', ') || 'Sin ubicación'}
+                                                        </p>
+                                                    </td>
+                                                    <td className="py-3.5 px-4">
+                                                        <PlanBadge
+                                                            plan={center.plan || 'free'}
+                                                            type="center"
+                                                            subscriptionStatus={center.subscription_status}
+                                                        />
+                                                    </td>
+                                                    <td className="py-3.5 px-4 hidden sm:table-cell">
+                                                        <span className={cn(
+                                                            'text-[10px] font-mono font-bold uppercase px-2 py-0.5 rounded-md border',
+                                                            center.stripe_onboarding_complete
+                                                                ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20'
+                                                                : 'bg-muted text-muted-foreground border-border'
+                                                        )}>
+                                                            {center.stripe_onboarding_complete ? 'Activo' : 'Pendiente'}
+                                                        </span>
+                                                    </td>
+                                                    <td className="py-3.5 px-4 text-right">
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => setEditingCenter(center)}
+                                                            aria-label={`Editar ${center.name}`}
+                                                            className="p-2 hover:bg-muted rounded-lg text-muted-foreground hover:text-foreground transition-colors"
+                                                        >
+                                                            <MoreHorizontal className="w-4 h-4" />
+                                                        </button>
+                                                    </td>
+                                                </tr>
+                                            ))}
+                                            {filteredCenters.length === 0 && (
                                                 <tr>
-                                                    <td colSpan={3} className="px-6 py-4 text-center text-gray-500 italic">No se encontraron registros en esta sección.</td>
+                                                    <td colSpan={4} className="py-10 text-center text-xs text-muted-foreground">
+                                                        No hay centros o profesionales que coincidan con el filtro.
+                                                    </td>
                                                 </tr>
                                             )}
-                                            {(activeTab === 'centers' ? filteredCenters :
-                                                activeTab === 'users' ? filteredUsers :
-                                                    activeTab === 'plans' ? plans :
-                                                        activeTab === 'ads' ? ads :
-                                                            reports).length === 0 && (
-                                                    <tr>
-                                                        <td colSpan={5} className="px-6 py-12 text-center text-gray-500 italic">
-                                                            No hay registros disponibles en esta sección.
-                                                        </td>
-                                                    </tr>
-                                                )}
                                         </tbody>
                                     </table>
                                 </div>
-                            )}
-                        </div>
+                            </div>
+                        )}
+
+                        {/* TAB 3: ATHLETES */}
+                        {activeTab === 'users' && (
+                            <div className="bg-card border border-border rounded-2xl overflow-hidden">
+                                <div className="px-5 py-3.5 border-b border-border flex items-center justify-between">
+                                    <h2 className="text-xs font-heading font-black uppercase tracking-wider text-foreground flex items-center gap-2">
+                                        <Users className="w-4 h-4 text-brand-red" />
+                                        Atletas Registrados
+                                    </h2>
+                                    <span className="text-[11px] font-mono text-muted-foreground">
+                                        {filteredUsers.length} mostrados
+                                    </span>
+                                </div>
+                                <div className="overflow-x-auto">
+                                    <table className="w-full text-left border-collapse">
+                                        <thead>
+                                            <tr className="border-b border-border text-[10px] font-mono uppercase tracking-wider text-muted-foreground bg-muted/30">
+                                                <th className="py-3 px-4">Atleta</th>
+                                                <th className="py-3 px-4">Plan</th>
+                                                <th className="py-3 px-4 hidden sm:table-cell">Nivel / XP</th>
+                                                <th className="py-3 px-4 text-right">Acciones</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody className="divide-y divide-border text-sm">
+                                            {filteredUsers.map(u => {
+                                                const delKey = `user-${u.id}`;
+                                                return (
+                                                    <tr key={u.id} className="hover:bg-muted/30 transition-colors">
+                                                        <td className="py-3.5 px-4">
+                                                            <div className="flex items-center gap-2.5">
+                                                                {u.avatar_url ? (
+                                                                    <img src={u.avatar_url} alt="" className="w-8 h-8 rounded-lg object-cover border border-border shrink-0" />
+                                                                ) : (
+                                                                    <div className="w-8 h-8 rounded-lg bg-muted border border-border flex items-center justify-center text-xs font-bold text-foreground shrink-0">
+                                                                        {(u.full_name || u.username || 'A')[0]}
+                                                                    </div>
+                                                                )}
+                                                                <div className="min-w-0">
+                                                                    <p className="font-bold text-foreground truncate">{u.full_name || 'Sin nombre'}</p>
+                                                                    <p className="text-xs text-muted-foreground truncate">@{u.username || 'sin-usuario'}</p>
+                                                                </div>
+                                                            </div>
+                                                        </td>
+                                                        <td className="py-3.5 px-4">
+                                                            <PlanBadge plan={u.subscription_tier || 'free'} type="user" />
+                                                        </td>
+                                                        <td className="py-3.5 px-4 hidden sm:table-cell font-mono text-xs text-muted-foreground">
+                                                            Nv. {u.level || 1} · {u.xp_points || 0} XP
+                                                        </td>
+                                                        <td className="py-3.5 px-4 text-right">
+                                                            {confirmDeleteKey === delKey ? (
+                                                                <div className="inline-flex items-center gap-1.5">
+                                                                    <button
+                                                                        type="button"
+                                                                        onClick={async () => {
+                                                                            try {
+                                                                                await deleteUser(u.id);
+                                                                                setConfirmDeleteKey(null);
+                                                                                await refreshData(false);
+                                                                                showToast('Usuario eliminado');
+                                                                            } catch (err: any) {
+                                                                                showToast(`Error: ${err.message}`);
+                                                                            }
+                                                                        }}
+                                                                        className="px-2 py-1 rounded bg-brand-red text-white text-[11px] font-bold"
+                                                                    >
+                                                                        Eliminar
+                                                                    </button>
+                                                                    <button
+                                                                        type="button"
+                                                                        onClick={() => setConfirmDeleteKey(null)}
+                                                                        className="px-2 py-1 rounded bg-muted text-muted-foreground text-[11px] font-bold"
+                                                                    >
+                                                                        Cancelar
+                                                                    </button>
+                                                                </div>
+                                                            ) : (
+                                                                <div className="inline-flex items-center gap-1">
+                                                                    <button
+                                                                        type="button"
+                                                                        onClick={() => setEditingUser(u)}
+                                                                        aria-label="Editar atleta"
+                                                                        className="p-2 hover:bg-muted rounded-lg text-muted-foreground hover:text-foreground transition-colors"
+                                                                    >
+                                                                        <Edit2 className="w-4 h-4" />
+                                                                    </button>
+                                                                    <button
+                                                                        type="button"
+                                                                        onClick={() => setConfirmDeleteKey(delKey)}
+                                                                        aria-label="Eliminar atleta"
+                                                                        className="p-2 hover:bg-brand-red/10 rounded-lg text-muted-foreground hover:text-brand-red transition-colors"
+                                                                    >
+                                                                        <Trash2 className="w-4 h-4" />
+                                                                    </button>
+                                                                </div>
+                                                            )}
+                                                        </td>
+                                                    </tr>
+                                                );
+                                            })}
+                                            {filteredUsers.length === 0 && (
+                                                <tr>
+                                                    <td colSpan={4} className="py-10 text-center text-xs text-muted-foreground">
+                                                        No hay atletas que coincidan con la búsqueda.
+                                                    </td>
+                                                </tr>
+                                            )}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        )}
+
+                        {/* TAB 4: INTELLIGENCE & VIEW ANALYTICS */}
+                        {activeTab === 'analytics' && (
+                            <div className="space-y-4">
+                                <div className="flex items-center gap-2">
+                                    <button
+                                        type="button"
+                                        onClick={() => setAnalyticsSubTab('intelligence')}
+                                        className={cn(
+                                            'px-3.5 py-1.5 rounded-lg text-xs font-bold border transition-colors',
+                                            analyticsSubTab === 'intelligence'
+                                                ? 'bg-foreground text-background border-foreground'
+                                                : 'bg-card text-muted-foreground border-border hover:text-foreground'
+                                        )}
+                                    >
+                                        Actividad & Churn
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => setAnalyticsSubTab('views')}
+                                        className={cn(
+                                            'px-3.5 py-1.5 rounded-lg text-xs font-bold border transition-colors',
+                                            analyticsSubTab === 'views'
+                                                ? 'bg-foreground text-background border-foreground'
+                                                : 'bg-card text-muted-foreground border-border hover:text-foreground'
+                                        )}
+                                    >
+                                        Visitas & Contenido
+                                    </button>
+                                </div>
+                                {analyticsSubTab === 'intelligence' ? (
+                                    <ManagementIntelligence
+                                        onSendIncentive={() => setIsBroadcasting(true)}
+                                    />
+                                ) : (
+                                    <ViewAnalytics />
+                                )}
+                            </div>
+                        )}
+
+                        {/* TAB 5: PLANS */}
+                        {activeTab === 'plans' && (
+                            <div className="bg-card border border-border rounded-2xl overflow-hidden">
+                                <div className="px-5 py-3.5 border-b border-border flex items-center justify-between">
+                                    <h2 className="text-xs font-heading font-black uppercase tracking-wider text-foreground flex items-center gap-2">
+                                        <CreditCard className="w-4 h-4 text-brand-red" />
+                                        Planes de Suscripción
+                                    </h2>
+                                    <span className="text-[11px] font-mono text-muted-foreground">{plans.length} planes</span>
+                                </div>
+                                <div className="divide-y divide-border">
+                                    {plans.map(plan => {
+                                        const delKey = `plan-${plan.id}`;
+                                        return (
+                                            <div key={plan.id} className="px-5 py-4 flex items-center justify-between gap-4 hover:bg-muted/30 transition-colors">
+                                                <div className="min-w-0">
+                                                    <div className="flex items-center gap-2">
+                                                        <p className="font-bold text-foreground">{plan.name}</p>
+                                                        <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-muted border border-border text-muted-foreground">
+                                                            {plan.target_audience || 'general'}
+                                                        </span>
+                                                    </div>
+                                                    <p className="text-xs text-muted-foreground mt-0.5 truncate">{plan.description || 'Sin descripción'}</p>
+                                                </div>
+                                                <div className="flex items-center gap-3 shrink-0">
+                                                    <span className="font-mono font-black text-foreground">€{Number(plan.price || 0).toFixed(2)}</span>
+                                                    {confirmDeleteKey === delKey ? (
+                                                        <div className="flex items-center gap-1.5">
+                                                            <button
+                                                                type="button"
+                                                                onClick={async () => {
+                                                                    await deleteApplicationPlan(plan.id);
+                                                                    setConfirmDeleteKey(null);
+                                                                    await refreshData(false);
+                                                                    showToast('Plan eliminado');
+                                                                }}
+                                                                className="px-2 py-1 rounded bg-brand-red text-white text-[11px] font-bold"
+                                                            >
+                                                                Eliminar
+                                                            </button>
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => setConfirmDeleteKey(null)}
+                                                                className="px-2 py-1 rounded bg-muted text-muted-foreground text-[11px] font-bold"
+                                                            >
+                                                                No
+                                                            </button>
+                                                        </div>
+                                                    ) : (
+                                                        <div className="flex items-center gap-1">
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => setEditingPlan(plan)}
+                                                                aria-label="Editar plan"
+                                                                className="p-2 hover:bg-muted rounded-lg text-muted-foreground hover:text-foreground transition-colors"
+                                                            >
+                                                                <Edit2 className="w-4 h-4" />
+                                                            </button>
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => setConfirmDeleteKey(delKey)}
+                                                                aria-label="Eliminar plan"
+                                                                className="p-2 hover:bg-brand-red/10 rounded-lg text-muted-foreground hover:text-brand-red transition-colors"
+                                                            >
+                                                                <Trash2 className="w-4 h-4" />
+                                                            </button>
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            </div>
+                                        );
+                                    })}
+                                    {plans.length === 0 && (
+                                        <p className="py-10 text-center text-xs text-muted-foreground">No hay planes configurados.</p>
+                                    )}
+                                </div>
+                            </div>
+                        )}
+
+                        {/* TAB 6: ADS (FIXED DOUBLE-NEGATION BUG) */}
+                        {activeTab === 'ads' && (
+                            <div className="bg-card border border-border rounded-2xl overflow-hidden">
+                                <div className="px-5 py-3.5 border-b border-border flex items-center justify-between">
+                                    <h2 className="text-xs font-heading font-black uppercase tracking-wider text-foreground flex items-center gap-2">
+                                        <Megaphone className="w-4 h-4 text-brand-red" />
+                                        Campañas y Anuncios
+                                    </h2>
+                                    <span className="text-[11px] font-mono text-muted-foreground">
+                                        CTR global: {op?.adCtrPct ?? 0}%
+                                    </span>
+                                </div>
+                                <div className="divide-y divide-border">
+                                    {ads.map(ad => {
+                                        const delKey = `ad-${ad.id}`;
+                                        const views = Number(ad.views_count || 0);
+                                        const clicks = Number(ad.clicks_count || 0);
+                                        const ctr = views > 0 ? ((clicks / views) * 100).toFixed(1) : '0.0';
+                                        return (
+                                            <div key={ad.id} className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-muted/30 transition-colors">
+                                                <div className="flex items-center gap-3 min-w-0">
+                                                    {ad.image_url && (
+                                                        <img src={ad.image_url} alt="" className="w-12 h-12 rounded-lg object-cover border border-border shrink-0" />
+                                                    )}
+                                                    <div className="min-w-0">
+                                                        <div className="flex items-center gap-2">
+                                                            <p className="font-bold text-foreground truncate">{ad.title}</p>
+                                                            <span className={cn(
+                                                                'text-[9px] font-mono font-bold uppercase px-2 py-0.5 rounded border',
+                                                                ad.is_active
+                                                                    ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20'
+                                                                    : 'bg-muted text-muted-foreground border-border'
+                                                            )}>
+                                                                {ad.is_active ? 'Activo' : 'Pausado'}
+                                                            </span>
+                                                        </div>
+                                                        <div className="flex items-center gap-3 text-xs text-muted-foreground mt-1 font-mono">
+                                                            <span className="inline-flex items-center gap-1"><Eye className="w-3 h-3" /> {views}</span>
+                                                            <span className="inline-flex items-center gap-1"><MousePointer2 className="w-3 h-3" /> {clicks}</span>
+                                                            <span>CTR {ctr}%</span>
+                                                        </div>
+                                                    </div>
+                                                </div>
+
+                                                <div className="flex items-center gap-1.5 shrink-0">
+                                                    <button
+                                                        type="button"
+                                                        onClick={async () => {
+                                                            await toggleAd(ad.id, ad.is_active);
+                                                            await refreshData(false);
+                                                            showToast(ad.is_active ? 'Anuncio pausado' : 'Anuncio activado');
+                                                        }}
+                                                        title={ad.is_active ? 'Pausar anuncio' : 'Activar anuncio'}
+                                                        aria-label={ad.is_active ? 'Pausar anuncio' : 'Activar anuncio'}
+                                                        className="p-2 hover:bg-muted rounded-lg text-muted-foreground hover:text-foreground transition-colors"
+                                                    >
+                                                        {ad.is_active ? <ZapOff className="w-4 h-4" /> : <Zap className="w-4 h-4 text-emerald-500" />}
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => setEditingAd(ad)}
+                                                        aria-label="Editar anuncio"
+                                                        className="p-2 hover:bg-muted rounded-lg text-muted-foreground hover:text-foreground transition-colors"
+                                                    >
+                                                        <Edit2 className="w-4 h-4" />
+                                                    </button>
+                                                    {confirmDeleteKey === delKey ? (
+                                                        <div className="flex items-center gap-1">
+                                                            <button
+                                                                type="button"
+                                                                onClick={async () => {
+                                                                    await deleteAd(ad.id);
+                                                                    setConfirmDeleteKey(null);
+                                                                    await refreshData(false);
+                                                                    showToast('Anuncio eliminado');
+                                                                }}
+                                                                className="px-2 py-1 rounded bg-brand-red text-white text-[11px] font-bold"
+                                                            >
+                                                                Eliminar
+                                                            </button>
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => setConfirmDeleteKey(null)}
+                                                                className="px-2 py-1 rounded bg-muted text-muted-foreground text-[11px] font-bold"
+                                                            >
+                                                                No
+                                                            </button>
+                                                        </div>
+                                                    ) : (
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => setConfirmDeleteKey(delKey)}
+                                                            aria-label="Eliminar anuncio"
+                                                            className="p-2 hover:bg-brand-red/10 rounded-lg text-muted-foreground hover:text-brand-red transition-colors"
+                                                        >
+                                                            <Trash2 className="w-4 h-4" />
+                                                        </button>
+                                                    )}
+                                                </div>
+                                            </div>
+                                        );
+                                    })}
+                                    {ads.length === 0 && (
+                                        <p className="py-10 text-center text-xs text-muted-foreground">No hay campañas publicitarias creadas.</p>
+                                    )}
+                                </div>
+                            </div>
+                        )}
+
+                        {/* TAB 7: MODERATION REPORTS (FIXED FIELD MAPPING) */}
+                        {activeTab === 'reports' && (
+                            <div className="bg-card border border-border rounded-2xl overflow-hidden">
+                                <div className="px-5 py-3.5 border-b border-border flex items-center justify-between">
+                                    <h2 className="text-xs font-heading font-black uppercase tracking-wider text-foreground flex items-center gap-2">
+                                        <Flag className="w-4 h-4 text-brand-red" />
+                                        Reportes de Moderación
+                                    </h2>
+                                    <span className="text-[11px] font-mono text-muted-foreground">
+                                        {reports.length} totales
+                                    </span>
+                                </div>
+                                <div className="divide-y divide-border">
+                                    {reports.map(report => {
+                                        const delKey = `report-${report.id}`;
+                                        const reporterName = report.user?.full_name || report.user?.username || 'Usuario';
+                                        const targetLabel = report.target?.content || report.target?.full_name || report.target_type || 'Contenido';
+                                        return (
+                                            <div key={report.id} className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-muted/30 transition-colors">
+                                                <div className="min-w-0 space-y-1">
+                                                    <div className="flex items-center gap-2 flex-wrap">
+                                                        <span className={cn(
+                                                            'text-[9px] font-mono font-bold uppercase px-2 py-0.5 rounded border',
+                                                            report.status === 'pending'
+                                                                ? 'bg-brand-red/10 text-brand-red border-brand-red/25'
+                                                                : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20'
+                                                        )}>
+                                                            {report.status === 'pending' ? 'Pendiente' : 'Revisado'}
+                                                        </span>
+                                                        <span className="text-xs font-bold text-foreground">{report.reason || 'Reporte de comunidad'}</span>
+                                                    </div>
+                                                    <p className="text-xs text-muted-foreground truncate">
+                                                        Reportado por <strong className="text-foreground">{reporterName}</strong> · Objetivo: {String(targetLabel).slice(0, 70)}
+                                                    </p>
+                                                </div>
+
+                                                <div className="flex items-center gap-2 shrink-0">
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => setReviewingReport(report)}
+                                                        className="px-3 py-1.5 rounded-lg bg-foreground text-background text-xs font-bold hover:opacity-90 transition-opacity"
+                                                    >
+                                                        Revisar
+                                                    </button>
+                                                    {confirmDeleteKey === delKey ? (
+                                                        <button
+                                                            type="button"
+                                                            onClick={async () => {
+                                                                await deleteModerationReport(report.id);
+                                                                setConfirmDeleteKey(null);
+                                                                await refreshData(false);
+                                                                showToast('Reporte eliminado');
+                                                            }}
+                                                            className="px-2 py-1.5 rounded-lg bg-brand-red text-white text-xs font-bold"
+                                                        >
+                                                            Confirmar
+                                                        </button>
+                                                    ) : (
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => setConfirmDeleteKey(delKey)}
+                                                            aria-label="Eliminar reporte"
+                                                            className="p-2 hover:bg-brand-red/10 rounded-lg text-muted-foreground hover:text-brand-red transition-colors"
+                                                        >
+                                                            <Trash2 className="w-4 h-4" />
+                                                        </button>
+                                                    )}
+                                                </div>
+                                            </div>
+                                        );
+                                    })}
+                                    {reports.length === 0 && (
+                                        <p className="py-10 text-center text-xs text-muted-foreground">No hay reportes de moderación pendientes.</p>
+                                    )}
+                                </div>
+                            </div>
+                        )}
+
+                        {/* TAB 8: SYSTEM & FINANCE */}
+                        {activeTab === 'system' && (
+                            <div className="space-y-4">
+                                <div className="flex flex-wrap items-center gap-2">
+                                    {[
+                                        { id: 'terminal' as const, label: 'Actividad en vivo', icon: TerminalIcon },
+                                        { id: 'audit' as const, label: 'Auditoría', icon: Shield },
+                                        { id: 'finance' as const, label: 'Finanzas & Ventas', icon: BarChart3 },
+                                    ].map(sub => {
+                                        const Icon = sub.icon;
+                                        return (
+                                            <button
+                                                key={sub.id}
+                                                type="button"
+                                                onClick={() => setSystemSubTab(sub.id)}
+                                                className={cn(
+                                                    'inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold border transition-colors',
+                                                    systemSubTab === sub.id
+                                                        ? 'bg-foreground text-background border-foreground'
+                                                        : 'bg-card text-muted-foreground border-border hover:text-foreground'
+                                                )}
+                                            >
+                                                <Icon className="w-3.5 h-3.5" />
+                                                <span>{sub.label}</span>
+                                            </button>
+                                        );
+                                    })}
+                                </div>
+
+                                {systemSubTab === 'terminal' && (
+                                    <div className="bg-card border border-border rounded-2xl overflow-hidden">
+                                        <TerminalActivity activities={systemActivity} />
+                                    </div>
+                                )}
+
+                                {systemSubTab === 'audit' && (
+                                    <div className="bg-card border border-border rounded-2xl overflow-hidden">
+                                        <div className="px-5 py-3.5 border-b border-border">
+                                            <h3 className="text-xs font-heading font-black uppercase tracking-wider text-foreground">
+                                                Registro de Auditoría Administrativa
+                                            </h3>
+                                        </div>
+                                        <div className="divide-y divide-border text-xs">
+                                            {auditLogs.map((log: any) => (
+                                                <div key={log.id} className="px-5 py-3 flex items-center justify-between gap-3">
+                                                    <div className="min-w-0">
+                                                        <p className="font-mono font-bold text-foreground">{log.action_type}</p>
+                                                        <p className="text-muted-foreground truncate">
+                                                            {log.target_type} · {log.target_id}
+                                                        </p>
+                                                    </div>
+                                                    <span className="font-mono text-muted-foreground shrink-0">
+                                                        {new Date(log.created_at).toLocaleString('es-ES', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}
+                                                    </span>
+                                                </div>
+                                            ))}
+                                            {auditLogs.length === 0 && (
+                                                <p className="py-10 text-center text-muted-foreground">Sin registros de auditoría.</p>
+                                            )}
+                                        </div>
+                                    </div>
+                                )}
+
+                                {systemSubTab === 'finance' && (
+                                    <div className="bg-card border border-border rounded-2xl overflow-hidden">
+                                        <div className="px-5 py-3.5 border-b border-border flex items-center justify-between">
+                                            <h3 className="text-xs font-heading font-black uppercase tracking-wider text-foreground">
+                                                Ventas Recientes & Movimientos
+                                            </h3>
+                                            <span className="text-[11px] font-mono text-muted-foreground">
+                                                {(financeData.sales?.length || 0)} registros
+                                            </span>
+                                        </div>
+                                        <div className="divide-y divide-border text-xs">
+                                            {(financeData.sales || []).map((sale: any) => (
+                                                <div key={sale.id} className="px-5 py-3 flex items-center justify-between gap-3">
+                                                    <div className="min-w-0">
+                                                        <p className="font-bold text-foreground truncate">{sale.description || sale.concept || 'Venta registrada'}</p>
+                                                        <p className="text-muted-foreground font-mono">
+                                                            {new Date(sale.created_at).toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric' })}
+                                                        </p>
+                                                    </div>
+                                                    <span className="font-mono font-black text-emerald-600 dark:text-emerald-400 shrink-0">
+                                                        €{Number(sale.total_amount || sale.amount || 0).toFixed(2)}
+                                                    </span>
+                                                </div>
+                                            ))}
+                                            {(financeData.sales || []).length === 0 && (
+                                                <p className="py-10 text-center text-muted-foreground">Sin ventas registradas todavía.</p>
+                                            )}
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
+                        )}
                     </div>
 
-                    {/* Right Column: Support & Tools */}
-                    <div className="space-y-6">
-                        {/* Revenue/Growth Panel (Simplified Visual) */}
-                        <div className="bg-white dark:bg-[#0a0a0a] border border-gray-200 dark:border-white/5 rounded-3xl p-6 relative overflow-hidden group transition-colors duration-300 shadow-sm dark:shadow-none">
-                            <div className="absolute top-0 right-0 p-4 opacity-50 group-hover:opacity-100 transition-opacity">
-                                <TrendingUp className="w-16 h-16 text-brand-red/10" />
+                    {/* RIGHT OPERATIONS RAIL (4/12) */}
+                    <div className="xl:col-span-4 space-y-5">
+                        {/* REAL 14-DAY ACTIVITY & GROWTH CHART */}
+                        <div className="bg-card border border-border rounded-2xl p-5 space-y-4">
+                            <div className="flex items-start justify-between gap-2">
+                                <div>
+                                    <p className="text-[10px] font-mono font-bold uppercase tracking-widest text-muted-foreground">
+                                        Crecimiento real (30d)
+                                    </p>
+                                    <div className="flex items-baseline gap-2 mt-1">
+                                        <span className="text-2xl font-heading font-black text-foreground">
+                                            +{gr?.userGrowthMoMPct ?? 0}%
+                                        </span>
+                                        <span className="text-xs text-muted-foreground">
+                                            +{gr?.newUsers30d ?? 0} atletas
+                                        </span>
+                                    </div>
+                                </div>
+                                <span className="text-[10px] font-mono text-muted-foreground px-2 py-0.5 rounded bg-muted border border-border">
+                                    Últimos 14d
+                                </span>
                             </div>
-                            <h3 className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-2">Crecimiento Mensual</h3>
-                            <div className="text-4xl font-heading font-black italic text-foreground mb-6 transition-colors duration-300">
-                                +24.5% <span className="text-sm not-italic font-sans text-green-500 font-bold">vs last month</span>
+
+                            <div className="h-28 flex items-end gap-1.5 pt-2">
+                                {series.map(point => {
+                                    const total = point.workouts + point.users;
+                                    const heightPct = total > 0 ? Math.max(12, Math.round((total / maxDailyActivity) * 100)) : 6;
+                                    return (
+                                        <div
+                                            key={point.date}
+                                            title={`${point.label}: ${point.users} altas · ${point.workouts} workouts`}
+                                            className="flex-1 h-full flex items-end group"
+                                        >
+                                            <div
+                                                className={cn(
+                                                    'w-full rounded-t-md transition-all',
+                                                    total > 0
+                                                        ? 'bg-brand-red/75 group-hover:bg-brand-red'
+                                                        : 'bg-muted'
+                                                )}
+                                                style={{ height: `${heightPct}%` }}
+                                            />
+                                        </div>
+                                    );
+                                })}
                             </div>
-                            <div className="h-24 flex items-end gap-1.5">
-                                {[40, 65, 45, 78, 55, 80, 70, 95, 60, 85].map((h, i) => (
-                                    <div key={i} style={{ height: `${h}%` }} className="flex-1 bg-gray-200 dark:bg-white/10 hover:bg-brand-red transition-colors rounded-t-sm" />
-                                ))}
+
+                            <div className="grid grid-cols-3 gap-2 pt-2 border-t border-border text-center">
+                                <div>
+                                    <p className="text-[10px] font-mono uppercase text-muted-foreground">DAU</p>
+                                    <p className="text-sm font-heading font-black text-foreground">{gr?.dau ?? 0}</p>
+                                </div>
+                                <div>
+                                    <p className="text-[10px] font-mono uppercase text-muted-foreground">WAU</p>
+                                    <p className="text-sm font-heading font-black text-foreground">{gr?.wau ?? 0}</p>
+                                </div>
+                                <div>
+                                    <p className="text-[10px] font-mono uppercase text-muted-foreground">MAU</p>
+                                    <p className="text-sm font-heading font-black text-foreground">{gr?.mau ?? 0}</p>
+                                </div>
                             </div>
                         </div>
 
-                        {/* Support Inbox */}
-                        <div className="h-[450px]">
-                            <SupportInbox tickets={tickets} onUpdate={refreshData} />
+                        {/* OPERATIONAL HEALTH SUMMARY */}
+                        <div className="bg-card border border-border rounded-2xl p-4 grid grid-cols-2 gap-2.5">
+                            <div className="p-3 rounded-xl bg-muted/35 border border-border">
+                                <p className="text-[10px] font-mono uppercase text-muted-foreground">Stripe Connect</p>
+                                <p className="text-base font-heading font-black text-foreground mt-0.5">
+                                    {rev?.stripeConnectedOrgs ?? 0}/{gr?.totalOrgs ?? 0}
+                                </p>
+                            </div>
+                            <div className="p-3 rounded-xl bg-muted/35 border border-border">
+                                <p className="text-[10px] font-mono uppercase text-muted-foreground">Bajas (30d)</p>
+                                <p className="text-base font-heading font-black text-foreground mt-0.5">
+                                    {op?.churnEvents30d ?? 0}
+                                </p>
+                            </div>
+                            <div className="p-3 rounded-xl bg-muted/35 border border-border">
+                                <p className="text-[10px] font-mono uppercase text-muted-foreground">Reservas activas</p>
+                                <p className="text-base font-heading font-black text-foreground mt-0.5">
+                                    {op?.activeBookings ?? 0}
+                                </p>
+                            </div>
+                            <div className="p-3 rounded-xl bg-muted/35 border border-border">
+                                <p className="text-[10px] font-mono uppercase text-muted-foreground">Atletas Pro</p>
+                                <p className="text-base font-heading font-black text-foreground mt-0.5">
+                                    {gr?.premiumAthletes ?? 0}
+                                </p>
+                            </div>
                         </div>
 
-                        {/* Quick Actions Grid */}
-                        <div className="grid grid-cols-2 gap-3">
-                            <button
-                                onClick={() => setIsBroadcasting(true)}
-                                className="bg-white dark:bg-[#0a0a0a] border border-gray-200 dark:border-white/5 hover:bg-brand-red hover:text-white dark:hover:text-white hover:border-brand-red transition-all p-4 rounded-3xl flex flex-col items-center justify-center gap-3 group h-32 text-muted-foreground font-bold shadow-sm dark:shadow-none"
-                            >
-                                <Zap className="w-8 h-8 text-brand-red group-hover:text-white" />
-                                <span className="text-[10px] font-black uppercase tracking-widest text-foreground group-hover:text-white transition-colors">Broadcast Global</span>
-                            </button>
-                            <button
-                                onClick={async () => {
-                                    const type = confirm('¿Exportar base de datos de usuarios?') ? 'users' :
-                                        confirm('¿Exportar centros?') ? 'centers' : 'workouts';
-                                    try {
-                                        const csv = await getExportData(type as any);
-                                        const blob = new Blob([csv], { type: 'text/csv' });
-                                        const url = window.URL.createObjectURL(blob);
-                                        const a = document.createElement('a');
-                                        a.href = url;
-                                        a.download = `rival_export_${type}_${new Date().toISOString()}.csv`;
-                                        a.click();
-                                    } catch (err: any) {
-                                        alert('Error al exportar: ' + err.message);
-                                    }
-                                }}
-                                className="bg-white dark:bg-[#0a0a0a] border border-gray-200 dark:border-white/5 hover:bg-blue-600 hover:text-white dark:hover:text-white hover:border-blue-600 transition-all p-4 rounded-3xl flex flex-col items-center justify-center gap-3 group h-32 text-muted-foreground font-bold shadow-sm dark:shadow-none"
-                            >
-                                <Download className="w-8 h-8 text-blue-500 group-hover:text-white" />
-                                <span className="text-[10px] font-black uppercase tracking-widest text-foreground group-hover:text-white transition-colors">Exportar Datos</span>
-                            </button>
+                        {/* SUPPORT INBOX (PROPER HEIGHT, ZERO OVERFLOW) */}
+                        <div id="ceo-support-inbox" className="h-[460px]">
+                            <SupportInbox tickets={tickets} onUpdate={() => refreshData(false)} />
                         </div>
                     </div>
-
                 </div>
             </main>
 
+            {/* ── MODALS ─────────────────────────────────────────────────────── */}
             <EditCenterModal
                 open={!!editingCenter}
                 onClose={() => setEditingCenter(null)}
                 center={editingCenter}
-                onUpdate={refreshData}
+                onUpdate={() => refreshData(false)}
             />
 
             <EditUserModal
                 open={!!editingUser}
                 onClose={() => setEditingUser(null)}
                 user={editingUser}
-                onUpdate={refreshData}
+                onUpdate={() => refreshData(false)}
             />
 
             <EditPlanModal
                 open={!!editingPlan}
                 onClose={() => setEditingPlan(null)}
                 plan={editingPlan}
-                onUpdate={refreshData}
+                onUpdate={() => refreshData(false)}
             />
 
             <ReviewReportModal
                 open={!!reviewingReport}
                 onClose={() => setReviewingReport(null)}
                 report={reviewingReport}
-                onUpdate={refreshData}
+                onUpdate={() => refreshData(false)}
                 onAction={async (id, action, type, target) => {
                     await takeModerationAction(id, action, type, target);
-                    refreshData();
+                    await refreshData(false);
                 }}
             />
 
             <CreateAdModal
                 open={isCreatingAd}
                 onClose={() => setIsCreatingAd(false)}
-                onUpdate={refreshData}
+                onUpdate={() => refreshData(false)}
             />
 
             <EditAdModal
                 open={!!editingAd}
                 onClose={() => setEditingAd(null)}
-                onUpdate={refreshData}
+                onUpdate={() => refreshData(false)}
                 ad={editingAd}
             />
 
             <BroadcastModal
                 open={isBroadcasting}
                 onClose={() => setIsBroadcasting(false)}
-                onSuccess={() => alert('Comunicado enviado con éxito')}
+                onSuccess={() => showToast('Comunicado global enviado con éxito')}
             />
         </div>
     );
 }
 
-// Sub-components for cleanliness
-const KpiCard = ({ title, value, trend, icon: Icon, color, delay }: any) => {
+function ExecutiveKpi({
+    title,
+    value,
+    sub,
+    icon: Icon,
+    accent,
+    urgent,
+    onClick,
+}: {
+    title: string;
+    value: string;
+    sub: string;
+    icon: any;
+    accent?: boolean;
+    urgent?: boolean;
+    onClick?: () => void;
+}) {
+    const Wrapper: any = onClick ? 'button' : 'div';
     return (
-        <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay, duration: 0.5 }}
-            className="bg-white dark:bg-[#0a0a0a] border border-gray-200 dark:border-white/5 p-6 rounded-3xl relative overflow-hidden group hover:border-gray-300 dark:hover:border-white/10 transition-colors shadow-sm dark:shadow-none"
-        >
-            <div className={`absolute top-4 right-4 p-2 rounded-lg bg-gray-100 dark:bg-white/5 ${color} opacity-50 group-hover:opacity-100 group-hover:scale-110 transition-all`}>
-                <Icon className="w-5 h-5" />
-            </div>
-            <h3 className="text-[10px] font-black uppercase tracking-[0.2em] text-gray-500 mb-2">{title}</h3>
-            <div className="text-3xl font-heading font-black italic text-foreground mb-2 transition-colors duration-300">{value}</div>
-            <div className={`text-xs font-bold ${color.replace('text-', 'text-opacity-80-')} flex items-center gap-1`}>
-                <TrendingUp className="w-3 h-3" /> {trend}
-            </div>
-        </motion.div>
-    );
-}
-
-function PlanBadge({ plan, type, subscriptionStatus }: { plan: string, type: 'center' | 'user', subscriptionStatus?: string }) {
-    // Center Plans: free, starter, pro
-    // User Plans: free, premium, elite
-    const isPaid = plan !== 'free' && plan;
-
-    // Customize colors
-    let colorClass = "bg-gray-200 dark:bg-gray-500/10 text-gray-600 dark:text-gray-400 border-gray-300 dark:border-gray-500/20";
-    if (plan === 'starter' || plan === 'premium') colorClass = "bg-brand-red/10 text-brand-red border-brand-red/20";
-    if (plan === 'pro' || plan === 'elite') colorClass = "bg-purple-500/10 text-purple-500 border-purple-500/20";
-
-    // `plan` es solo lo que el centro ELIGIÓ al registrarse — no hay cobro
-    // real en el alta (center-signup), así que un centro puede llevar
-    // "STARTER" aquí sin haber pagado nunca. Sin esto, el admin ve
-    // "STARTER" y asume que está pagando, cuando en realidad puede seguir
-    // bloqueado por prueba vencida (confundió justo esto en Rival Madrid /
-    // Jesus Gomez). subscriptionStatus viene de Stripe vía webhook.
-    let statusLabel: string | null = null;
-    let statusColor = "text-gray-500";
-    if (isPaid && type === 'center') {
-        if (subscriptionStatus === 'active') { statusLabel = 'Pagando'; statusColor = 'text-green-500'; }
-        else if (subscriptionStatus === 'expired') { statusLabel = 'Prueba vencida'; statusColor = 'text-brand-red'; }
-        else if (subscriptionStatus === 'cancelled') { statusLabel = 'Cancelado'; statusColor = 'text-brand-red'; }
-        else { statusLabel = 'Sin pagar (prueba)'; statusColor = 'text-yellow-500'; }
-    }
-
-    return (
-        <div className="flex flex-col gap-0.5 items-start">
-            <span className={`px-2.5 py-1 rounded-md text-[10px] uppercase font-black tracking-wide border ${colorClass}`}>
-                {plan || 'Free'}
-            </span>
-            {statusLabel && (
-                <span className={`text-[9px] font-bold uppercase tracking-wider ${statusColor}`}>{statusLabel}</span>
+        <Wrapper
+            type={onClick ? 'button' : undefined}
+            onClick={onClick}
+            className={cn(
+                'text-left bg-card border rounded-xl p-4 flex flex-col justify-between gap-2.5 transition-colors',
+                urgent
+                    ? 'border-border border-l-2 border-l-brand-red'
+                    : accent
+                    ? 'border-border border-l-2 border-l-emerald-500'
+                    : 'border-border',
+                onClick && 'hover:bg-muted/35 cursor-pointer'
             )}
-        </div>
+        >
+            <div className="flex items-center justify-between gap-2">
+                <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-muted-foreground truncate">
+                    {title}
+                </span>
+                <Icon className={cn('w-4 h-4 shrink-0', urgent ? 'text-brand-red' : 'text-muted-foreground/60')} />
+            </div>
+            <div>
+                <p className="text-xl sm:text-2xl font-heading font-black text-foreground leading-none">{value}</p>
+                <p className={cn('text-[11px] mt-1.5 truncate', urgent ? 'text-brand-red font-semibold' : 'text-muted-foreground')}>
+                    {sub}
+                </p>
+            </div>
+        </Wrapper>
     );
 }
 
-function StatusBadge({ active }: { active: boolean }) {
+function PlanBadge({
+    plan,
+    type,
+    subscriptionStatus,
+}: {
+    plan: string;
+    type: 'center' | 'user';
+    subscriptionStatus?: string;
+}) {
+    const normalized = (plan || 'free').toLowerCase();
+    const isTrial = type === 'center' && subscriptionStatus === 'trial';
+    const isActive = type === 'center' && subscriptionStatus === 'active';
+
     return (
-        <div className="flex items-center gap-2 text-black dark:text-white transition-colors duration-300">
-            <div className={`w-1.5 h-1.5 rounded-full ${active ? 'bg-green-500 shadow-[0_0_8px_#22c55e]' : 'bg-gray-400 dark:bg-gray-600'}`} />
-            <span className={`${active ? 'text-green-500' : 'text-gray-500 dark:text-gray-400'} font-bold text-xs uppercase tracking-tighter`}>
-                {active ? 'Activo' : 'Inactivo'}
+        <div className="flex flex-col items-start gap-1">
+            <span
+                className={cn(
+                    'text-[10px] font-mono font-bold uppercase px-2 py-0.5 rounded-md border',
+                    normalized === 'elite' || normalized === 'enterprise'
+                        ? 'bg-brand-red/10 text-brand-red border-brand-red/25'
+                        : normalized === 'pro' || normalized === 'premium'
+                        ? 'bg-purple-500/10 text-purple-600 dark:text-purple-400 border-purple-500/25'
+                        : normalized === 'starter'
+                        ? 'bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/25'
+                        : 'bg-muted text-muted-foreground border-border'
+                )}
+            >
+                {normalized}
             </span>
+            {isTrial && (
+                <span className="text-[9px] font-mono font-bold uppercase text-amber-600 dark:text-amber-400">
+                    En prueba (sin cobro)
+                </span>
+            )}
+            {isActive && normalized !== 'free' && (
+                <span className="text-[9px] font-mono font-bold uppercase text-emerald-600 dark:text-emerald-400">
+                    Pago activo
+                </span>
+            )}
         </div>
     );
 }

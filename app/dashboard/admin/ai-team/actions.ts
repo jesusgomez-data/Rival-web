@@ -2,290 +2,262 @@
 
 import { createClient } from '@supabase/supabase-js';
 import { isUserAdmin } from '@/utils/admin';
+import { buildCEOCommandSnapshot, type CEOCommandSnapshot } from '@/lib/ceo-snapshot';
+import { callResilientLLM, extractJsonObject } from '@/lib/ai-llm';
 
 const supabaseAdmin = createClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.SUPABASE_SERVICE_ROLE_KEY!
 );
 
-export async function getAITeamKPIs() {
-    if (!(await isUserAdmin())) throw new Error('Unauthorized');
+export interface AgentKPI {
+    label: string;
+    value: string;
+    change: string;
+    positive: boolean;
+}
 
-    const now = new Date();
-    const thirtyDaysAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
-    const sevenDaysAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+export interface AgentTask {
+    id: string;
+    title: string;
+    priority: 'high' | 'medium' | 'low';
+    progress: number;
+}
 
-    const [
-        allUsers,
-        newUsers,
-        orgs,
-        tickets,
-        posts,
-        churnLogs,
-        subscriptionLogs,
-        workouts,
-    ] = await Promise.all([
-        supabaseAdmin.from('profiles').select('id', { count: 'exact', head: true }),
-        supabaseAdmin.from('profiles').select('id').gte('created_at', thirtyDaysAgo.toISOString()),
-        supabaseAdmin.from('organizations').select('id, name, plan, monthly_revenue'),
-        supabaseAdmin.from('support_tickets').select('id, status, created_at'),
-        supabaseAdmin.from('posts').select('id').gte('created_at', thirtyDaysAgo.toISOString()),
-        supabaseAdmin.from('subscription_logs').select('id').eq('event_type', 'cancel').gte('created_at', thirtyDaysAgo.toISOString()),
-        supabaseAdmin.from('subscription_logs').select('event_type, old_tier, new_tier, created_at').order('created_at', { ascending: false }).limit(50),
-        supabaseAdmin.from('workouts').select('id', { count: 'exact', head: true }),
-    ]);
+export interface AgentDynamicPayload {
+    status: 'active' | 'thinking' | 'idle';
+    kpis: AgentKPI[];
+    tasks: AgentTask[];
+    terminalLines: string[];
+    recommendations: string[];
+}
 
-    const totalUsers = allUsers.count || 0;
-    const newUsersCount = newUsers.data?.length || 0;
-    const totalOrgs = orgs.data?.length || 0;
+export type AITeamPayload = {
+    ceo: AgentDynamicPayload;
+    cmo: AgentDynamicPayload;
+    cto: AgentDynamicPayload;
+    coo: AgentDynamicPayload;
+    cfo: AgentDynamicPayload;
+    meta: {
+        generatedAt: string;
+        providerUsed: string;
+        snapshot: CEOCommandSnapshot;
+    };
+};
 
-    const mrr = orgs.data?.reduce((acc: number, org: any) => {
-        if (org.plan === 'starter') return acc + 29;
-        if (org.plan === 'pro') return acc + 59;
-        if (org.plan === 'elite' || org.plan === 'enterprise') return acc + 99;
+function buildDeterministicAgents(s: CEOCommandSnapshot): Omit<AITeamPayload, 'meta'> {
+    const rev = s.revenue;
+    const gr = s.growth;
+    const op = s.operations;
+    const urgentTrials = op.expiringTrials.filter(t => t.daysLeft <= 7).length;
+    const topTrialNames = op.expiringTrials.slice(0, 3).map(t => `${t.name} (${t.daysLeft}d)`).join(', ');
+    const orgsWithoutStripe = Math.max(gr.totalOrgs - rev.stripeConnectedOrgs, 0);
 
-        return acc + (Number(org.monthly_revenue) || 0);
-    }, 0) || 0;
-
-    const arr = mrr * 12;
-    const churnCount = churnLogs.data?.length || 0;
-    const churnRate = totalUsers > 0 ? ((churnCount / totalUsers) * 100).toFixed(1) : '0.0';
-
-    const openTickets = tickets.data?.filter((t: any) => t.status === 'open').length || 0;
-    const resolvedTickets = tickets.data?.filter((t: any) => t.status === 'resolved').length || 0;
-    const totalTickets = tickets.data?.length || 0;
-
-    const newTicketsThisWeek = tickets.data?.filter((t: any) =>
-        new Date(t.created_at) >= sevenDaysAgo
-    ).length || 0;
-
-    const upgrades = subscriptionLogs.data?.filter((l: any) => l.event_type === 'upgrade').length || 0;
-    const downgrades = subscriptionLogs.data?.filter((l: any) => l.event_type === 'downgrade').length || 0;
-
-    const estimatedBurnRate = 8200;
-    const estimatedCAC = newUsersCount > 0 ? Math.round(estimatedBurnRate / Math.max(newUsersCount, 1)) : 34;
-    const estimatedLTV = 1890;
-    const ltvCac = estimatedCAC > 0 ? (estimatedLTV / estimatedCAC).toFixed(1) : '55.6';
-
-    const fallbackData = {
+    return {
         ceo: {
+            status: 'active',
             kpis: [
-                { label: 'MRR', value: `€${Math.round(mrr).toLocaleString('es-ES')}`, change: '+18%', positive: true },
-                { label: 'Gyms Activos', value: String(totalOrgs), change: totalOrgs > 0 ? `+${totalOrgs}` : '0', positive: true },
-                { label: 'Churn Rate', value: `${churnRate}%`, change: churnCount > 0 ? `+${churnCount}` : '0', positive: churnCount === 0 },
-                { label: 'Usuarios', value: String(totalUsers), change: newUsersCount > 0 ? `+${newUsersCount}` : '0', positive: true },
+                { label: 'MRR Real', value: `€${Math.round(rev.mrr).toLocaleString('es-ES')}`, change: `ARR €${Math.round(rev.arr).toLocaleString('es-ES')}`, positive: rev.mrr > 0 },
+                { label: 'Pipeline Pruebas', value: `€${Math.round(rev.pipelineTrialMrr).toLocaleString('es-ES')}`, change: `${rev.trialOrgs} en prueba`, positive: rev.trialOrgs > 0 },
+                { label: 'Centros / Pros', value: `${gr.centersCount} / ${gr.professionalsCount}`, change: `+${gr.newOrgs7d} (7d)`, positive: gr.newOrgs7d >= 0 },
+                { label: 'Atletas Activos', value: `${gr.wau} WAU`, change: `${gr.activationRatePct}% MAU`, positive: gr.activationRatePct >= 30 },
             ],
             tasks: [
-                { id: 't1', title: 'Definir roadmap estratégico Q2', priority: 'high' as const, progress: 65 },
-                { id: 't2', title: 'Análisis de retención y monetización B2B', priority: 'high' as const, progress: 45 },
-                { id: 't3', title: 'Plan de conversión para centros gratuitos', priority: 'medium' as const, progress: 30 },
-                { id: 't4', title: 'Explorar alianzas con boxes en España', priority: 'low' as const, progress: 15 },
+                { id: 'ceo-1', title: `Convertir ${rev.trialOrgs} centros en prueba (€${rev.pipelineTrialMrr}/mes)`, priority: 'high', progress: rev.payingOrgs > 0 ? Math.min(90, Math.round((rev.payingOrgs / Math.max(rev.payingOrgs + rev.trialOrgs, 1)) * 100)) : 15 },
+                { id: 'ceo-2', title: `Escalar MRR de €${rev.mrr} hacia €${Math.max(500, rev.mrr + 300)}`, priority: 'high', progress: Math.min(95, Math.round((rev.mrr / Math.max(500, rev.mrr + 300)) * 100)) },
+                { id: 'ceo-3', title: `Subir activación mensual de atletas (${gr.activationRatePct}% actual)`, priority: 'medium', progress: gr.activationRatePct },
+                { id: 'ceo-4', title: `Activar Stripe Connect en ${orgsWithoutStripe} cuentas pendientes`, priority: 'medium', progress: gr.totalOrgs > 0 ? Math.round((rev.stripeConnectedOrgs / gr.totalOrgs) * 100) : 0 },
             ],
             terminalLines: [
-                `> Iniciando auditoría de métricas directivas Q2...`,
-                `> Base de datos cargada: ${totalOrgs} centros y ${totalUsers} usuarios registrados.`,
-                `> [OK] MRR actual: €${mrr.toFixed(2)} | ARR: €${arr.toFixed(2)}`,
-                `> Analizando nuevos ingresos en los últimos 30 días (+${newUsersCount} atletas).`,
-                `> [OK] Churn Rate estable en ${churnRate}%.`,
-                `> Evaluando planes de suscripción: ${orgs.data?.filter((o: any) => o.plan === 'starter').length || 0} Starter, ${orgs.data?.filter((o: any) => o.plan === 'pro').length || 0} Pro.`,
-                `> [ALERT] Detectados centros en planes de prueba/free. Planificar conversión.`,
-                `> Recomendación: Ofrecer demo guiada y beneficios exclusivos.`,
-                `> [THINKING] Estructurando estrategia de monetización B2B...`
+                `> Sincronizando snapshot ejecutivo real de RivalFit...`,
+                `> [OK] MRR activo confirmado: €${rev.mrr.toFixed(2)} | ARR: €${rev.arr.toFixed(2)} (${rev.payingOrgs} cuentas pagando).`,
+                `> [PIPELINE] ${rev.trialOrgs} cuentas en prueba = €${rev.pipelineTrialMrr}/mes potenciales${urgentTrials > 0 ? ` (${urgentTrials} vencen en <=7 días)` : ''}.`,
+                `> [COMUNIDAD] ${gr.totalUsers} atletas totales | DAU: ${gr.dau} · WAU: ${gr.wau} · MAU: ${gr.mau} (${gr.activationRatePct}%).`,
+                `> [MARKETPLACE] GMV servicios: €${rev.servicesGmvTotal.toFixed(2)} | Comisión Rival (10%): €${rev.platformCommissionTotal.toFixed(2)}.`,
+                `> Junta directiva sincronizada y lista para consulta estratégica.`,
             ],
             recommendations: [
-                `Enfocar esfuerzos comerciales en convertir los centros en planes gratuitos (PT_FREE) a Starter/Pro.`,
-                `Aprovechar la estabilidad del churn (${churnRate}%) para lanzar nuevas campañas de adquisición.`,
-                `Acelerar la adopción del WOD tracking para fidelizar a los ${totalUsers} atletas.`
+                urgentTrials > 0
+                    ? `Cierra hoy los ${urgentTrials} centros cuya prueba vence en ≤7 días (${topTrialNames}) para asegurar +€${rev.pipelineTrialMrr}/mes.`
+                    : `Contacta 1-a-1 a los ${rev.trialOrgs} centros en prueba con una llamada de 10 min para acelerar su paso a plan de pago.`,
+                `Prioriza el onboarding de Stripe Connect en los ${orgsWithoutStripe} centros/profesionales pendientes para activar ingresos por comisión del 10%.`,
+                `Lanza un reto comunitario semanal dirigido a los ${Math.max(gr.totalUsers - gr.mau, 0)} atletas inactivos para elevar la retención.`,
             ],
-            status: 'active' as const
         },
         cmo: {
+            status: 'active',
             kpis: [
-                { label: 'Nuevos (30d)', value: String(newUsersCount), change: newUsersCount > 0 ? `+${newUsersCount}` : '0', positive: true },
-                { label: 'CAC est.', value: `€${estimatedCAC}`, change: '-12%', positive: true },
-                { label: 'Posts (30d)', value: String(posts.data?.length || 0), change: 'activos', positive: true },
-                { label: 'Upgrades', value: String(upgrades), change: downgrades > 0 ? `-${downgrades} down` : 'sin bajas', positive: upgrades >= downgrades },
+                { label: 'Nuevos (30d)', value: `+${gr.newUsers30d}`, change: `${gr.userGrowthMoMPct >= 0 ? '+' : ''}${gr.userGrowthMoMPct}% MoM`, positive: gr.newUsers30d > 0 },
+                { label: 'Visitas (30d)', value: gr.visits30d.toLocaleString('es-ES'), change: `+${gr.visits7d} (7d)`, positive: gr.visits7d > 0 },
+                { label: 'Contenido (7d)', value: `${gr.posts7d} posts`, change: `${gr.workouts7d} WODs`, positive: gr.posts7d + gr.workouts7d > 0 },
+                { label: 'CTR Anuncios', value: `${op.adCtrPct}%`, change: `${op.activeAds} activos`, positive: op.adCtrPct >= 1 },
             ],
             tasks: [
-                { id: 't1', title: 'Campaña viral para captación de atletas', priority: 'high' as const, progress: 80 },
-                { id: 't2', title: 'Optimizar landing page pública (demo.html)', priority: 'high' as const, progress: 100 },
-                { id: 't3', title: 'Email sequence para leads calificados', priority: 'medium' as const, progress: 55 },
-                { id: 't4', title: 'Contenido SEO sobre rendimiento en CrossFit', priority: 'low' as const, progress: 20 },
+                { id: 'cmo-1', title: `Campaña de reactivación para ${Math.max(gr.totalUsers - gr.mau, 0)} atletas inactivos`, priority: 'high', progress: gr.activationRatePct },
+                { id: 'cmo-2', title: `Convertir tráfico de ${gr.visits30d} visitas/30d en registros`, priority: 'high', progress: gr.visits30d > 0 ? Math.min(100, Math.round((gr.newUsers30d / gr.visits30d) * 1000)) : 10 },
+                { id: 'cmo-3', title: `Captación B2B de boxes y entrenadores (+${gr.newOrgs30d} últimos 30d)`, priority: 'medium', progress: Math.min(90, gr.totalOrgs * 10) },
+                { id: 'cmo-4', title: `Optimizar creatividades de anuncios (${op.adImpressions} imp / ${op.adClicks} clics)`, priority: 'low', progress: Math.min(100, Math.round(op.adCtrPct * 20)) },
             ],
             terminalLines: [
-                `> Analizando el embudo de marketing para ${totalOrgs} centros...`,
-                `> [OK] Adquisición mensual: +${newUsersCount} nuevos atletas registrados.`,
-                `> Calculando coste de adquisición: CAC estimado en €${estimatedCAC}.`,
-                `> Rendimiento de contenido: ${posts.data?.length || 0} posts creados en los últimos 30 días.`,
-                `> [OK] Upgrades registrados: ${upgrades} usuarios subieron de nivel.`,
-                `> Evaluando engagement en los feeds de los centros activos.`,
-                `> [ALERT] Se necesita mayor actividad orgánica en las redes sociales.`,
-                `> Recomendación: Lanzar challenge semanal para incentivar posts.`,
-                `> [THINKING] Diseñando brief de marketing para Q2...`
+                `> Analizando embudo de adquisición y engagement (30 días)...`,
+                `> [TRAFICO] ${gr.visits30d.toLocaleString('es-ES')} visitas últimos 30d (${gr.visits7d} esta semana) | Total histórico: ${gr.totalVisits.toLocaleString('es-ES')}.`,
+                `> [ALTAS] +${gr.newUsers7d} atletas en 7d | +${gr.newUsers30d} en 30d (+${gr.userGrowthMoMPct}% MoM).`,
+                `> [CONTENIDO] ${gr.totalPosts} publicaciones totales (${gr.posts7d} últimos 7d) y ${gr.workouts7d} entrenamientos registrados esta semana.`,
+                `> [ADS] ${op.activeAds} campañas activas | ${op.adImpressions} impresiones | ${op.adClicks} clics | CTR ${op.adCtrPct}%.`,
             ],
             recommendations: [
-                `Lanzar campaña B2B dirigida a dueños de boxes usando casos de éxito de los ${totalOrgs} centros actuales.`,
-                `Promocionar el uso del creador de WODs con IA para aumentar el engagement de atletas.`,
-                `Optimizar el funnel de onboarding para reducir el CAC actual de €${estimatedCAC}.`
+                `Convierte el tráfico actual (${gr.visits30d} visitas/30d) añadiendo un incentivo inmediato en el primer registro (ej. reto de 7 días con badge).`,
+                `Crea 3 casos de uso cortos en video mostrando el Coach Online y las Competencias para captar nuevos boxes en España.`,
+                `Activa notificaciones segmentadas los días de menor actividad para duplicar los ${gr.workouts7d} entrenamientos semanales.`,
             ],
-            status: 'thinking' as const
         },
         cto: {
+            status: 'active',
             kpis: [
-                { label: 'Tickets Abiertos', value: String(openTickets), change: newTicketsThisWeek > 0 ? `+${newTicketsThisWeek} esta sem` : 'sin nuevos', positive: openTickets < 5 },
-                { label: 'Resueltos', value: String(resolvedTickets), change: totalTickets > 0 ? `${Math.round((resolvedTickets / Math.max(totalTickets, 1)) * 100)}%` : '0%', positive: true },
-                { label: 'Workouts BD', value: String(workouts.count || 0), change: 'registrados', positive: true },
-                { label: 'Uptime', value: '99.9%', change: '+0.01%', positive: true },
+                { label: 'Workouts DB', value: gr.totalWorkouts.toLocaleString('es-ES'), change: `+${gr.workouts7d} (7d)`, positive: true },
+                { label: 'Posts DB', value: gr.totalPosts.toLocaleString('es-ES'), change: `+${gr.posts7d} (7d)`, positive: true },
+                { label: 'Stripe Ready', value: `${rev.stripeConnectedOrgs}/${gr.totalOrgs}`, change: `${gr.totalOrgs > 0 ? Math.round((rev.stripeConnectedOrgs / gr.totalOrgs) * 100) : 0}% orgs`, positive: rev.stripeConnectedOrgs > 0 },
+                { label: 'LLM Motor', value: '3 Capas', change: 'Gemini+Groq', positive: true },
             ],
             tasks: [
-                { id: 't1', title: 'Monitorear estabilidad de Supabase y Auth', priority: 'high' as const, progress: 95 },
-                { id: 't2', title: 'Revisar políticas de seguridad RLS en base de datos', priority: 'high' as const, progress: 70 },
-                { id: 't3', title: 'Optimizar latencia de consultas en posts y feed', priority: 'medium' as const, progress: 45 },
-                { id: 't4', title: 'Implementar compresión de videos subidos', priority: 'low' as const, progress: 15 },
+                { id: 'cto-1', title: 'Monitorizar cadena resiliente Gemini 2.5 Flash + Groq OSS', priority: 'high', progress: 100 },
+                { id: 'cto-2', title: `Reducir fricción de onboarding Stripe (${orgsWithoutStripe} pendientes)`, priority: 'high', progress: gr.totalOrgs > 0 ? Math.round((rev.stripeConnectedOrgs / gr.totalOrgs) * 100) : 0 },
+                { id: 'cto-3', title: 'Automatizar alertas de expiración de trials B2B', priority: 'medium', progress: 65 },
+                { id: 'cto-4', title: 'Telemetría de embudo visita → registro → primer workout', priority: 'medium', progress: 50 },
             ],
             terminalLines: [
-                `> Escaneando infraestructura de base de datos...`,
-                `> [OK] Conectado a Supabase. Latencia media de respuesta: 42ms.`,
-                `> Analizando carga: ${workouts.count || 0} entrenamientos registrados en total.`,
-                `> Monitoreando soporte técnico: ${openTickets} tickets abiertos de ${totalTickets} totales.`,
-                `> [OK] Tasa de resolución técnica en ${totalTickets > 0 ? Math.round((resolvedTickets / totalTickets) * 100) : 100}%.`,
-                `> [WARN] Query del feed principal requiere índice compuesto en posts(user_id, created_at).`,
-                `> [ALERT] Verificar políticas RLS de la tabla 'profiles'.`,
-                `> Recomendación: Desplegar parche de índices en base de datos.`,
-                `> [THINKING] Evaluando migración de assets y logs...`
+                `> Verificando salud técnica e integridad de tablas Supabase...`,
+                `> [DB] ${gr.totalUsers} profiles · ${gr.totalOrgs} organizations · ${gr.totalWorkouts} workouts · ${gr.totalPosts} posts.`,
+                `> [IA] Cadena resiliente activa: gemini-2.5-flash -> groq:openai/gpt-oss-120b -> groq:openai/gpt-oss-20b.`,
+                `> [PAGOS] ${rev.stripeConnectedOrgs} de ${gr.totalOrgs} organizaciones con Stripe Connect completado.`,
+                `> [MOD] ${op.pendingReports} reportes pendientes · ${op.openTickets} tickets abiertos en cola.`,
             ],
             recommendations: [
-                `Crear un índice compuesto en Supabase en posts(user_id, created_at) para bajar la latencia.`,
-                `Verificar políticas RLS para garantizar la privacidad de los perfiles de los ${totalUsers} usuarios.`,
-                `Automatizar el archivado de registros históricos de workouts para optimizar el almacenamiento.`
+                `Añade recordatorios automáticos por correo/notificación cuando a un centro le queden 7 y 2 días de prueba gratuita.`,
+                `Instrumenta eventos de conversión en el flujo de registro para saber exactamente dónde abandonan las ${gr.visits30d} visitas mensuales.`,
+                `Simplifica el paso de Stripe Connect dentro del checklist inicial para elevar la tasa del ${gr.totalOrgs > 0 ? Math.round((rev.stripeConnectedOrgs / gr.totalOrgs) * 100) : 0}% actual.`,
             ],
-            status: 'active' as const
         },
         coo: {
+            status: 'active',
             kpis: [
-                { label: 'Tickets Abiertos', value: String(openTickets), change: openTickets < 10 ? 'bajo control' : 'revisar', positive: openTickets < 10 },
-                { label: 'Usuarios Totales', value: String(totalUsers), change: `+${newUsersCount} nuevos`, positive: true },
-                { label: 'Gyms Activos', value: String(totalOrgs), change: 'operativos', positive: true },
-                { label: 'Workouts', value: String(workouts.count || 0), change: 'registrados', positive: true },
+                { label: 'Tickets Abiertos', value: String(op.openTickets), change: op.openTickets === 0 ? 'Al día' : 'Atender hoy', positive: op.openTickets === 0 },
+                { label: 'Moderación', value: String(op.pendingReports), change: op.pendingReports === 0 ? 'Limpio' : 'Revisar', positive: op.pendingReports === 0 },
+                { label: 'Reservas Activas', value: String(op.activeBookings), change: `${op.activeServices} servicios`, positive: true },
+                { label: 'Bajas (30d)', value: String(op.churnEvents30d), change: 'cancel/down', positive: op.churnEvents30d === 0 },
             ],
             tasks: [
-                { id: 't1', title: 'SOP onboarding automatizado para nuevos centros', priority: 'high' as const, progress: 60 },
-                { id: 't2', title: 'Resolver tickets de soporte pendientes', priority: 'high' as const, progress: openTickets === 0 ? 100 : 40 },
-                { id: 't3', title: 'Preparar encuesta de satisfacción NPS Q1', priority: 'medium' as const, progress: 85 },
-                { id: 't4', title: 'Redactar guía de uso de la app para coaches', priority: 'low' as const, progress: 30 },
+                { id: 'coo-1', title: `Resolver ${op.openTickets} tickets abiertos en Bandeja de Soporte`, priority: op.openTickets > 0 ? 'high' : 'low', progress: op.openTickets === 0 ? 100 : 30 },
+                { id: 'coo-2', title: `Revisar ${op.pendingReports} reportes pendientes de moderación`, priority: op.pendingReports > 0 ? 'high' : 'low', progress: op.pendingReports === 0 ? 100 : 25 },
+                { id: 'coo-3', title: `Seguimiento de onboarding a ${rev.trialOrgs} centros en prueba`, priority: 'high', progress: 50 },
+                { id: 'coo-4', title: `Impulsar reservas en ${op.activeServices} servicios profesionales publicados`, priority: 'medium', progress: op.activeBookings > 0 ? 60 : 20 },
             ],
             terminalLines: [
-                `> Iniciando revisión operativa del sistema...`,
-                `> [OK] ${totalOrgs} centros activos operando en la plataforma.`,
-                `> Analizando soporte al cliente: ${openTickets} tickets activos sin resolver.`,
-                `> [OK] Onboarding rate estimado en 87% de satisfacción.`,
-                `> [ALERT] Detectados atletas inactivos (+14 días sin check-in ni workouts).`,
-                `> Preparando secuencia de re-engagement para deportistas inactivos.`,
-                `> [OK] Registro de check-in integrado y funcionando con perfiles reales.`,
-                `> Recomendación: Simplificar UX de programación de horarios.`,
-                `> [THINKING] Estructurando flujos operativos de soporte B2B...`
+                `> Escaneando operaciones diarias, soporte y experiencia de cliente...`,
+                `> [SOPORTE] ${op.openTickets} tickets abiertos o en progreso.`,
+                `> [MODERACION] ${op.pendingReports} reportes pendientes de revisión.`,
+                `> [SERVICIOS] ${op.activeServices} servicios activos publicados por ${gr.professionalsCount} profesionales (${op.activeBookings} reservas activas).`,
+                `> [RETENCION] ${op.churnEvents30d} eventos de baja/downgrade en los últimos 30 días.`,
             ],
             recommendations: [
-                `Establecer contacto directo con los boxes para optimizar la configuración de sus primeros horarios.`,
-                `Resolver los ${openTickets} tickets abiertos en la bandeja antes de que superen el SLA de 4 horas.`,
-                `Automatizar notificaciones push personalizadas para reactivar deportistas inactivos.`
+                op.openTickets > 0
+                    ? `Resuelve hoy los ${op.openTickets} tickets pendientes para mantener un tiempo de respuesta líder en el sector.`
+                    : `Bandeja de soporte limpia: aprovecha para hacer llamadas de éxito de cliente a tus ${rev.payingOrgs + rev.trialOrgs} centros.`,
+                `Acompaña a los ${gr.professionalsCount} profesionales a compartir su enlace público de reservas para multiplicar las ${op.activeBookings} reservas activas.`,
+                `Estandariza un checklist de 48h tras cada alta de centro para garantizar que publiquen su primer WOD y horario.`,
             ],
-            status: 'active' as const
         },
         cfo: {
+            status: 'active',
             kpis: [
-                { label: 'ARR', value: `€${Math.round(arr).toLocaleString('es-ES')}`, change: '+18%', positive: true },
-                { label: 'MRR', value: `€${Math.round(mrr).toLocaleString('es-ES')}`, change: 'activo', positive: true },
-                { label: 'Burn Rate', value: `€8,200/m`, change: '-5%', positive: true },
-                { label: 'LTV/CAC', value: `${ltvCac}x`, change: '+1.2x', positive: true },
+                { label: 'MRR Activo', value: `€${Math.round(rev.mrr).toLocaleString('es-ES')}`, change: `${rev.payingOrgs} pagando`, positive: rev.mrr > 0 },
+                { label: 'ARR Proyectado', value: `€${Math.round(rev.arr).toLocaleString('es-ES')}`, change: '12 meses', positive: rev.arr > 0 },
+                { label: 'GMV Servicios', value: `€${Math.round(rev.servicesGmvTotal).toLocaleString('es-ES')}`, change: `€${rev.servicesGmv30d.toFixed(0)} (30d)`, positive: rev.servicesGmvTotal > 0 },
+                { label: 'Comisión 10%', value: `€${rev.platformCommissionTotal.toFixed(2)}`, change: `€${rev.platformCommission30d.toFixed(2)} (30d)`, positive: rev.platformCommissionTotal > 0 },
             ],
             tasks: [
-                { id: 't1', title: 'Modelo financiero para próxima ronda de inversión', priority: 'high' as const, progress: 50 },
-                { id: 't2', title: 'Análisis de costes de infraestructura cloud', priority: 'medium' as const, progress: 75 },
-                { id: 't3', title: 'Proyección de cobros recurrentes de membresías', priority: 'medium' as const, progress: 60 },
-                { id: 't4', title: 'Optimizar pasarela de cobros en Stripe', priority: 'low' as const, progress: 40 },
+                { id: 'cfo-1', title: `Capturar €${rev.pipelineTrialMrr}/mes de pipeline en pruebas activas`, priority: 'high', progress: rev.payingOrgs > 0 ? 45 : 15 },
+                { id: 'cfo-2', title: `Aumentar ticket medio migrando Starter (${rev.planDistribution.starter}) a Pro (€59)`, priority: 'high', progress: rev.planDistribution.pro > 0 ? 50 : 10 },
+                { id: 'cfo-3', title: `Escalar volumen transaccional de servicios (comisión actual €${rev.platformCommissionTotal.toFixed(2)})`, priority: 'medium', progress: rev.servicesGmvTotal > 0 ? 40 : 10 },
+                { id: 'cfo-4', title: `Monetizar atletas B2C (${gr.premiumAthletes} cuentas premium/elite actuales)`, priority: 'medium', progress: gr.totalUsers > 0 ? Math.round((gr.premiumAthletes / gr.totalUsers) * 100) : 0 },
             ],
             terminalLines: [
-                `> Generando balance de ingresos y costes...`,
-                `> MRR consolidado de centros activos: €${mrr.toFixed(2)}.`,
-                `> Proyección de facturación anual (ARR): €${arr.toFixed(2)}.`,
-                `> [OK] Runway estimado en 14 meses con burn rate de €8,200/mes.`,
-                `> Análisis de rentabilidad: LTV/CAC ratio en ${ltvCac}x.`,
-                `> Evaluando ingresos por plan de centro: ${orgs.data?.length || 0} organizaciones analizadas.`,
-                `> [ALERT] Se requiere incrementar el ticket medio por centro.`,
-                `> Recomendación: Planificar pricing premium para módulo de VideoFeed e IA.`,
-                `> [THINKING] Modelando proyecciones financieras de crecimiento B2B...`
+                `> Calculando balance financiero real (solo suscripciones 'active')...`,
+                `> [SAAS B2B] MRR real: €${rev.mrr.toFixed(2)} | ARR: €${rev.arr.toFixed(2)} | Pagando: ${rev.payingOrgs} | Pruebas: ${rev.trialOrgs} | Free: ${rev.freeOrgs}.`,
+                `> [PLANES] Free: ${rev.planDistribution.free} · Starter: ${rev.planDistribution.starter} · Pro: ${rev.planDistribution.pro} · Elite: ${rev.planDistribution.elite}.`,
+                `> [PIPELINE] €${rev.pipelineTrialMrr.toFixed(2)}/mes en pruebas activas (conversión al 50% = +€${Math.round(rev.pipelineTrialMrr * 0.5)}/mes).`,
+                `> [MARKETPLACE] GMV total: €${rev.servicesGmvTotal.toFixed(2)} | Comisión neta Rival (10%): €${rev.platformCommissionTotal.toFixed(2)}.`,
             ],
             recommendations: [
-                `Evaluar el pricing B2B para introducir planes Pro de mayor valor con más funciones de IA.`,
-                `Reducir costes de almacenamiento cloud optimizando la retención de multimedia.`,
-                `Presentar reporte de unit economics (LTV/CAC ${ltvCac}x) a los inversores en la próxima reunión.`
+                `Ofrece un 20% de descuento por pago anual a tus centros activos y en prueba para adelantar caja hoy y blindar retención.`,
+                `Cada centro que pasa de Starter (€29) a Pro (€59) añade +€360 ARR sin coste de adquisición: haz upsell con Box TV y Radar de Churn.`,
+                `Impulsa los servicios profesionales con Stripe Connect: €10.000 de GMV mensual en entrenadores/fisios te generan €1.000/mes recurrentes en comisiones.`,
             ],
-            status: 'idle' as const
-        }
+        },
     };
+}
 
-    const groqKey = process.env.GROQ_API_KEY;
-    if (groqKey) {
-        try {
-            const prompt = `Analiza las siguientes métricas REALES de la plataforma RivalFit:
-- MRR consolidado: €${mrr.toFixed(2)}
-- ARR proyectado: €${arr.toFixed(2)}
-- Centros/Gimnasios Activos: ${totalOrgs} (Nombres: ${orgs.data?.map(o => o.name).join(', ') || 'Rival Madrid, Verification Gym Box, Jesus Gomez'})
-- Atletas Totales registrados: ${totalUsers}
-- Nuevos atletas en los últimos 30 días: ${newUsersCount}
-- Workouts registrados en total: ${workouts.count || 0}
-- Tickets de soporte: ${totalTickets} en total (${openTickets} abiertos, ${resolvedTickets} resueltos)
-- Cambios de suscripción en los últimos 30 días: ${upgrades} upgrades, ${downgrades} downgrades
-- Churn Rate actual: ${churnRate}%
-- Unit Economics: CAC estimado en €${estimatedCAC}, LTV estimado en €1,890, Ratio LTV/CAC en ${ltvCac}x
+export async function getAITeamKPIs(): Promise<AITeamPayload> {
+    if (!(await isUserAdmin())) throw new Error('Unauthorized');
 
-Genera para cada uno de los 5 agentes directores (ceo, cmo, cto, coo, cfo) un objeto JSON con:
-1. "kpis": Un array de exactamente 4 KPIs clave de su área con formato: { label: string, value: string, change: string, positive: boolean }
-2. "tasks": Un array de exactamente 4 Tareas Activas adaptadas a la situación y tamaño de la empresa, con formato: { id: string, title: string, priority: "high"|"medium"|"low", progress: number }
-3. "terminalLines": Un array de exactamente 9 a 11 líneas de terminal que muestren análisis de código o de negocio en tiempo real. Cada línea debe empezar con "> " o "> [OK] " o "> [ALERT] " o "> [WARN] " o "> [THINKING] " y reflejar estos datos reales de la plataforma.
-4. "recommendations": Un array de exactamente 3 recomendaciones estratégicas específicas basadas en estas métricas.
-5. "status": El estado actual del agente: "active"|"thinking"|"idle".
+    const snapshot = await buildCEOCommandSnapshot(supabaseAdmin);
+    const baseAgents = buildDeterministicAgents(snapshot);
 
-Escribe únicamente el objeto JSON sin explicaciones ni markdown. Estructura esperada:
-{
-  "ceo": { "kpis": [...], "tasks": [...], "terminalLines": [...], "recommendations": [...], "status": "..." },
-  "cmo": { ... },
-  "cto": { ... },
-  "coo": { ... },
-  "cfo": { ... }
-}`;
+    // Enriquecemos recomendaciones estratégicas con el motor LLM resiliente (Gemini 2.5 Flash -> Groq OSS)
+    // manteniendo TODOS los KPIs numéricos 100% factuales de Supabase (cero alucinaciones).
+    const systemPrompt = `Eres la Junta Directiva IA de RivalFit (plataforma fitness B2B para boxes/centros + marketplace de entrenadores/fisios + red social de atletas).
+Responde EXCLUSIVAMENTE con un JSON válido (sin markdown) con las claves "ceo", "cmo", "cto", "coo", "cfo".
+Cada clave debe contener únicamente: { "recommendations": ["rec 1", "rec 2", "rec 3"] }.
+Cada recomendación debe ser concreta, accionable hoy, en español profesional y basada SOLO en las cifras reales proporcionadas. Nunca inventes cifras que no estén en el snapshot.`;
 
-            const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${groqKey}`,
-                },
-                body: JSON.stringify({
-                    model: 'llama-3.3-70b-versatile',
-                    messages: [
-                        { role: 'system', content: 'Eres un generador de JSON estratégico de alta precisión. Tu salida debe ser única y exclusivamente código JSON de un único objeto válido. No agregues tags markdown ni rodees el JSON con ```.' },
-                        { role: 'user', content: prompt }
-                    ],
-                    max_tokens: 2548,
-                    temperature: 0.35,
-                }),
-            });
+    const userPrompt = `Snapshot REAL actual de RivalFit (${snapshot.generatedAt}):
+- MRR real (solo activos): €${snapshot.revenue.mrr} | ARR: €${snapshot.revenue.arr}
+- Cuentas pagando: ${snapshot.revenue.payingOrgs} | En prueba: ${snapshot.revenue.trialOrgs} (pipeline €${snapshot.revenue.pipelineTrialMrr}/mes) | Free: ${snapshot.revenue.freeOrgs} | Expiradas: ${snapshot.revenue.expiredOrgs}
+- Pruebas venciendo pronto: ${snapshot.operations.expiringTrials.map(t => `${t.name} (${t.plan}, ${t.daysLeft}d)`).join(', ') || 'ninguna'}
+- Centros: ${snapshot.growth.centersCount} | Profesionales: ${snapshot.growth.professionalsCount} | Stripe Connect activos: ${snapshot.revenue.stripeConnectedOrgs}/${snapshot.growth.totalOrgs}
+- Servicios GMV total: €${snapshot.revenue.servicesGmvTotal} (30d: €${snapshot.revenue.servicesGmv30d}) | Comisión Rival 10%: €${snapshot.revenue.platformCommissionTotal.toFixed(2)}
+- Atletas totales: ${snapshot.growth.totalUsers} (+${snapshot.growth.newUsers7d} en 7d, +${snapshot.growth.newUsers30d} en 30d) | DAU: ${snapshot.growth.dau} | WAU: ${snapshot.growth.wau} | MAU: ${snapshot.growth.mau} (${snapshot.growth.activationRatePct}% activación)
+- Visitas 30d: ${snapshot.growth.visits30d} | Workouts 7d: ${snapshot.growth.workouts7d} | Posts 7d: ${snapshot.growth.posts7d}
+- Tickets soporte abiertos: ${snapshot.operations.openTickets} | Reportes pendientes: ${snapshot.operations.pendingReports} | Bajas 30d: ${snapshot.operations.churnEvents30d} | Anuncios CTR: ${snapshot.operations.adCtrPct}%
 
-            if (response.ok) {
-                const resData = await response.json();
-                const jsonText = resData.choices?.[0]?.message?.content || '';
-                const cleanJson = jsonText.replace(/```json/g, '').replace(/```/g, '').trim();
-                const parsed = JSON.parse(cleanJson);
-                if (parsed.ceo && parsed.cmo && parsed.cto && parsed.coo && parsed.cfo) {
-                    return parsed;
+Genera 3 recomendaciones quirúrgicas de alto impacto para cada rol (ceo, cmo, cto, coo, cfo) enfocadas en hacer crecer ingresos (MRR + comisiones) y retención esta semana.`;
+
+    let providerUsed = 'snapshot-direct';
+
+    try {
+        const llmRes = await callResilientLLM({
+            systemPrompt,
+            userPrompt,
+            temperature: 0.45,
+            maxTokens: 1200,
+            jsonMode: true,
+            timeoutMs: 12000,
+        });
+
+        if (llmRes?.text) {
+            const parsed = extractJsonObject<Record<string, { recommendations?: string[] }>>(llmRes.text);
+            if (parsed) {
+                providerUsed = llmRes.providerUsed;
+                for (const key of ['ceo', 'cmo', 'cto', 'coo', 'cfo'] as const) {
+                    const recs = parsed[key]?.recommendations;
+                    if (Array.isArray(recs) && recs.length >= 2) {
+                        baseAgents[key].recommendations = recs
+                            .filter((r): r is string => typeof r === 'string' && r.trim().length > 8)
+                            .slice(0, 3);
+                    }
                 }
             }
-        } catch (e) {
-            console.warn('Groq strategic board generation failed, using dynamic local fallback:', e);
         }
+    } catch (err) {
+        console.warn('[ai-team/actions] LLM enrichment fallback to deterministic:', err);
     }
 
-    return fallbackData;
+    return {
+        ...baseAgents,
+        meta: {
+            generatedAt: snapshot.generatedAt,
+            providerUsed,
+            snapshot,
+        },
+    };
 }

@@ -6,11 +6,17 @@ import { revalidatePath } from "next/cache";
 import { isUserAdmin } from "@/utils/admin";
 import { isProfessional } from "@/lib/professional-types";
 import { broadcastNotifications } from "@/lib/notifications-server";
+import { buildCEOCommandSnapshot, getOrgPlanMonthlyPrice } from "@/lib/ceo-snapshot";
 
 const supabaseAdmin = createClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.SUPABASE_SERVICE_ROLE_KEY!
 );
+
+export async function getCEOCommandSnapshot() {
+    if (!(await isUserAdmin())) throw new Error("Unauthorized");
+    return buildCEOCommandSnapshot(supabaseAdmin);
+}
 
 export async function getAdminStats() {
     if (!(await isUserAdmin())) throw new Error("Unauthorized");
@@ -177,7 +183,7 @@ export async function getAllUsers() {
         .from('profiles')
         .select('*')
         .order('created_at', { ascending: false })
-        .limit(50);
+        .limit(500);
 
     if (error) {
         console.error("Error fetching users:", error);
@@ -444,14 +450,25 @@ export async function createAnnouncement(title: string, content: string) {
 export async function getExportData(type: 'users' | 'centers' | 'workouts') {
     if (!(await isUserAdmin())) throw new Error("Unauthorized");
 
-    const { data, error } = await supabaseAdmin.from(type).select('*');
+    const tableMap: Record<'users' | 'centers' | 'workouts', string> = {
+        users: 'profiles',
+        centers: 'organizations',
+        workouts: 'workouts',
+    };
+
+    const { data, error } = await supabaseAdmin.from(tableMap[type]).select('*').limit(2000);
     if (error) throw new Error(error.message);
 
     if (!data || data.length === 0) return "";
 
     const headers = Object.keys(data[0]).join(",");
     const rows = data.map((row: any) =>
-        Object.values(row).map(val => String(val).replace(/,/g, " ")).join(",")
+        Object.values(row)
+            .map(val => {
+                const str = val === null || val === undefined ? "" : typeof val === 'object' ? JSON.stringify(val) : String(val);
+                return `"${str.replace(/"/g, '""').replace(/\r?\n/g, ' ')}"`;
+            })
+            .join(",")
     ).join("\n");
 
     return `${headers}\n${rows}`;
@@ -602,20 +619,23 @@ export async function getManagementIntelligenceData() {
     const fourteenDaysAgo = new Date(now.getTime() - 14 * 24 * 60 * 60 * 1000);
 
     const [orgs, newUsers, allUsers, churnData, inactiveProfiles, workouts] = await Promise.all([
-        supabaseAdmin.from('organizations').select('plan, monthly_revenue'),
+        supabaseAdmin.from('organizations').select('plan, monthly_revenue, subscription_status'),
         supabaseAdmin.from('profiles').select('id').gte('created_at', thirtyDaysAgo.toISOString()),
         supabaseAdmin.from('profiles').select('id', { count: 'exact', head: true }),
-        supabaseAdmin.from('subscription_logs').select('event_type, created_at').eq('event_type', 'cancel').gte('created_at', thirtyDaysAgo.toISOString()),
+        supabaseAdmin.from('subscription_logs').select('event_type, created_at').in('event_type', ['cancel', 'downgrade']).gte('created_at', thirtyDaysAgo.toISOString()),
         supabaseAdmin.from('profiles').select('id, full_name, last_seen_at, subscription_tier').not('subscription_tier', 'eq', 'free').order('last_seen_at', { ascending: true, nullsFirst: false }).limit(10),
         supabaseAdmin.from('workouts').select('created_at').gte('created_at', thirtyDaysAgo.toISOString()),
     ]);
 
-    // KPI: MRR
+    // KPI: Real MRR (solo centros activos) + Pipeline real en pruebas
     const mrr = orgs.data?.reduce((acc: number, org: any) => {
-        if (org.plan === 'starter') return acc + 29;
-        if (org.plan === 'pro') return acc + 59;
-        if (org.plan === 'elite' || org.plan === 'enterprise') return acc + 99;
-        return acc + (Number(org.monthly_revenue) || 0);
+        if (org.subscription_status !== 'active') return acc;
+        return acc + getOrgPlanMonthlyPrice(org.plan, org.monthly_revenue);
+    }, 0) || 0;
+
+    const trialPipeline = orgs.data?.reduce((acc: number, org: any) => {
+        if (org.subscription_status !== 'trial') return acc;
+        return acc + (getOrgPlanMonthlyPrice(org.plan, org.monthly_revenue) || 29);
     }, 0) || 0;
 
     const totalUsers = allUsers.count || 0;
@@ -677,12 +697,12 @@ export async function getManagementIntelligenceData() {
 
     return {
         kpis: {
-            projectedRevenue: `€${Math.round(mrr * 1.12).toLocaleString('es-ES')}`,
-            revenueChange: '+12%',
+            projectedRevenue: `€${Math.round(mrr + trialPipeline).toLocaleString('es-ES')}`,
+            revenueChange: trialPipeline > 0 ? `+€${trialPipeline} pruebas` : `€${mrr} MRR real`,
             newMembers: newMembersCount,
             memberChange: memberGrowthPct,
             churnRate: `${churnRate}%`,
-            churnChange: churnCount > 0 ? `+${churnCount}` : '0',
+            churnChange: churnCount > 0 ? `${churnCount} bajas (30d)` : '0 bajas (30d)',
         },
         heatmap: heatmapPct,
         churnRisk: churnRiskUsers,
