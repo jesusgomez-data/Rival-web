@@ -298,10 +298,10 @@ export async function buildIsolatedAthleteRagContext(): Promise<AthleteRagContex
     const recentCheckinsSummary = checkins.slice(0, 4).map((ch: any) => {
         const parts: string[] = [];
         if (ch.checkin_date) parts.push(ch.checkin_date);
-        if (ch.energy_level != null) parts.push(`energía ${ch.energy_level}/5`);
-        if (ch.sleep_quality != null) parts.push(`sueño ${ch.sleep_quality}/5`);
+        if (ch.energy_level != null) parts.push(`energía ${ch.energy_level}/10`);
+        if (ch.sleep_quality != null) parts.push(`calidad sueño ${ch.sleep_quality}/10`);
         if (ch.sleep_hours != null) parts.push(`${ch.sleep_hours}h sueño`);
-        if (ch.soreness_level != null) parts.push(`agujetas ${ch.soreness_level}/5`);
+        if (ch.soreness_level != null) parts.push(`agujetas ${ch.soreness_level}/10`);
         if (ch.mood) parts.push(`ánimo: ${ch.mood}`);
         if (ch.notes) parts.push(`nota: "${String(ch.notes).slice(0, 80)}"`);
         return parts.join(' · ');

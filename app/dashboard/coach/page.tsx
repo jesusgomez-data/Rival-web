@@ -11,6 +11,7 @@ import { getRecentPRs, getUserProfile, getPerformanceStats, scheduleWorkout } fr
 import { generateCoachResponse, getCoachRagSummary } from "./ai-actions";
 import { publishCoachWorkoutToFeed } from "./coach-actions";
 import { RIVAL_CONTACT } from "@/lib/contact";
+import CoachMessageRenderer from "@/components/coach/CoachMessageRenderer";
 
 interface WorkoutExercise {
     name: string;
@@ -341,12 +342,16 @@ export default function CoachPage() {
 
                                 <div className="space-y-2 min-w-0">
                                     <div className={clsx(
-                                        "p-4 rounded-2xl text-sm leading-relaxed shadow-sm whitespace-pre-wrap break-words",
+                                        "rounded-2xl text-sm leading-relaxed shadow-sm break-words",
                                         msg.role === 'user'
-                                            ? "bg-brand-red text-white font-medium rounded-tr-none"
-                                            : "bg-muted/70 border border-border text-foreground rounded-tl-none"
+                                            ? "px-4 py-3 bg-brand-red text-white font-medium rounded-tr-none whitespace-pre-wrap"
+                                            : "px-5 py-4 bg-muted/60 border border-border text-foreground rounded-tl-none"
                                     )}>
-                                        {msg.content}
+                                        {msg.role === 'assistant' ? (
+                                            <CoachMessageRenderer content={msg.content} />
+                                        ) : (
+                                            msg.content
+                                        )}
                                     </div>
                                     {msg.sentAt && (
                                         <p className={clsx("text-[10px] text-muted-foreground px-1", msg.role === 'user' ? "text-right" : "")}>
