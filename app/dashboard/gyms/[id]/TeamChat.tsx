@@ -231,7 +231,7 @@ export default function TeamChat({ centerId, className, standalone = false }: { 
                 {loading && messages.length === 0 ? (
                     <div className="h-full flex flex-col items-center justify-center gap-3 text-muted-foreground">
                         <Loader2 className="w-8 h-8 animate-spin text-brand-red" />
-                        <p className="text-xs font-bold uppercase tracking-tighter">Sincronizando notas tácticas...</p>
+                        <p className="text-xs font-mono font-bold uppercase tracking-wider">Cargando mensajes del equipo...</p>
                     </div>
                 ) : messages.length === 0 ? (
                     <div className="h-full flex flex-col items-center justify-center gap-4 text-center px-8">
@@ -246,14 +246,23 @@ export default function TeamChat({ centerId, className, standalone = false }: { 
                 ) : (
                     <AnimatePresence initial={false}>
                         {messages.map((msg, idx) => {
-                            const showDate = idx === 0 || !isToday(messages[idx - 1].created_at) && isToday(msg.created_at);
+                            const msgDay = new Date(msg.created_at).toDateString();
+                            const prevDay = idx > 0 ? new Date(messages[idx - 1].created_at).toDateString() : null;
+                            const showDate = idx === 0 || msgDay !== prevDay;
+                            const todayStr = new Date().toDateString();
+                            const yesterdayStr = new Date(Date.now() - 86400000).toDateString();
+                            const dayLabel = msgDay === todayStr
+                                ? 'Hoy'
+                                : msgDay === yesterdayStr
+                                ? 'Ayer'
+                                : new Date(msg.created_at).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' });
 
                             return (
                                 <div key={msg.id} className="space-y-4">
                                     {showDate && (
                                         <div className="flex items-center gap-4 py-2">
                                             <div className="h-px flex-1 bg-border/50" />
-                                            <span className="text-[10px] font-black text-muted-foreground uppercase tracking-widest">Hoy</span>
+                                            <span className="text-[10px] font-mono font-bold text-muted-foreground uppercase tracking-widest">{dayLabel}</span>
                                             <div className="h-px flex-1 bg-border/50" />
                                         </div>
                                     )}
@@ -293,7 +302,7 @@ export default function TeamChat({ centerId, className, standalone = false }: { 
                                                 "p-3 rounded-2xl rounded-tl-none text-sm leading-relaxed shadow-sm border",
                                                 isFullScreen && "md:max-w-2xl md:p-4",
                                                 msg.as_org
-                                                    ? "bg-brand-red/5 border-brand-red/30 text-white font-medium"
+                                                    ? "bg-brand-red/10 border-brand-red/30 text-foreground font-medium"
                                                     : "bg-muted/40 border-border/50 text-foreground/90"
                                             )}>
                                                 <MentionText text={msg.content} />

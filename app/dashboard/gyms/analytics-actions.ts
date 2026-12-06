@@ -62,6 +62,8 @@ export async function getCenterAnalytics(id: string, isCenterId: boolean = false
 }
 
 export async function getCenterActivity(id: string, isCenterId: boolean = false) {
+    const auth = await requireCenterStaff(id);
+    if ('error' in auth) return [];
     const supabase = await createClient();
 
     const [{ data: members }, { data: trials }, { data: sales }, { data: classes }] = await Promise.all([

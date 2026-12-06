@@ -29,6 +29,8 @@ export async function getCenterProducts(id: string, isCenterId: boolean = false)
 }
 
 export async function createProduct(centerId: string, formData: FormData) {
+    const auth = await requireCenterStaff(centerId);
+    if ('error' in auth) return { error: auth.error };
     const supabase = await createClient();
 
     // Check Plan: Store requires Starter or higher
@@ -78,6 +80,8 @@ export async function createProduct(centerId: string, formData: FormData) {
 }
 
 export async function updateProduct(centerId: string, productId: string, formData: FormData) {
+    const auth = await requireCenterStaff(centerId);
+    if ('error' in auth) return { error: auth.error };
     const supabase = await createClient();
 
     const name = formData.get('name') as string;
@@ -123,8 +127,14 @@ export async function updateProduct(centerId: string, productId: string, formDat
 }
 
 export async function deleteProduct(centerId: string, productId: string) {
+    const auth = await requireCenterStaff(centerId);
+    if ('error' in auth) return { error: auth.error };
     const supabase = await createClient();
-    const { error } = await supabase.from('center_products').delete().eq('id', productId);
+    const { error } = await supabase
+        .from('center_products')
+        .delete()
+        .eq('id', productId)
+        .eq('organization_id', centerId);
     if (error) return { error: error.message };
     revalidatePath(`/dashboard/gyms/${centerId}/store`);
     return { success: true };
@@ -282,20 +292,20 @@ export async function processStoreSale(centerId: string, saleData: any) {
     if (!user) return { error: "No autorizado" };
 
     // 1. Verify Stock
+    const qty = Math.max(1, parseInt(String(saleData.quantity ?? 1), 10) || 1);
     const { data: product } = await supabase.from('center_products').select('*').eq('id', saleData.product_id).eq('organization_id', centerId).single();
     if (!product) return { error: "Producto no encontrado" };
-    if (product.stock_quantity <= 0) return { error: "Sin stock" };
+    if (product.stock_quantity < qty) return { error: product.stock_quantity <= 0 ? "Sin stock" : `Solo quedan ${product.stock_quantity} unidades` };
+
+    const totalAmount = Number(product.price) * qty;
 
     // 2. Create Sale Record
     const { error: saleError } = await supabase.from('sales').insert({
         center_id: centerId,
-        member_id: saleData.member_id || null, // Updated: allow null if not linked to a member (admin logic?)
-        // Wait, original processStoreSale used saleData.member_id.
-        // And it is called processStoreSale.
-        // It seems to be used by ADMIN to process a sale manually.
+        member_id: saleData.member_id || null,
         product_id: saleData.product_id,
-        quantity: 1,
-        total_amount: product.price,
+        quantity: qty,
+        total_amount: totalAmount,
         payment_status: 'completed'
     });
 
@@ -303,8 +313,8 @@ export async function processStoreSale(centerId: string, saleData: any) {
 
     // 3. Update Inventory
     await supabase.from('center_products').update({
-        stock_quantity: product.stock_quantity - 1
-    }).eq('id', product.id);
+        stock_quantity: Math.max(0, product.stock_quantity - qty)
+    }).eq('id', product.id).eq('organization_id', centerId);
 
     // 4. Send Notification if Member
     if (saleData.member_id) {

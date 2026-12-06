@@ -28,16 +28,18 @@ export default async function MembersPage({
     const isPT = details?.center_type === 'personal_trainer';
 
     return (
-        <div className="px-2 py-4 sm:p-8 space-y-6 sm:space-y-8 animate-fade-in">
-            <div className="flex items-center gap-3 mb-4 sm:mb-6">
-                <div className="p-2 bg-brand-red/10 rounded-lg text-brand-red">
-                    <Users className="w-5 h-5" />
+        <div className="px-2 py-4 sm:p-6 space-y-6 animate-fade-in">
+            <div className="flex items-start gap-4 border-b border-border pb-6">
+                <div className="p-3 bg-brand-red/10 rounded-xl border border-brand-red/20 text-brand-red shrink-0">
+                    <Users className="w-6 h-6" />
                 </div>
                 <div>
-                    <h2 className="text-xl font-black text-white italic uppercase tracking-tighter">
+                    <h1 className="text-2xl sm:text-3xl font-heading font-black text-foreground italic uppercase">
                         {isPT ? 'Mis Alumnos' : 'Gestión de Atletas'}
-                    </h2>
-                    {isPT && <p className="text-gray-500 text-xs">Gestiona tus clientes y su progreso</p>}
+                    </h1>
+                    <p className="text-sm text-muted-foreground mt-0.5">
+                        {isPT ? 'Gestiona tus clientes, planes y progreso.' : 'Base de socios, altas, cuotas y estado de membresías.'}
+                    </p>
                 </div>
             </div>
 

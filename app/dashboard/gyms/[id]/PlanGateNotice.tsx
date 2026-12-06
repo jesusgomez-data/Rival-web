@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Lock, Sparkles, ArrowLeft } from 'lucide-react';
+import { Lock, ArrowUpRight, ArrowLeft } from 'lucide-react';
 import { createClient } from '@/utils/supabase/server';
 import { getCenterPlanConfig } from '@/lib/plan-permissions';
 
@@ -17,7 +17,7 @@ export async function verifyCenterPageAccess(
 ) {
   const supabase = await createClient();
   const [orgRes, authRes] = await Promise.all([
-    supabase.from('organizations').select('id, name, owner_id, plan, center_type').eq('id', orgId).single(),
+    supabase.from('organizations').select('id, name, owner_id, head_coach_id, plan, center_type').eq('id', orgId).single(),
     supabase.auth.getUser(),
   ]);
 
@@ -26,8 +26,9 @@ export async function verifyCenterPageAccess(
   if (!org || !user) return { allowed: false as const, reason: 'unauthorized' as const };
 
   const isOwner = org.owner_id === user.id;
-  let role = isOwner ? 'owner' : 'coach';
-  if (!isOwner) {
+  const isHeadCoach = org.head_coach_id === user.id;
+  let role = isOwner ? 'owner' : isHeadCoach ? 'head_coach' : 'coach';
+  if (!isOwner && !isHeadCoach) {
     const { data: roleRow } = await supabase
       .from('center_roles')
       .select('role')
@@ -92,7 +93,7 @@ export function PlanGateNotice({
             href={`/dashboard/gyms/${orgId}/settings/billing`}
             className="w-full py-3.5 px-5 rounded-xl bg-brand-red text-white keep-white font-black uppercase tracking-widest text-xs flex items-center justify-center gap-2 hover:bg-red-600 transition-colors"
           >
-            <Sparkles className="w-4 h-4" /> Ver Planes y Mejorar
+            Ver Planes y Mejorar <ArrowUpRight className="w-4 h-4" />
           </Link>
           <Link
             href={`/dashboard/gyms/${orgId}`}

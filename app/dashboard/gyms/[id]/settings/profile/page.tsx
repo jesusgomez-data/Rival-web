@@ -112,7 +112,7 @@ export default function CenterProfileSettingsPage({ params }: { params: Promise<
             city:          data.city || '',
             country:       data.country || '',
             zipCode:       data.zip_code || '',
-            description:   data.description || data.bio || '',
+            description:   data.bio || data.description || '',
             website:       data.website || '',
             instagram:     data.instagram || '',
             tiktok:        data.tiktok || '',
@@ -241,17 +241,17 @@ export default function CenterProfileSettingsPage({ params }: { params: Promise<
             tiktok: formData.tiktok, youtube: formData.youtube, facebook: formData.facebook, twitter: formData.twitter,
             head_coach_id: formData.headCoachId || null,
             center_type: formData.centerType || null,
-            latitude:  formData.latitude  ? parseFloat(formData.latitude)  : null,
-            longitude: formData.longitude ? parseFloat(formData.longitude) : null,
-            founded_year: formData.foundedYear ? parseInt(formData.foundedYear) : null,
-            capacity:     formData.capacity    ? parseInt(formData.capacity)    : null,
+            latitude:  formData.latitude && Number.isFinite(parseFloat(formData.latitude)) ? parseFloat(formData.latitude) : null,
+            longitude: formData.longitude && Number.isFinite(parseFloat(formData.longitude)) ? parseFloat(formData.longitude) : null,
+            founded_year: formData.foundedYear && Number.isFinite(parseInt(formData.foundedYear, 10)) ? parseInt(formData.foundedYear, 10) : null,
+            capacity:     formData.capacity && Number.isFinite(parseInt(formData.capacity, 10)) ? parseInt(formData.capacity, 10) : null,
             amenities:     formData.amenities,
             opening_hours: formData.openingHours,
         }).eq('id', centerId)
 
         setSaving(false)
         if (error) { showToast('Error al guardar: ' + error.message, false) }
-        else { showToast('Perfil guardado correctamente ✓'); router.refresh() }
+        else { showToast('Perfil guardado correctamente'); router.refresh() }
     }
 
     if (loading) return <div className="flex items-center justify-center min-h-[50vh]"><Loader2 className="w-8 h-8 text-brand-red animate-spin" /></div>

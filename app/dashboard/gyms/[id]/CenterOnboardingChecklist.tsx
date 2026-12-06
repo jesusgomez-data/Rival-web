@@ -70,12 +70,12 @@ export default function CenterOnboardingChecklist(props: Props) {
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 border-b border-border/60">
         <div className="space-y-1.5">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-red/15 border border-brand-red/30 px-3 py-1 text-[10px] font-black uppercase tracking-widest text-brand-red">
-              <Sparkles className="w-3 h-3" /> Guía de Activación Rápida
+            <span className="inline-flex items-center gap-1.5 rounded-md bg-brand-red/10 border border-brand-red/25 px-2.5 py-0.5 text-[10px] font-mono font-bold uppercase tracking-widest text-brand-red">
+              Activación rápida
             </span>
             {status.trialDaysRemaining !== null && status.trialDaysRemaining > 0 && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/10 border border-amber-500/25 px-3 py-1 text-[10px] font-black uppercase tracking-widest text-amber-400">
-                🎁 Prueba Pro Activa · {status.trialDaysRemaining} días restantes
+              <span className="inline-flex items-center gap-1 rounded-md bg-muted border border-border border-l-2 border-l-amber-500 px-2.5 py-0.5 text-[10px] font-mono font-bold uppercase tracking-wider text-foreground/85">
+                Prueba Pro · {status.trialDaysRemaining}d restantes
               </span>
             )}
           </div>

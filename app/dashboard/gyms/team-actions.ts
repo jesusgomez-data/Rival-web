@@ -3,6 +3,7 @@
 import { createClient } from "@/utils/supabase/server";
 import { revalidatePath } from "next/cache";
 import { createNotification } from "@/lib/notifications-server";
+import { requireCenterStaff } from "@/lib/center-auth";
 
 export async function getTeamMessages(centerId: string) {
     const supabase = await createClient();
@@ -191,9 +192,12 @@ export async function getCoachShifts(centerId: string) {
 }
 
 export async function upsertCoachShift(centerId: string, shift: any) {
+    const auth = await requireCenterStaff(centerId, 'head_coach');
+    if ('error' in auth) return { error: auth.error };
+    if (shift.start_time && shift.end_time && shift.end_time <= shift.start_time) {
+        return { error: "La hora de fin debe ser posterior a la hora de inicio." };
+    }
     const supabase = await createClient();
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return { error: "No autorizado" };
 
     const { error } = await supabase
         .from('coach_shifts')
@@ -213,6 +217,8 @@ export async function upsertCoachShift(centerId: string, shift: any) {
 }
 
 export async function deleteCoachShift(centerId: string, shiftId: string) {
+    const auth = await requireCenterStaff(centerId, 'head_coach');
+    if ('error' in auth) return { error: auth.error };
     const supabase = await createClient();
     const { error } = await supabase
         .from('coach_shifts')

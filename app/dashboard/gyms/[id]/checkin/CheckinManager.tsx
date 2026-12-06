@@ -277,10 +277,11 @@ export default function CheckinManager({ centerId, initialClasses, stats, member
                                 {initialClasses.map(cls => (
                                     <button
                                         key={cls.id}
-                                        onClick={() => setSelectedClass(cls)}
-                                        className={`flex-shrink-0 px-4 py-2 rounded-xl text-xs font-bold border transition-all ${selectedClass?.id === cls.id
+                                        type="button"
+                                        onClick={() => loadClassData(cls)}
+                                        className={`flex-shrink-0 px-4 py-2 rounded-xl text-xs font-bold border transition-colors ${selectedClass?.id === cls.id
                                             ? 'bg-brand-red border-brand-red text-white'
-                                            : 'border-white/10 text-gray-400 hover:border-white/30 hover:text-white'
+                                            : 'bg-card border-border text-muted-foreground hover:text-foreground hover:border-brand-red/30'
                                             }`}
                                     >
                                         {cls.name} · {formatTime(cls.scheduled_time)}

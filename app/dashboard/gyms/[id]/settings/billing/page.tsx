@@ -10,7 +10,7 @@ import { motion } from "framer-motion";
 import clsx from "clsx";
 import { useSearchParams } from "next/navigation";
 import { createClient } from "@/utils/supabase/client";
-import { createOrganizationCheckoutSession } from "@/app/dashboard/settings/billing/stripe-actions";
+import { createOrganizationCheckoutSession, createPortalSession } from "@/app/dashboard/settings/billing/stripe-actions";
 import {
     initiateStripeConnect,
     getConnectStatus,
@@ -389,39 +389,59 @@ function BillingContent({ organizationId }: { organizationId: string }) {
     return (
         <div className="max-w-6xl mx-auto space-y-12">
             {status === 'success' && (
-                <div className="bg-green-500/10 border border-green-500/50 p-4 rounded-2xl text-green-500 text-center font-bold animate-in fade-in zoom-in">
-                    ✅ ¡Plan del centro actualizado con éxito!
+                <div className="bg-emerald-500/10 border border-emerald-500/30 p-4 rounded-xl text-emerald-700 dark:text-emerald-400 text-center font-bold text-sm flex items-center justify-center gap-2">
+                    <CheckCircle2 className="w-4 h-4 shrink-0" />
+                    <span>Plan del centro actualizado con éxito.</span>
                 </div>
             )}
             {status === 'canceled' && (
-                <div className="bg-brand-red/10 border border-brand-red/50 p-4 rounded-2xl text-brand-red text-center font-bold">
-                    ⚠️ Operación cancelada.
+                <div className="bg-brand-red/10 border border-brand-red/30 p-4 rounded-xl text-brand-red text-center font-bold text-sm flex items-center justify-center gap-2">
+                    <AlertCircle className="w-4 h-4 shrink-0" />
+                    <span>Operación cancelada.</span>
                 </div>
             )}
 
-            <header className="text-center space-y-4">
-                <div className="inline-flex items-center gap-2 bg-white/5 border border-white/10 px-4 py-1.5 rounded-full mb-4">
+            <header className="text-center space-y-3">
+                <div className="inline-flex items-center gap-2 bg-muted border border-border px-3.5 py-1.5 rounded-lg">
                     {isProfessional(org?.center_type)
-                        ? <User className="w-4 h-4 text-brand-red" />
-                        : <Building2 className="w-4 h-4 text-brand-red" />}
-                    <span className="text-[10px] uppercase tracking-widest font-bold text-gray-400">
+                        ? <User className="w-3.5 h-3.5 text-brand-red" />
+                        : <Building2 className="w-3.5 h-3.5 text-brand-red" />}
+                    <span className="text-[10px] font-mono uppercase tracking-widest font-bold text-muted-foreground">
                         {isProfessional(org?.center_type) ? 'Planes para Profesionales' : 'Planes para Centros'}
                     </span>
                 </div>
-                <h1 className="text-4xl lg:text-5xl font-heading font-extrabold italic uppercase tracking-tighter text-white">
+                <h1 className="text-3xl lg:text-4xl font-heading font-black italic uppercase tracking-tight text-foreground">
                     {isProfessional(org?.center_type)
                         ? <>Eleva tu <span className="text-brand-red">Carrera</span></>
                         : <>Potencia tu <span className="text-brand-red">Centro</span></>}
                 </h1>
-                <p className="text-gray-400 max-w-xl mx-auto text-sm leading-relaxed">
+                <p className="text-muted-foreground max-w-xl mx-auto text-sm leading-relaxed">
                     Herramientas profesionales para gestionar, medir y escalar tu{' '}
                     {isProfessional(org?.center_type) ? 'negocio de coaching' : 'comunidad fitness'}.
                 </p>
+                {org?.plan && org.plan !== 'free' && org.plan !== 'pt_free' && (
+                    <div className="pt-1">
+                        <button
+                            type="button"
+                            onClick={async () => {
+                                try {
+                                    await createPortalSession();
+                                } catch (err: any) {
+                                    if (err?.digest?.startsWith('NEXT_REDIRECT')) throw err;
+                                }
+                            }}
+                            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-card border border-border hover:border-brand-red/40 text-xs font-bold text-foreground transition-colors"
+                        >
+                            <ExternalLink className="w-3.5 h-3.5 text-brand-red" />
+                            <span>Abrir Portal de Facturación Stripe</span>
+                        </button>
+                    </div>
+                )}
             </header>
 
             {/* ── Cobros a Alumnos (Stripe Connect) ── */}
             <section>
-                <h2 className="text-xs font-black uppercase tracking-widest text-gray-500 mb-4 flex items-center gap-2">
+                <h2 className="text-xs font-mono font-bold uppercase tracking-widest text-muted-foreground mb-4 flex items-center gap-2">
                     <span className="w-1 h-3 bg-brand-red rounded-full" />
                     Cobros a Alumnos
                 </h2>
@@ -430,11 +450,11 @@ function BillingContent({ organizationId }: { organizationId: string }) {
 
             {/* ── Plan de Plataforma ── */}
             <section>
-                <h2 className="text-xs font-black uppercase tracking-widest text-gray-500 mb-6 flex items-center gap-2">
+                <h2 className="text-xs font-mono font-bold uppercase tracking-widest text-muted-foreground mb-6 flex items-center gap-2">
                     <span className="w-1 h-3 bg-brand-red rounded-full" />
                     Plan de Plataforma
                 </h2>
-                <div className="grid md:grid-cols-3 gap-8">
+                <div className={clsx("grid gap-5", isProfessional(org?.center_type) ? "md:grid-cols-3" : "md:grid-cols-2 xl:grid-cols-4")}>
                     {(isProfessional(org?.center_type) ? PT_PLANS : plans).map((plan) => {
                         const isCurrent = (org?.plan || 'free') === plan.id;
                         return (

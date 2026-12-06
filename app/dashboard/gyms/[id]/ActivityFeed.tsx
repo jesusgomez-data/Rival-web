@@ -9,7 +9,7 @@ export default function ActivityFeed({ centerId }: { centerId: string }) {
 
     useEffect(() => {
         load();
-        const interval = setInterval(load, 30000); // 30s auto-refresh
+        const interval = setInterval(load, 30000);
         return () => clearInterval(interval);
     }, [centerId]);
 
@@ -22,86 +22,97 @@ export default function ActivityFeed({ centerId }: { centerId: string }) {
         } finally {
             setLoading(false);
         }
-    }
+    };
 
-    if (loading) return <div className="p-4 text-center text-xs text-muted-foreground animate-pulse">Loading feed...</div>;
+    if (loading) return <div className="p-4 text-center text-xs text-muted-foreground animate-pulse">Cargando actividad...</div>;
 
     return (
-        <div className="bg-card border border-border rounded-2xl overflow-hidden divide-y divide-border max-h-[400px] overflow-y-auto scrollbar-thin scrollbar-thumb-border scrollbar-track-transparent">
-            {activities.length === 0 && <div className="p-6 sm:p-8 text-center text-muted-foreground text-xs italic">No activity yet.</div>}
+        <div className="bg-card border border-border rounded-2xl overflow-hidden divide-y divide-border max-h-[400px] overflow-y-auto custom-scrollbar">
+            {activities.length === 0 && (
+                <div className="p-6 sm:p-8 text-center text-muted-foreground text-xs">
+                    Sin actividad reciente todavía.
+                </div>
+            )}
             {activities.map((item, i) => (
-                <div key={i} className="p-4 hover:bg-muted/50 transition-colors animate-in fade-in slide-in-from-right-4 duration-500 gap-4 flex items-start">
+                <div key={i} className="p-4 hover:bg-muted/40 transition-colors gap-3.5 flex items-start">
                     <ActivityItem item={item} />
                 </div>
             ))}
         </div>
-    )
+    );
 }
 
 function ActivityItem({ item }: any) {
-    // Format date: "2 hours ago" or Time if today
     const date = new Date(item.date);
     const now = new Date();
-    const diff = (now.getTime() - date.getTime()) / 1000 / 60; // minutes
+    const diff = Math.max(0, (now.getTime() - date.getTime()) / 1000 / 60);
 
-    let timeLabel = date.toLocaleDateString();
-    if (diff < 60) timeLabel = `${Math.floor(diff)}m ago`;
-    else if (diff < 1440 && date.getDate() === now.getDate()) timeLabel = date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    else if (diff < 2880) timeLabel = 'Yesterday';
+    let timeLabel = date.toLocaleDateString('es-ES', { day: '2-digit', month: 'short' });
+    if (diff < 60) timeLabel = `hace ${Math.floor(diff)}m`;
+    else if (diff < 1440 && date.getDate() === now.getDate()) timeLabel = date.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+    else if (diff < 2880) timeLabel = 'Ayer';
 
     if (item.type === 'member') {
         return (
             <>
-                <div className="p-2 bg-blue-500/10 rounded-full text-blue-500 mt-1"><UserPlus className="w-4 h-4" /></div>
-                <div>
-                    <p className="font-bold text-foreground text-sm">{item.data.full_name} <span className="font-normal text-muted-foreground">joined</span></p>
-                    <p className="text-xs text-brand-red font-bold uppercase tracking-wider">{item.data.plan || 'Member'}</p>
+                <div className="p-2 bg-muted border border-border rounded-lg text-brand-red mt-0.5 shrink-0"><UserPlus className="w-4 h-4" /></div>
+                <div className="min-w-0">
+                    <p className="font-bold text-foreground text-sm truncate">
+                        {item.data.full_name} <span className="font-normal text-muted-foreground">se unió al centro</span>
+                    </p>
+                    <p className="text-[11px] font-mono text-brand-red font-bold uppercase tracking-wider">{item.data.plan || 'Socio'}</p>
                     <p className="text-[10px] text-muted-foreground mt-1 flex items-center gap-1"><Clock className="w-3 h-3" /> {timeLabel}</p>
                 </div>
             </>
-        )
+        );
     }
 
     if (item.type === 'sale') {
         return (
             <>
-                <div className="p-2 bg-green-500/10 rounded-full text-green-500 mt-1"><ShoppingBag className="w-4 h-4" /></div>
-                <div>
-                    <p className="font-bold text-foreground text-sm">{item.data.member?.full_name} <span className="font-normal text-muted-foreground">purchased</span></p>
-                    <p className="text-xs text-foreground">
-                        {item.data.product?.name || 'Item'}
-                        <span className="text-green-500 ml-2">€{item.data.total_amount}</span>
+                <div className="p-2 bg-muted border border-border rounded-lg text-emerald-500 mt-0.5 shrink-0"><ShoppingBag className="w-4 h-4" /></div>
+                <div className="min-w-0">
+                    <p className="font-bold text-foreground text-sm truncate">Venta en tienda</p>
+                    <p className="text-xs text-muted-foreground truncate">
+                        {item.data.product?.name || 'Artículo'}
+                        <span className="text-emerald-600 dark:text-emerald-400 font-mono font-bold ml-2">€{Number(item.data.total_amount || 0).toFixed(2)}</span>
                     </p>
                     <p className="text-[10px] text-muted-foreground mt-1 flex items-center gap-1"><Clock className="w-3 h-3" /> {timeLabel}</p>
                 </div>
             </>
-        )
+        );
     }
 
     if (item.type === 'class') {
         return (
             <>
-                <div className="p-2 bg-brand-red/10 rounded-full text-brand-red mt-1"><Calendar className="w-4 h-4" /></div>
-                <div>
-                    <p className="font-bold text-foreground text-sm">New Class Created</p>
-                    <p className="text-xs text-muted-foreground">{item.data.name} · {new Date(item.data.scheduled_time).toLocaleDateString()}</p>
+                <div className="p-2 bg-muted border border-border rounded-lg text-brand-red mt-0.5 shrink-0"><Calendar className="w-4 h-4" /></div>
+                <div className="min-w-0">
+                    <p className="font-bold text-foreground text-sm truncate">Nueva clase programada</p>
+                    <p className="text-xs text-muted-foreground truncate">
+                        {item.data.name} · {new Date(item.data.scheduled_time).toLocaleDateString('es-ES', { day: '2-digit', month: 'short' })}
+                    </p>
                     <p className="text-[10px] text-muted-foreground mt-1 flex items-center gap-1"><Clock className="w-3 h-3" /> {timeLabel}</p>
                 </div>
             </>
-        )
+        );
     }
 
     if (item.type === 'trial') {
         return (
             <>
-                <div className="p-2 bg-yellow-500/10 rounded-full text-yellow-500 mt-1"><AlertCircle className="w-4 h-4" /></div>
-                <div>
-                    <p className="font-bold text-foreground text-sm">Trial Requested</p>
-                    <p className="text-xs text-yellow-500 font-bold uppercase">{item.data.status}</p>
+                <div className="p-2 bg-muted border border-border rounded-lg text-amber-500 mt-0.5 shrink-0"><AlertCircle className="w-4 h-4" /></div>
+                <div className="min-w-0">
+                    <p className="font-bold text-foreground text-sm truncate">
+                        Solicitud de prueba{item.data.full_name ? `: ${item.data.full_name}` : ''}
+                    </p>
+                    <p className="text-[11px] font-mono text-amber-600 dark:text-amber-400 font-bold uppercase">
+                        {item.data.status === 'pending' ? 'Pendiente' : item.data.status}
+                    </p>
                     <p className="text-[10px] text-muted-foreground mt-1 flex items-center gap-1"><Clock className="w-3 h-3" /> {timeLabel}</p>
                 </div>
             </>
-        )
+        );
     }
 
     return null;
