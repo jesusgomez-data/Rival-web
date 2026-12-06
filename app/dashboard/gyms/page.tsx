@@ -6,14 +6,13 @@ import { useSearchParams } from "next/navigation";
 import {
     Plus, Building2, MapPin, Users, User, ArrowRight, Loader2,
     Search, Check, Rocket, Zap, Shield, Globe, Instagram, Phone,
-    Trash2, LogOut, Megaphone, X, ChevronDown, AlertTriangle
+    Trash2, LogOut, X, ChevronDown, AlertTriangle
 } from "lucide-react";
 import clsx from "clsx";
 import {
     getUserOrganizations, createOrganization, searchOrganizations,
-    deleteOrganization, getNearbyOrganizations, checkIsAdmin, getAllProfessionals
+    deleteOrganization, getNearbyOrganizations, getAllProfessionals
 } from "./actions";
-import B2BShareCard from "./B2BShareCard";
 import CancellationRequestModal from "./CancellationRequestModal";
 import { isProfessional, PROFESSIONAL_TYPES, CENTER_TYPES, getTypeLabel, getTypeIcon } from "@/lib/professional-types";
 import { showToast } from "@/components/GlobalToast";
@@ -125,9 +124,7 @@ function CenterListPageContent() {
     const [step, setStep] = useState(1);
     const [selectedPlan, setSelectedPlan] = useState("free");
     const [showCreate, setShowCreate] = useState(false);
-    const [showMarketing, setShowMarketing] = useState(false);
     const [isCreating, setIsCreating] = useState(false);
-    const [isAdmin, setIsAdmin] = useState(false);
     const [cancellationTarget, setCancellationTarget] = useState<{ id: string; name: string; type: "gym" | "professional" } | null>(null);
     const [deleteTarget, setDeleteTarget] = useState<{ id: string; name: string } | null>(null);
     const [isDeleting, setIsDeleting] = useState(false);
@@ -260,12 +257,8 @@ function CenterListPageContent() {
     }, [searchTerm, isProTab, proTypeFilter, centerTypeFilter]);
 
     async function loadOrgs() {
-        const [data, adminStatus] = await Promise.all([
-            getUserOrganizations(),
-            checkIsAdmin(),
-        ]);
+        const data = await getUserOrganizations();
         setOrgs(data);
-        setIsAdmin(adminStatus);
         setLoading(false);
     }
 
@@ -408,17 +401,6 @@ function CenterListPageContent() {
                     </div>
 
                     <div className="flex items-center gap-2.5 w-full sm:w-auto">
-                        {isAdmin && (
-                            <button
-                                onClick={() => setShowMarketing(true)}
-                                className="px-3.5 py-2.5 rounded-xl bg-card border border-border text-muted-foreground hover:text-foreground hover:border-brand-red/40 transition-all text-xs font-black uppercase tracking-wider flex items-center gap-2 shrink-0"
-                                title="Generar tarjeta B2B de marketing"
-                            >
-                                <Megaphone className="w-4 h-4 text-brand-red" />
-                                <span className="hidden md:inline">B2B Card</span>
-                            </button>
-                        )}
-
                         <button
                             onClick={() => {
                                 setShowCreate(true);
@@ -476,8 +458,6 @@ function CenterListPageContent() {
                         />
                     )}
                 </div>
-
-                {showMarketing && isAdmin && <B2BShareCard onClose={() => setShowMarketing(false)} isAdmin={isAdmin} />}
 
                 {/* ── Resultados de búsqueda ── */}
                 {searchTerm.trim().length >= 2 && (
