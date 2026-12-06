@@ -12,6 +12,7 @@ import {
     Dumbbell,
     Users,
     User,
+    UserCircle,
     Trophy,
     Settings,
     LogOut,
@@ -565,7 +566,7 @@ function DashboardContent({ children }: { children: React.ReactNode }) {
             const orgUrl = businessOrgId ? `/dashboard/gyms/${businessOrgId}` : "/dashboard/gyms";
             items.push(
                 { name: "Dashboard del Centro", href: orgUrl, icon: Building2 },
-                { name: t.navDashboard.profile, href: "/dashboard/profile", icon: Settings }
+                { name: t.navDashboard.profile, href: "/dashboard/profile", icon: UserCircle }
             );
         } else {
             items.push(
@@ -577,7 +578,7 @@ function DashboardContent({ children }: { children: React.ReactNode }) {
                 { name: "Explorar", href: "/dashboard/explore", icon: Compass },
                 { name: "Competiciones", href: "/dashboard/competitions", icon: Flag },
                 { name: t.navDashboard.leaderboard, href: "/dashboard/leaderboard", icon: Trophy },
-                { name: t.navDashboard.profile, href: "/dashboard/profile", icon: Settings }
+                { name: t.navDashboard.profile, href: "/dashboard/profile", icon: UserCircle }
             );
             if (isBusinessUser) {
                 const orgUrl = businessOrgId ? `/dashboard/gyms/${businessOrgId}` : "/dashboard/gyms";

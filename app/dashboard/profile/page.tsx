@@ -792,24 +792,21 @@ export default function ProfilePage() {
     };
 
     if (loading) {
-        // Skeleton con la misma silueta de la página real (portada + avatar +
-        // tabs) en vez de un spinner suelto sobre fondo vacío — mismo criterio
-        // ya aplicado en Explorar/Mensajes.
         return (
             <div className="max-w-7xl mx-auto pb-20 px-0 md:px-8 space-y-8 animate-pulse">
-                <div className="h-48 md:h-64 bg-white/5 md:rounded-[2rem]" />
+                <div className="h-48 md:h-64 bg-muted md:rounded-[2rem]" />
                 <div className="px-4 md:px-0 -mt-16 flex items-end gap-4">
-                    <div className="w-28 h-28 rounded-full bg-white/10 border-4 border-background shrink-0" />
+                    <div className="w-28 h-28 rounded-3xl bg-muted border-4 border-background shrink-0" />
                     <div className="flex-1 space-y-2 pb-2">
-                        <div className="h-5 w-40 bg-white/10 rounded-full" />
-                        <div className="h-3 w-24 bg-white/5 rounded-full" />
+                        <div className="h-5 w-40 bg-muted rounded-full" />
+                        <div className="h-3 w-24 bg-muted/60 rounded-full" />
                     </div>
                 </div>
                 <div className="grid grid-cols-3 gap-3 px-4 md:px-0">
-                    {[1, 2, 3].map(i => <div key={i} className="h-16 bg-white/5 rounded-2xl" />)}
+                    {[1, 2, 3].map(i => <div key={i} className="h-16 bg-muted/60 rounded-2xl" />)}
                 </div>
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-3 px-4 md:px-0">
-                    {[1, 2, 3, 4].map(i => <div key={i} className="h-24 bg-white/5 rounded-2xl" />)}
+                    {[1, 2, 3, 4].map(i => <div key={i} className="h-24 bg-muted/60 rounded-2xl" />)}
                 </div>
             </div>
         );
@@ -907,7 +904,7 @@ export default function ProfilePage() {
                 </div>
             )}
             {/* ═════════ OFFICIAL UNIFIED RIVALFIT ID HERO ═════════ */}
-            <div className="relative rounded-2xl md:rounded-[36px] overflow-hidden border border-white/[0.08] shadow-2xl bg-[#0b0d10] mb-4">
+            <div className="dark-section relative rounded-2xl md:rounded-[32px] overflow-hidden border border-white/[0.08] shadow-2xl bg-[#0b0d10] mb-4">
                 {/* Cover Backdrop with Reposition / Upload Controls */}
                 <div
                     className="h-44 md:h-56 relative group/cover select-none overflow-hidden"
@@ -1076,10 +1073,20 @@ export default function ProfilePage() {
                                     </span>
                                 </div>
 
-                                <div className="flex items-center gap-2">
-                                    <p className="text-gray-300 hover:text-brand-red transition-colors font-bold text-xs uppercase tracking-wider">
+                                <div className="flex items-center gap-2.5 flex-wrap">
+                                    <p className="text-gray-300 font-mono font-bold text-xs tracking-wider">
                                         @{profile?.username || 'user'}
                                     </p>
+                                    {profile?.username && (
+                                        <Link
+                                            href={`/dashboard/profile/${profile.username}`}
+                                            className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-gray-400 hover:text-white transition-colors"
+                                            title="Ver mi perfil público"
+                                        >
+                                            <span>Perfil público</span>
+                                            <ExternalLink className="w-3 h-3" />
+                                        </Link>
+                                    )}
                                 </div>
 
                                 {formData.bio && (
@@ -1090,56 +1097,43 @@ export default function ProfilePage() {
                             </div>
                         </div>
 
-                        {/* Top ID Actions & OVR */}
+                        {/* Top ID Actions & OVR (clean & unified) */}
                         <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-stretch sm:items-center gap-2 w-full sm:w-auto justify-start sm:justify-end pt-2 sm:pt-0">
                             {/* Overall Rating */}
-                            <div className="bg-black/60 border border-white/[0.08] px-3 py-2 rounded-xl flex items-center justify-center gap-2 shadow-md">
-                                <span className="text-[9px] font-black uppercase tracking-widest text-gray-400">RIVAL OVR</span>
-                                <span className="text-lg sm:text-xl font-outfit font-black italic text-white leading-none">{overallRating}</span>
+                            <div className="bg-black/60 border border-white/10 px-3 py-2 rounded-xl flex items-center justify-center gap-2">
+                                <span className="text-[9px] font-mono font-bold uppercase tracking-widest text-gray-400">OVR</span>
+                                <span className="text-lg sm:text-xl font-heading font-black italic text-white leading-none tabular-nums">{overallRating}</span>
                             </div>
 
                             {/* QR Pass */}
                             <button
                                 onClick={() => setShowQrModal(true)}
-                                className="flex items-center justify-center gap-1.5 bg-[#0f131a] hover:bg-[#161c26] text-gray-200 text-[10px] font-black uppercase tracking-widest px-3 py-2 rounded-xl border border-white/[0.08] hover:border-white/20 transition-all shadow-sm active:scale-95 cursor-pointer"
+                                className="flex items-center justify-center gap-1.5 bg-white/[0.06] hover:bg-white/[0.12] text-white text-[10px] font-black uppercase tracking-widest px-3 py-2 rounded-xl border border-white/10 transition-all active:scale-95 cursor-pointer"
                             >
-                                <QrCode className="w-3.5 h-3.5 text-red-500" /> QR PASS
+                                <QrCode className="w-3.5 h-3.5 text-brand-red" /> QR Pass
                             </button>
-
-                            {/* Ver Perfil Público */}
-                            {profile?.username && (
-                                <Link
-                                    href={`/dashboard/profile/${profile.username}`}
-                                    className="flex items-center justify-center gap-1.5 bg-[#0f131a] hover:bg-[#161c26] text-white text-[10px] font-black uppercase tracking-widest px-3 py-2 rounded-xl border border-white/[0.08] hover:border-white/20 transition-all shadow-sm active:scale-95"
-                                >
-                                    VER PERFIL <ExternalLink className="w-3 h-3 text-gray-400" />
-                                </Link>
-                            )}
 
                             {/* Editar ID */}
                             <button
                                 onClick={handleOpenEditId}
-                                className="flex items-center justify-center gap-1.5 bg-[#12161f] hover:bg-[#1a202c] text-red-400 hover:text-red-300 text-[10px] font-black uppercase tracking-widest px-3 py-2 rounded-xl border border-red-500/40 hover:border-red-500/70 transition-all shadow-[0_0_12px_rgba(220,38,38,0.15)] active:scale-95 cursor-pointer"
+                                className="flex items-center justify-center gap-1.5 bg-brand-red/15 hover:bg-brand-red/25 text-red-300 hover:text-white text-[10px] font-black uppercase tracking-widest px-3 py-2 rounded-xl border border-brand-red/40 transition-all active:scale-95 cursor-pointer"
                             >
-                                <Edit2 className="w-3 h-3 text-red-500" /> EDITAR ID
+                                <Edit2 className="w-3 h-3 text-brand-red" /> Editar ID
                             </button>
 
+                            {/* Ajustes */}
                             <button
                                 onClick={() => setIdentityTab(identityTab === 'settings' ? 'activity' : 'settings')}
-                                className="flex items-center justify-center gap-1.5 bg-card hover:bg-muted text-foreground text-[10px] font-black uppercase tracking-widest px-3 py-2 rounded-xl border border-border transition-all active:scale-95 cursor-pointer"
+                                className={clsx(
+                                    "flex items-center justify-center gap-1.5 text-[10px] font-black uppercase tracking-widest px-3 py-2 rounded-xl border transition-all active:scale-95 cursor-pointer",
+                                    identityTab === 'settings'
+                                        ? "bg-brand-red border-brand-red text-white"
+                                        : "bg-white/[0.06] hover:bg-white/[0.12] text-white border-white/10"
+                                )}
                                 title="Editar perfil, privacidad y ajustes"
                             >
-                                <Settings className="w-3 h-3 text-brand-red" /> AJUSTES
+                                <Settings className="w-3 h-3" /> Ajustes
                             </button>
-
-                            {hasOrgs && (
-                                <Link
-                                    href="/dashboard/gyms"
-                                    className="col-span-2 sm:col-span-1 flex items-center justify-center gap-1.5 bg-gradient-to-r from-red-600 to-rose-700 hover:from-red-500 hover:to-rose-600 text-white text-[10px] font-black uppercase tracking-widest px-3.5 py-2 rounded-xl border border-red-500/50 shadow-[0_0_15px_rgba(220,38,38,0.35)] transition-all active:scale-95"
-                                >
-                                    <Building2 className="w-3 h-3" /> MIS CENTROS
-                                </Link>
-                            )}
                         </div>
                     </div>
 
@@ -1181,15 +1175,15 @@ export default function ProfilePage() {
                 </div>
             </div>
 
-            {/* ── UNIFIED TAB NAVIGATION (ICON-ONLY RIVALFIT STYLE) ── */}
-            <div className="sticky top-[60px] z-30 -mx-4 md:mx-0 bg-card/95 backdrop-blur-xl border-b border-border">
+            {/* ── UNIFIED TAB NAVIGATION (ICON + CLEAR LABEL) ── */}
+            <div className="sticky top-[60px] z-30 -mx-4 md:mx-0 bg-card/95 backdrop-blur-xl border-b border-border md:rounded-2xl md:border">
                 <div className="grid grid-cols-5 w-full">
                     {[
-                        { id: 'activity', label: 'Entrenamientos & Actividad', icon: List },
-                        { id: 'gallery', label: 'Galería & Medallas', icon: LayoutGrid },
-                        { id: 'prs', label: 'Récords & Rendimiento', icon: Activity },
-                        { id: 'competitions', label: 'Competencias & Agenda', icon: Calendar },
-                        { id: 'settings', label: 'Ajustes y Editar Perfil', icon: Settings },
+                        { id: 'activity', label: 'Actividad', title: 'Entrenamientos & Actividad', icon: List },
+                        { id: 'gallery', label: 'Galería', title: 'Galería & Medallas', icon: LayoutGrid },
+                        { id: 'prs', label: 'Récords', title: 'Récords & Rendimiento', icon: Activity },
+                        { id: 'competitions', label: 'Agenda', title: 'Competencias & Agenda', icon: Calendar },
+                        { id: 'settings', label: 'Ajustes', title: 'Ajustes y Editar Perfil', icon: Settings },
                     ].map((tab) => {
                         const Icon = tab.icon;
                         const isActive = identityTab === tab.id;
@@ -1197,16 +1191,19 @@ export default function ProfilePage() {
                             <button
                                 key={tab.id}
                                 onClick={() => setIdentityTab(tab.id as any)}
-                                className={`relative flex items-center justify-center py-4 transition-colors cursor-pointer group ${
+                                className={`relative flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 py-3 sm:py-3.5 px-1 transition-colors cursor-pointer group ${
                                     isActive ? 'text-foreground' : 'text-muted-foreground hover:text-foreground'
                                 }`}
-                                title={tab.label}
+                                title={tab.title}
                             >
-                                <Icon className="w-5 h-5 transition-transform group-active:scale-90" />
+                                <Icon className={clsx("w-4 h-4 transition-transform group-active:scale-90", isActive && "text-brand-red")} />
+                                <span className="text-[9px] sm:text-[11px] font-black uppercase tracking-wider truncate">
+                                    {tab.label}
+                                </span>
                                 {isActive && (
                                     <motion.div
                                         layoutId="profileTabIndicator"
-                                        className="absolute bottom-0 left-0 right-0 h-[2px] bg-[#DC2626]"
+                                        className="absolute bottom-0 left-2 right-2 h-[2px] bg-brand-red rounded-full"
                                         transition={{ type: "spring", stiffness: 500, damping: 35 }}
                                     />
                                 )}
@@ -1218,7 +1215,7 @@ export default function ProfilePage() {
 
             {/* ── Trial Banner ── */}
             {upcomingTrial && (
-                <div className="bg-gradient-to-r from-[#DC2626]/20 to-black border border-[#DC2626]/50 rounded-3xl p-6 relative overflow-hidden flex flex-col md:flex-row items-center justify-between gap-6 animate-in slide-in-from-top-4 fade-in duration-500 my-4">
+                <div className="dark-section bg-gradient-to-r from-[#DC2626]/20 to-black border border-[#DC2626]/50 rounded-3xl p-6 relative overflow-hidden flex flex-col md:flex-row items-center justify-between gap-6 animate-in slide-in-from-top-4 fade-in duration-500 my-4">
                     <div className="relative z-10 flex-1">
                         <div className="flex items-center gap-3 mb-2">
                             <span className="bg-[#DC2626] text-white text-[10px] font-black uppercase tracking-widest px-2 py-1 rounded shadow-[0_0_10px_rgba(220,38,38,0.5)] animate-pulse">Clase de Prueba Confirmada</span>
