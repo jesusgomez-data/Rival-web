@@ -12,6 +12,7 @@ import { generateCoachResponse, getCoachRagSummary } from "./ai-actions";
 import { publishCoachWorkoutToFeed } from "./coach-actions";
 import { RIVAL_CONTACT } from "@/lib/contact";
 import CoachMessageRenderer from "@/components/coach/CoachMessageRenderer";
+import AthleteCard from "@/components/AthleteCard";
 
 interface WorkoutExercise {
     name: string;
@@ -95,6 +96,12 @@ export default function CoachPage() {
     };
 
     useEffect(() => {
+        if (typeof window !== 'undefined') {
+            const params = new URLSearchParams(window.location.search);
+            if (params.get('tab') === 'insights') {
+                setActiveTab('insights');
+            }
+        }
         async function loadData() {
             const [p, r, s, rag] = await Promise.all([
                 getUserProfile(),
@@ -577,76 +584,93 @@ export default function CoachPage() {
                     </div>
                 </>
             ) : (
-                <div className="flex-1 overflow-y-auto p-6 sm:p-8 space-y-8 bg-background/50 relative">
-                    <div className="grid md:grid-cols-2 gap-6 sm:gap-8">
-                        <div className="bg-card border border-border p-6 rounded-3xl relative overflow-hidden group">
-                            <div className="absolute top-0 right-0 p-4 text-brand-red/5 group-hover:text-brand-red/10 transition-colors">
-                                <BarChart2 className="w-20 h-20" />
-                            </div>
-                            <h3 className="text-xs font-black text-muted-foreground uppercase tracking-widest mb-6 flex items-center gap-2">
-                                <Activity className="w-3 h-3 text-brand-red" /> Progresión de Volumen
-                            </h3>
+                <div className="flex-1 overflow-y-auto p-5 sm:p-8 space-y-8 bg-background/50 relative">
+                    <div className="grid lg:grid-cols-12 gap-6 sm:gap-8 items-start">
+                        <div className="lg:col-span-7 space-y-6">
+                            <div className="bg-card border border-border p-6 rounded-3xl relative overflow-hidden group">
+                                <div className="absolute top-0 right-0 p-4 text-brand-red/5 group-hover:text-brand-red/10 transition-colors">
+                                    <BarChart2 className="w-20 h-20" />
+                                </div>
+                                <h3 className="text-xs font-black text-muted-foreground uppercase tracking-widest mb-6 flex items-center gap-2">
+                                    <Activity className="w-3.5 h-3.5 text-brand-red" /> Progresión de Volumen
+                                </h3>
 
-                            <div className="flex items-end gap-2 h-48 mt-4">
-                                {stats.daily && stats.daily.length > 0 ? stats.daily.map((s: any, i: number) => (
-                                    <div key={i} className="flex-1 flex flex-col items-center gap-2 group/bar">
-                                        <div
-                                            className="w-full bg-brand-red/20 border border-brand-red/30 rounded-t-lg transition-all group-hover/bar:bg-brand-red group-hover/bar:shadow-[0_0_15px_rgba(220,38,38,0.5)]"
-                                            style={{ height: `${Math.min((s.total_volume_kg / 5000) * 100, 100)}%` }}
-                                        />
-                                        <span className="text-[8px] text-muted-foreground font-bold uppercase">{new Date(s.created_at).toLocaleDateString('es-ES', { weekday: 'short' })}</span>
-                                    </div>
-                                )) : (
-                                    <div className="w-full h-full flex items-center justify-center text-muted-foreground text-[10px] uppercase font-bold">Sin sesiones registradas</div>
-                                )}
+                                <div className="flex items-end gap-2 h-44 mt-4">
+                                    {stats.daily && stats.daily.length > 0 ? stats.daily.map((s: any, i: number) => (
+                                        <div key={i} className="flex-1 flex flex-col items-center gap-2 group/bar">
+                                            <div
+                                                className="w-full bg-brand-red/20 border border-brand-red/30 rounded-t-lg transition-all group-hover/bar:bg-brand-red group-hover/bar:shadow-[0_0_15px_rgba(220,38,38,0.5)]"
+                                                style={{ height: `${Math.max(Math.min((s.total_volume_kg / 5000) * 100, 100), 10)}%` }}
+                                            />
+                                            <span className="text-[8px] text-muted-foreground font-bold uppercase">{new Date(s.created_at).toLocaleDateString('es-ES', { weekday: 'short' })}</span>
+                                        </div>
+                                    )) : (
+                                        <div className="w-full h-full flex items-center justify-center text-muted-foreground text-[10px] uppercase font-bold">Sin sesiones con volumen registradas aún</div>
+                                    )}
+                                </div>
                             </div>
-                        </div>
 
-                        <div className="space-y-6">
-                            <div className="bg-card border border-border p-6 rounded-3xl">
-                                <h3 className="text-xs font-black text-muted-foreground uppercase tracking-widest mb-4">Análisis del Coach</h3>
-                                <div className="space-y-4">
-                                    <div className="flex items-start gap-3">
-                                        <div className="p-2 bg-green-500/10 rounded-lg">
-                                            <TrendingUp className="w-4 h-4 text-green-500" />
+                            <div className="grid sm:grid-cols-2 gap-4">
+                                <div className="bg-card border border-border p-5 rounded-3xl">
+                                    <h3 className="text-xs font-black text-muted-foreground uppercase tracking-widest mb-4">Resumen de Progreso</h3>
+                                    <div className="space-y-4">
+                                        <div className="flex items-start gap-3">
+                                            <div className="p-2 bg-green-500/10 rounded-lg shrink-0">
+                                                <TrendingUp className="w-4 h-4 text-green-500" />
+                                            </div>
+                                            <div>
+                                                <p className="text-xs text-foreground font-bold italic uppercase tracking-tight">Consistencia (30d)</p>
+                                                <p className="text-[11px] text-muted-foreground">
+                                                    {ragSummary ? `${ragSummary.sourcesCount.workouts} sesiones registradas.` : 'Monitorizando tu actividad.'}
+                                                </p>
+                                            </div>
                                         </div>
-                                        <div>
-                                            <p className="text-xs text-foreground font-bold italic uppercase tracking-tight">Consistencia</p>
-                                            <p className="text-[11px] text-muted-foreground">
-                                                {ragSummary ? `${ragSummary.sourcesCount.workouts} sesiones registradas en los últimos 30 días.` : 'Rendimiento monitorizado esta semana.'}
-                                            </p>
+                                        <div className="flex items-start gap-3">
+                                            <div className="p-2 bg-yellow-500/10 rounded-lg shrink-0">
+                                                <Award className="w-4 h-4 text-yellow-500" />
+                                            </div>
+                                            <div>
+                                                <p className="text-xs text-foreground font-bold italic uppercase tracking-tight">{ragSummary?.sourcesCount.prs ?? prs.length} Récords Activos</p>
+                                                <p className="text-[11px] text-muted-foreground">Conectados al Coach y a Mis Marcas.</p>
+                                            </div>
                                         </div>
                                     </div>
-                                    <div className="flex items-start gap-3">
-                                        <div className="p-2 bg-yellow-500/10 rounded-lg">
-                                            <Award className="w-4 h-4 text-yellow-500" />
+                                </div>
+
+                                <div className="bg-card border border-border p-5 rounded-3xl flex flex-col justify-between">
+                                    <h3 className="text-xs font-black text-muted-foreground uppercase tracking-widest mb-4">Protocolo de Fatiga</h3>
+                                    <div className="space-y-3">
+                                        <div className="flex justify-between items-end">
+                                            <span className={clsx("text-xs font-black uppercase italic", (ragSummary?.fatiguePct ?? stats.fatigue) > 80 ? "text-brand-red" : (ragSummary?.fatiguePct ?? stats.fatigue) > 50 ? "text-yellow-500" : "text-green-500")}>
+                                                {(ragSummary?.fatiguePct ?? stats.fatigue) > 80 ? "RECUPERACIÓN CRÍTICA" : (ragSummary?.fatiguePct ?? stats.fatigue) > 50 ? "ESTRÉS ACUMULADO" : "ESTADO ÓPTIMO"}
+                                            </span>
+                                            <span className="text-[10px] font-mono text-muted-foreground font-bold">{ragSummary?.fatiguePct ?? stats.fatigue}%</span>
                                         </div>
-                                        <div>
-                                            <p className="text-xs text-foreground font-bold italic uppercase tracking-tight">{ragSummary?.sourcesCount.prs ?? prs.length} Récords Registrados</p>
-                                            <p className="text-[11px] text-muted-foreground">El Coach usa tus marcas reales para sugerir cargas sin inventar datos.</p>
+                                        <div className="h-2.5 w-full bg-muted rounded-full overflow-hidden border border-border">
+                                            <div
+                                                className={clsx("h-full transition-all duration-1000", (ragSummary?.fatiguePct ?? stats.fatigue) > 80 ? "bg-brand-red" : (ragSummary?.fatiguePct ?? stats.fatigue) > 50 ? "bg-yellow-500" : "bg-green-500")}
+                                                style={{ width: `${Math.min(100, Math.max(4, ragSummary?.fatiguePct ?? stats.fatigue))}%` }}
+                                            />
                                         </div>
                                     </div>
                                 </div>
                             </div>
-
-                            <div className="bg-card border border-border p-6 rounded-3xl">
-                                <h3 className="text-xs font-black text-muted-foreground uppercase tracking-widest mb-4">Protocolo de Fatiga</h3>
-                                <div className="space-y-4">
-                                    <div className="flex justify-between items-end mb-2">
-                                        <span className={clsx("text-xs font-black uppercase italic", stats.fatigue > 80 ? "text-brand-red" : stats.fatigue > 50 ? "text-yellow-500" : "text-green-500")}>
-                                            {stats.fatigue > 80 ? "RECUPERACIÓN CRÍTICA" : stats.fatigue > 50 ? "ESTRÉS ACUMULADO" : "ESTADO ÓPTIMO"}
-                                        </span>
-                                        <span className="text-[10px] text-muted-foreground font-bold">{stats.fatigue}% ACUMULADO</span>
-                                    </div>
-                                    <div className="h-2 w-full bg-muted rounded-full overflow-hidden border border-border">
-                                        <div
-                                            className={clsx("h-full transition-all duration-1000", stats.fatigue > 80 ? "bg-brand-red" : stats.fatigue > 50 ? "bg-yellow-500" : "bg-green-500")}
-                                            style={{ width: `${stats.fatigue}%` }}
-                                        />
-                                    </div>
-                                </div>
-                            </div>
                         </div>
+
+                        {profile && (
+                            <div className="lg:col-span-5 flex justify-center">
+                                <AthleteCard
+                                    profile={profile}
+                                    stats={{
+                                        totalWorkouts: ragSummary?.sourcesCount.workouts ?? (stats.daily?.length || 0),
+                                        totalVolume: Math.round((stats.daily || []).reduce((acc: number, s: any) => acc + (Number(s.total_volume_kg) || 0), 0)),
+                                        streak: stats.daily?.length > 0 ? Math.min(stats.daily.length, 7) : 0,
+                                        prCount: ragSummary?.sourcesCount.prs ?? prs.length,
+                                        percentile: 0,
+                                    }}
+                                />
+                            </div>
+                        )}
                     </div>
                 </div>
             )}

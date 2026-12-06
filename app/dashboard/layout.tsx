@@ -577,7 +577,6 @@ function DashboardContent({ children }: { children: React.ReactNode }) {
                 { name: "Explorar", href: "/dashboard/explore", icon: Compass },
                 { name: "Competiciones", href: "/dashboard/competitions", icon: Flag },
                 { name: t.navDashboard.leaderboard, href: "/dashboard/leaderboard", icon: Trophy },
-                { name: t.navDashboard.analytics, href: "/dashboard/analytics", icon: BarChart2 },
                 { name: t.navDashboard.profile, href: "/dashboard/profile", icon: Settings }
             );
             if (isBusinessUser) {
