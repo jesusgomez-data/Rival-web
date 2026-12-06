@@ -65,7 +65,7 @@ export default function CoachPage() {
         {
             id: '1',
             role: 'assistant',
-            content: "¡Hola, Atleta! Soy tu Rival Coach Virtual. Tengo conectado únicamente tu perfil, tus entrenamientos, tus marcas y tu fatiga reciente para darte recomendaciones reales sin inventar nada.\n\n¿Qué vamos a trabajar hoy? Puedes pedirme un entrenamiento adaptado a tu nivel, analizar tu progreso o ajustar tu recuperación.",
+            content: "¡Hola, Atleta! Soy tu Rival Coach. ¿Qué vamos a entrenar hoy?",
             sentAt: new Date(),
         }
     ]);
@@ -255,7 +255,7 @@ export default function CoachPage() {
                             setMessages([{
                                 id: '1',
                                 role: 'assistant',
-                                content: "Sesión reiniciada. Sigo teniendo conectado tu perfil y tu historial de entrenos. ¿Qué objetivo trabajamos ahora?",
+                                content: "Sesión reiniciada. ¿Qué vamos a entrenar ahora?",
                                 sentAt: new Date(),
                             }]);
                         }}
