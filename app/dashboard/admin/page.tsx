@@ -944,13 +944,17 @@ export default function AdminDashboard() {
                                                     <div className="flex items-center gap-2">
                                                         <p className="font-bold text-foreground">{plan.name}</p>
                                                         <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-muted border border-border text-muted-foreground">
-                                                            {plan.target_audience || 'general'}
+                                                            {plan.type === 'center' ? 'Centro' : plan.type === 'user' ? 'Atleta' : (plan.type || 'General')}
                                                         </span>
                                                     </div>
-                                                    <p className="text-xs text-muted-foreground mt-0.5 truncate">{plan.description || 'Sin descripción'}</p>
+                                                    <p className="text-xs text-muted-foreground mt-0.5 truncate">{plan.features || 'Sin características'}</p>
                                                 </div>
                                                 <div className="flex items-center gap-3 shrink-0">
-                                                    <span className="font-mono font-black text-foreground">€{Number(plan.price || 0).toFixed(2)}</span>
+                                                    <span className="font-mono font-black text-foreground">
+                                                        {typeof plan.price === 'number' || (typeof plan.price === 'string' && /^\d+([.,]\d+)?$/.test(plan.price.trim()))
+                                                            ? `€${Number(String(plan.price).replace(',', '.')).toFixed(2)}`
+                                                            : (plan.price || 'Gratis')}
+                                                    </span>
                                                     {confirmDeleteKey === delKey ? (
                                                         <div className="flex items-center gap-1.5">
                                                             <button
