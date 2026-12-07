@@ -6,6 +6,20 @@ import { Resend } from 'resend';
 import { isUserAdmin } from '@/utils/admin';
 import { isProfessional } from '@/lib/professional-types';
 import { broadcastNotifications } from '@/lib/notifications-server';
+import { readFileSync } from 'fs';
+import { join } from 'path';
+
+// Embed the full RIVALFIT wordmark SVG as a data URI (works in all email clients)
+const _logoSvgRaw = (() => {
+    try {
+        return readFileSync(join(process.cwd(), 'public', 'logo_transparent.svg'), 'utf-8');
+    } catch {
+        return null;
+    }
+})();
+const LOGO_DATA_URI = _logoSvgRaw
+    ? `data:image/svg+xml;base64,${Buffer.from(_logoSvgRaw).toString('base64')}`
+    : null;
 
 const supabaseAdmin = createClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -109,13 +123,16 @@ function renderRivalEmailHtml(params: {
         <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:600px;background-color:#FFFFFF;border-radius:16px;overflow:hidden;border:1px solid #E2E8F0;">
           <!-- Header -->
           <tr>
-            <td style="background-color:#09090B;padding:22px 32px;border-bottom:3px solid #EF4444;">
+            <td style="background-color:#09090B;padding:20px 32px;border-bottom:3px solid #EF4444;">
               <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
                 <tr>
-                  <td>
-                    <img src="https://rivalfit.app/rival_logo.png" alt="RivalFit" width="120" height="auto" style="display:block;height:auto;border:0;" />
+                  <td style="vertical-align:middle;">
+                    ${LOGO_DATA_URI
+                        ? `<img src="${LOGO_DATA_URI}" alt="RivalFit" width="68" height="68" style="display:block;border:0;" />`
+                        : `<span style="font-size:24px;font-weight:900;font-style:italic;letter-spacing:-1px;color:#FFFFFF;text-transform:uppercase;">RIVAL</span><span style="font-size:24px;font-weight:900;font-style:italic;letter-spacing:-1px;color:#EF4444;text-transform:uppercase;">FIT</span>`
+                    }
                   </td>
-                  <td align="right">
+                  <td align="right" style="vertical-align:middle;">
                     <span style="font-family:monospace;font-size:10px;font-weight:700;letter-spacing:1.5px;color:#A1A1AA;text-transform:uppercase;">${safeEyebrow}</span>
                   </td>
                 </tr>

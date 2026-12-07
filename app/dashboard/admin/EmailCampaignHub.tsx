@@ -682,9 +682,9 @@ export default function EmailCampaignHub({ onToast }: { onToast?: (msg: string) 
                                 <div className="p-4 bg-slate-100 dark:bg-zinc-950">
                                     <div className="bg-white rounded-xl overflow-hidden border border-slate-200 shadow-sm text-slate-900">
                                         {/* Email Dark Header */}
-                                        <div className="bg-zinc-950 px-5 py-4 border-b-2 border-brand-red flex items-center justify-between gap-2">
+                                        <div className="bg-zinc-950 px-5 py-3 border-b-2 border-brand-red flex items-center justify-between gap-2">
                                             {/* eslint-disable-next-line @next/next/no-img-element */}
-                                            <img src="/rival_logo.png" alt="RivalFit" className="h-7 w-auto object-contain" />
+                                            <img src="/logo_transparent.svg" alt="RivalFit" className="h-14 w-14 object-contain" />
                                             <span className="font-mono text-[9px] font-bold uppercase tracking-widest text-zinc-400 truncate">
                                                 {eyebrow || 'COMUNICADO OFICIAL'}
                                             </span>
