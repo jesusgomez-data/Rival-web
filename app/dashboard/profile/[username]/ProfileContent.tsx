@@ -366,14 +366,6 @@ export default function ProfileContent({
                                     <div className="text-base sm:text-xl md:text-2xl font-black italic text-brand-red">{stats.prs}</div>
                                     <div className="text-[7.5px] sm:text-[8.5px] md:text-[9px] font-black uppercase tracking-wider text-white/40 truncate">PRs</div>
                                 </button>
-                                <button onClick={() => handleOpenModal('followers')} className="glass px-2 sm:px-3.5 md:px-6 py-1.5 sm:py-2 md:py-3 rounded-xl md:rounded-2xl border-white/5 text-center flex-1 md:flex-none min-w-0 hover:border-brand-red/30 transition-colors cursor-pointer">
-                                    <div className="text-base sm:text-xl md:text-2xl font-black italic text-brand-orange">{stats.followers}</div>
-                                    <div className="text-[7.5px] sm:text-[8.5px] md:text-[9px] font-black uppercase tracking-wider text-white/40 truncate">Seguidores</div>
-                                </button>
-                                <button onClick={() => handleOpenModal('following')} className="glass px-2 sm:px-3.5 md:px-6 py-1.5 sm:py-2 md:py-3 rounded-xl md:rounded-2xl border-white/5 text-center flex-1 md:flex-none min-w-0 hover:border-brand-red/30 transition-colors cursor-pointer">
-                                    <div className="text-base sm:text-xl md:text-2xl font-black italic text-white/80">{profile.following_count || 0}</div>
-                                    <div className="text-[7.5px] sm:text-[8.5px] md:text-[9px] font-black uppercase tracking-wider text-white/40 truncate">Siguiendo</div>
-                                </button>
                             </>
                         )}
                     </div>
