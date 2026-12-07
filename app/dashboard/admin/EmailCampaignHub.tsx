@@ -42,7 +42,7 @@ const OFFICIAL_TEMPLATES: EmailTemplate[] = [
         subject: 'RivalFit está activo con nuevas herramientas para tu entrenamiento',
         eyebrow: 'NUEVA ETAPA · RIVALFIT 2026',
         headline: 'Hola {{nombre}}, hemos renovado RivalFit por completo',
-        bodyText: `Estamos de vuelta y más fuertes que nunca. Durante las últimas semanas hemos reconstruido y pulido toda la experiencia de RivalFit para que lleves tu rendimiento al siguiente nivel.\n\nQué tienes disponible desde hoy en tu cuenta:\n• Coach Online Virtual con IA entrenado para resolver dudas de programación, técnica, nutrición y recuperación.\n• Sección Mis Marcas renovada con cálculo automático de 1RM y tabla de porcentajes.\n• Calendario de próximas competiciones multideporte (CrossFit, HYROX, Running, Triatlón, Pádel y más).\n• Directorio actualizado de Centros y Profesionales verificados.\n\nEntra ahora con tu cuenta habitual, registra tus marcas y descubre todo lo nuevo.`,
+        bodyText: `RivalFit vuelve con una versión completamente renovada. Durante las últimas semanas hemos reconstruido y pulido toda la experiencia para que lleves tu rendimiento al siguiente nivel.\n\nQué tienes disponible desde hoy en tu cuenta:\n• Coach Online Virtual con IA entrenado para resolver dudas de programación, técnica, nutrición y recuperación.\n• Mis Marcas renovada con cálculo automático de 1RM y tabla de porcentajes.\n• Calendario de próximas competiciones multideporte (CrossFit, HYROX, Running, Triatlón, Pádel y más).\n• Directorio actualizado de Centros y Profesionales verificados.\n\nEntra ahora con tu cuenta habitual, registra tus marcas y descubre todo lo nuevo.`,
         ctaLabel: 'Entrar a RivalFit',
         ctaUrl: 'https://rivalfit.app/dashboard',
     },
@@ -683,10 +683,8 @@ export default function EmailCampaignHub({ onToast }: { onToast?: (msg: string) 
                                     <div className="bg-white rounded-xl overflow-hidden border border-slate-200 shadow-sm text-slate-900">
                                         {/* Email Dark Header */}
                                         <div className="bg-zinc-950 px-5 py-4 border-b-2 border-brand-red flex items-center justify-between gap-2">
-                                            <div className="font-heading font-black italic text-lg tracking-tight uppercase">
-                                                <span className="text-white">RIVAL</span>
-                                                <span className="text-brand-red">FIT</span>
-                                            </div>
+                                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                                            <img src="/rival_logo.png" alt="RivalFit" className="h-7 w-auto object-contain" />
                                             <span className="font-mono text-[9px] font-bold uppercase tracking-widest text-zinc-400 truncate">
                                                 {eyebrow || 'COMUNICADO OFICIAL'}
                                             </span>
@@ -710,8 +708,9 @@ export default function EmailCampaignHub({ onToast }: { onToast?: (msg: string) 
                                         </div>
 
                                         {/* Email Footer */}
-                                        <div className="px-5 py-3 bg-slate-50 border-t border-slate-200 text-[10px] text-slate-500">
-                                            Enviado por el equipo de <strong>RivalFit</strong> · rivalfit.app
+                                        <div className="px-5 py-3 bg-slate-50 border-t border-slate-200 space-y-1">
+                                            <p className="text-[10px] text-slate-500 m-0">Enviado por el equipo de <strong>RivalFit</strong> · rivalfit.app</p>
+                                            <p className="text-[9px] text-slate-400 m-0">Si no quieres recibir estos avisos, responde a este correo con el asunto «Baja».</p>
                                         </div>
                                     </div>
                                 </div>

@@ -74,10 +74,23 @@ function renderRivalEmailHtml(params: {
         .split(/\n{2,}/)
         .map((p) => p.trim())
         .filter(Boolean)
-        .map(
-            (p) =>
-                `<p style="margin:0 0 16px 0;font-size:15px;line-height:1.7;color:#334155;">${escapeHtml(p).replace(/\n/g, '<br/>')}</p>`
-        )
+        .map((p) => {
+            const lines = p.split(/\n/).map((line) => {
+                const bulletMatch = line.match(/^[•\-]\s+(.*)/);
+                if (bulletMatch) {
+                    // Bold the text before the first colon or period if it looks like a feature name
+                    const content = escapeHtml(bulletMatch[1]);
+                    const withBold = content.replace(/^([^.:,]{3,40})(?=\s+(con|—|-)|\s+renovad|\s+actualiz|\s+sincron|\s+integrad|\s+directa)/, '<strong>$1</strong>');
+                    return `<li style="margin:0 0 10px 0;font-size:14px;line-height:1.65;color:#334155;">${withBold}</li>`;
+                }
+                return `<span style="display:block;margin:0 0 4px 0;font-size:15px;line-height:1.7;color:#334155;">${escapeHtml(line)}</span>`;
+            });
+            const hasBullets = lines.some((l) => l.startsWith('<li'));
+            if (hasBullets) {
+                return `<ul style="margin:0 0 20px 0;padding-left:20px;">${lines.join('')}</ul>`;
+            }
+            return `<p style="margin:0 0 18px 0;font-size:15px;line-height:1.7;color:#334155;">${lines.join('')}</p>`;
+        })
         .join('');
 
     const safeCtaUrl = params.ctaUrl?.trim() ? escapeHtml(params.ctaUrl.trim()) : '';
@@ -96,11 +109,11 @@ function renderRivalEmailHtml(params: {
         <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:600px;background-color:#FFFFFF;border-radius:16px;overflow:hidden;border:1px solid #E2E8F0;">
           <!-- Header -->
           <tr>
-            <td style="background-color:#09090B;padding:26px 32px;border-bottom:3px solid #EF4444;">
+            <td style="background-color:#09090B;padding:22px 32px;border-bottom:3px solid #EF4444;">
               <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
                 <tr>
                   <td>
-                    <span style="font-size:22px;font-weight:900;font-style:italic;letter-spacing:-0.5px;color:#FFFFFF;text-transform:uppercase;">RIVAL</span><span style="font-size:22px;font-weight:900;font-style:italic;letter-spacing:-0.5px;color:#EF4444;text-transform:uppercase;">FIT</span>
+                    <img src="https://rivalfit.app/rival_logo.png" alt="RivalFit" width="120" height="auto" style="display:block;height:auto;border:0;" />
                   </td>
                   <td align="right">
                     <span style="font-family:monospace;font-size:10px;font-weight:700;letter-spacing:1.5px;color:#A1A1AA;text-transform:uppercase;">${safeEyebrow}</span>
@@ -136,8 +149,11 @@ function renderRivalEmailHtml(params: {
           <!-- Footer -->
           <tr>
             <td style="padding:20px 32px;background-color:#F8FAFC;border-top:1px solid #E2E8F0;">
-              <p style="margin:0;font-size:12px;line-height:1.6;color:#64748B;">
+              <p style="margin:0 0 8px 0;font-size:12px;line-height:1.6;color:#64748B;">
                 Enviado por el equipo de <strong>RivalFit</strong> · <a href="https://rivalfit.app" style="color:#DC2626;text-decoration:none;">rivalfit.app</a>
+              </p>
+              <p style="margin:0;font-size:11px;line-height:1.5;color:#94A3B8;">
+                Si no quieres recibir estos avisos, responde a este correo con el asunto «Baja».
               </p>
             </td>
           </tr>
