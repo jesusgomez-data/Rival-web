@@ -459,30 +459,35 @@ export default function CoachPage() {
                                                     </div>
                                                 </div>
                                             ) : (
-                                                <div className="p-3 bg-white/5 border-t border-white/5 grid grid-cols-3 gap-2">
+                                                <div className="p-3 bg-black/30 border-t border-white/5 flex flex-col gap-2">
+                                                    {/* Primary: start session */}
                                                     <button
                                                         onClick={() => msg.workout && startTraining(msg.workout)}
-                                                        className="flex items-center justify-center gap-1.5 bg-white text-black py-2 rounded-lg text-[10px] font-black uppercase transition-colors hover:bg-brand-red hover:text-white"
+                                                        className="w-full flex items-center justify-center gap-2 bg-white text-black py-3 rounded-xl text-xs font-black uppercase tracking-wide transition-colors hover:bg-brand-red hover:text-white active:scale-[0.98]"
                                                     >
-                                                        <PlayCircle className="w-3 h-3" /> Comenzar
+                                                        <PlayCircle className="w-4 h-4" /> Comenzar ahora
                                                     </button>
-                                                    <button
-                                                        onClick={() => {
-                                                            setDatePickerFor(msg.id);
-                                                            setSelectedDate(new Date().toISOString().split('T')[0]);
-                                                        }}
-                                                        className="flex items-center justify-center gap-1.5 bg-brand-red/20 border border-brand-red/30 text-white py-2 rounded-lg text-[10px] font-black uppercase transition-colors hover:bg-brand-red"
-                                                    >
-                                                        <Calendar className="w-3 h-3" /> Agendar
-                                                    </button>
-                                                    <button
-                                                        onClick={() => msg.workout && handlePublish(msg.workout)}
-                                                        disabled={isPublishing}
-                                                        className="flex items-center justify-center gap-1.5 bg-white/10 border border-white/10 text-white py-2 rounded-lg text-[10px] font-black uppercase transition-colors hover:bg-white/20 disabled:opacity-50"
-                                                    >
-                                                        {isPublishing ? <Loader2 className="w-3 h-3 animate-spin" /> : <Trophy className="w-3 h-3" />}
-                                                        WOD
-                                                    </button>
+                                                    {/* Secondary row: schedule + publish */}
+                                                    <div className="grid grid-cols-2 gap-2">
+                                                        <button
+                                                            onClick={() => {
+                                                                setDatePickerFor(msg.id);
+                                                                setSelectedDate(new Date().toISOString().split('T')[0]);
+                                                            }}
+                                                            className="flex items-center justify-center gap-1.5 bg-brand-red/15 border border-brand-red/30 text-white py-2.5 rounded-xl text-[11px] font-black uppercase transition-colors hover:bg-brand-red active:scale-[0.98]"
+                                                        >
+                                                            <Calendar className="w-3.5 h-3.5" /> Agendar
+                                                        </button>
+                                                        <button
+                                                            onClick={() => msg.workout && handlePublish(msg.workout)}
+                                                            disabled={isPublishing}
+                                                            title="Publicar este WOD en tu feed"
+                                                            className="flex items-center justify-center gap-1.5 bg-white/8 border border-white/10 text-white/80 py-2.5 rounded-xl text-[11px] font-black uppercase transition-colors hover:bg-white/15 hover:text-white active:scale-[0.98] disabled:opacity-40"
+                                                        >
+                                                            {isPublishing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
+                                                            Publicar
+                                                        </button>
+                                                    </div>
                                                 </div>
                                             )}
                                         </div>

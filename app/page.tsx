@@ -14,7 +14,7 @@ import WelcomeBackPanel from "@/components/landing/WelcomeBackPanel";
 
 
 
-import HeroPhonesMockup from "@/components/landing/HeroPhonesMockup";
+const HeroPhonesMockup = dynamic(() => import("@/components/landing/HeroPhonesMockup"), { ssr: false });
 import RequestDemoModal from "@/components/RequestDemoModal";
 
 // Lazy load feature sheets to keep bundle light
@@ -254,7 +254,7 @@ function SplashScreen({ onComplete }: { onComplete: () => void }) {
         // instante de presencia, sin volver a los 2.2s que castigaban la carga
         const timer = setTimeout(() => {
             onComplete();
-        }, 1600);
+        }, 800);
         return () => clearTimeout(timer);
     }, [onComplete]);
 
