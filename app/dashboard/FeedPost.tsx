@@ -6,7 +6,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
-import { MoreHorizontal, MessageCircle, Share2, Trophy, X, Send, Smile, Play, Pause, Trash2, Edit2, Save, Heart, Activity, Music, Plus, CheckCircle2, Instagram, Swords, Download, Loader2, Repeat, MessageSquare, Volume2, VolumeX, ChevronLeft, ChevronRight, ExternalLink, ZapOff, Eye, Quote } from "lucide-react";
+import { MoreHorizontal, MessageCircle, Share2, Trophy, X, Send, Smile, Play, Pause, Trash2, Edit2, Save, Heart, Activity, Music, Plus, CheckCircle2, Instagram, Swords, Download, Loader2, Repeat, MessageSquare, Volume2, VolumeX, ChevronLeft, ChevronRight, ExternalLink, ZapOff, Eye, Quote, Maximize2 } from "lucide-react";
 import LikeFist from "@/components/LikeFist";
 import { VideoProcessor } from "./stories/VideoProcessor";
 import LikeButton from "./explore/LikeButton";
@@ -278,31 +278,29 @@ function ShareButton({
 function RepostVideoPlayer({ src, poster }: { src: string; poster?: string }) {
     const videoRef = useRef<HTMLVideoElement>(null);
     const [isPlaying, setIsPlaying] = useState(false);
-    const [isMuted, setIsMuted] = useState(true);
+    const [progress, setProgress] = useState(0);
+    const { isMuted, toggleMute } = useVideo();
 
-    const togglePlay = (e: React.MouseEvent) => {
+    const handleTogglePlay = (e: React.MouseEvent) => {
         e.stopPropagation();
         e.preventDefault();
         if (!videoRef.current) return;
         if (videoRef.current.paused) {
-            videoRef.current.play().then(() => setIsPlaying(true)).catch(() => {});
+            videoRef.current.play().catch(() => {});
         } else {
             videoRef.current.pause();
-            setIsPlaying(false);
         }
     };
 
-    const toggleMute = (e: React.MouseEvent) => {
+    const handleMute = (e: React.MouseEvent) => {
         e.stopPropagation();
         e.preventDefault();
-        if (!videoRef.current) return;
-        videoRef.current.muted = !isMuted;
-        setIsMuted(!isMuted);
+        toggleMute();
     };
 
     return (
-        <div 
-            onClick={togglePlay}
+        <div
+            onClick={handleTogglePlay}
             className="relative w-full max-h-[620px] bg-black overflow-hidden flex items-center justify-center group/repost-video cursor-pointer border-t border-white/[0.04]"
         >
             <video
@@ -315,9 +313,13 @@ function RepostVideoPlayer({ src, poster }: { src: string; poster?: string }) {
                 muted={isMuted}
                 onPlay={() => setIsPlaying(true)}
                 onPause={() => setIsPlaying(false)}
+                onTimeUpdate={(e) => {
+                    const v = e.currentTarget;
+                    if (v.duration) setProgress((v.currentTime / v.duration) * 100);
+                }}
             />
 
-            {/* Play/Pause Button Overlay */}
+            {/* Play overlay */}
             {!isPlaying && (
                 <div className="absolute inset-0 flex items-center justify-center bg-black/40 backdrop-blur-[2px] transition-opacity">
                     <div className="w-14 h-14 rounded-full bg-brand-red/90 text-white flex items-center justify-center shadow-[0_0_25px_rgba(239,68,68,0.6)] transform group-hover/repost-video:scale-110 transition-transform">
@@ -326,11 +328,16 @@ function RepostVideoPlayer({ src, poster }: { src: string; poster?: string }) {
                 </div>
             )}
 
-            {/* Audio Toggle Button */}
+            {/* Progress bar */}
+            <div className="absolute bottom-0 left-0 right-0 h-[3px] bg-white/10 z-20">
+                <div className="h-full bg-brand-red transition-all duration-100" style={{ width: `${progress}%` }} />
+            </div>
+
+            {/* Mute button */}
             <button
                 type="button"
-                onClick={toggleMute}
-                className="absolute bottom-3 right-3 p-2.5 rounded-full bg-black/70 hover:bg-black/90 text-white border border-white/10 backdrop-blur-md transition-all active:scale-95 shadow-lg z-10"
+                onClick={handleMute}
+                className="absolute bottom-5 right-3 p-2 rounded-full bg-black/60 hover:bg-black/80 text-white border border-white/10 backdrop-blur-md transition-all active:scale-95 z-20"
                 title={isMuted ? "Activar sonido" : "Silenciar"}
             >
                 {isMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4 text-brand-red" />}
@@ -942,9 +949,12 @@ const FeedPost = memo(function FeedPost({ postId, username, user, action, time, 
     const hasRecordedViewRef = useRef(false);
     const [showMuteHint, setShowMuteHint] = useState(false);
     // Combined state for buffering/loading
-    const [isBuffering, setIsBuffering] = useState(true);
+    const [isBuffering, setIsBuffering] = useState(false);
     const [isActuallyPlaying, setIsActuallyPlaying] = useState(false);
     const [loadError, setLoadError] = useState(false);
+    const [showPlayPauseHint, setShowPlayPauseHint] = useState<'play' | 'pause' | null>(null);
+    const playPauseHintTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const [videoProgress, setVideoProgress] = useState(0);
     
     // Auto-disable buffering if there's no media at all
     useEffect(() => {
@@ -1608,22 +1618,18 @@ const FeedPost = memo(function FeedPost({ postId, username, user, action, time, 
                             tapTimerRef.current = setTimeout(() => {
                                 tapTimerRef.current = null;
                                 if (isVideo) {
-                                    // Open fullscreen reels viewer
-                                    window.dispatchEvent(new CustomEvent('open-reels', {
-                                        detail: {
-                                            postId,
-                                            src: image,
-                                            username: username || user,
-                                            userFullName: user,
-                                            avatar,
-                                            caption: currentCaption,
-                                            initialLikes,
-                                            hasLikedInitial,
-                                            commentsCount: initialCommentsCount,
-                                            currentUserId,
-                                            authorId,
-                                        }
-                                    }))
+                                    // Tap → play/pause; show brief overlay
+                                    const video = videoRef.current;
+                                    if (!video) return;
+                                    if (video.paused) {
+                                        video.play().catch(() => {});
+                                        setShowPlayPauseHint('play');
+                                    } else {
+                                        video.pause();
+                                        setShowPlayPauseHint('pause');
+                                    }
+                                    if (playPauseHintTimer.current) clearTimeout(playPauseHintTimer.current);
+                                    playPauseHintTimer.current = setTimeout(() => setShowPlayPauseHint(null), 700);
                                 } else {
                                     setIsLightboxOpen(true);
                                 }
@@ -1641,32 +1647,46 @@ const FeedPost = memo(function FeedPost({ postId, username, user, action, time, 
                                 />
                             </div>
                         )}
-                        {isVideo && (
+                        {/* Play/pause tap feedback */}
+                        {isVideo && showPlayPauseHint && (
                             <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-30">
                                 <motion.div
+                                    key={showPlayPauseHint}
                                     initial={{ opacity: 0, scale: 0.5 }}
-                                    animate={{ 
-                                        opacity: showMuteHint ? 1 : 0, 
-                                        scale: showMuteHint ? 1 : 0.5 
-                                    }}
-                                    className="bg-black/40 backdrop-blur-xl p-4 rounded-full border border-white/20"
+                                    animate={{ opacity: 1, scale: 1 }}
+                                    exit={{ opacity: 0, scale: 1.3 }}
+                                    transition={{ duration: 0.15 }}
+                                    className="bg-black/50 backdrop-blur-xl p-4 rounded-full border border-white/20"
                                 >
-                                    {isMuted ? <VolumeX className="w-8 h-8 text-white" /> : <Volume2 className="w-8 h-8 text-white" />}
+                                    {showPlayPauseHint === 'play'
+                                        ? <Play className="w-8 h-8 text-white fill-white" />
+                                        : <Pause className="w-8 h-8 text-white fill-white" />
+                                    }
                                 </motion.div>
                             </div>
                         )}
 
+                        {/* Mute/unmute + expand buttons */}
                         {isVideo && (
-                            <button 
-                                onClick={(e) => { 
-                                    e.stopPropagation(); 
-                                    toggleMute(); 
-                                    setLastActiveVideoId(postId);
-                                }}
-                                className="absolute bottom-6 left-6 w-10 h-10 rounded-full bg-black/20 hover:bg-black/40 backdrop-blur-md flex items-center justify-center text-white border border-white/10 z-40 transition-all active:scale-90"
-                            >
-                                {isMuted ? <VolumeX className="w-5 h-5" /> : <Volume2 className="w-5 h-5" />}
-                            </button>
+                            <div className="absolute bottom-5 left-0 right-0 flex items-center justify-between px-4 z-40">
+                                <button
+                                    onClick={(e) => { e.stopPropagation(); toggleMute(); setLastActiveVideoId(postId); }}
+                                    className="w-9 h-9 rounded-full bg-black/50 hover:bg-black/70 backdrop-blur-md flex items-center justify-center text-white border border-white/10 transition-all active:scale-90"
+                                >
+                                    {isMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4 text-brand-red" />}
+                                </button>
+                                <button
+                                    onClick={(e) => {
+                                        e.stopPropagation();
+                                        window.dispatchEvent(new CustomEvent('open-reels', {
+                                            detail: { postId, src: image, username: username || user, userFullName: user, avatar, caption: currentCaption, initialLikes, hasLikedInitial, commentsCount: initialCommentsCount, currentUserId, authorId }
+                                        }));
+                                    }}
+                                    className="w-9 h-9 rounded-full bg-black/50 hover:bg-black/70 backdrop-blur-md flex items-center justify-center text-white border border-white/10 transition-all active:scale-90"
+                                >
+                                    <Maximize2 className="w-4 h-4" />
+                                </button>
+                            </div>
                         )}
 
                         {loadError && (
@@ -1737,10 +1757,15 @@ const FeedPost = memo(function FeedPost({ postId, username, user, action, time, 
                                         });
                                     }
                                 }}
+                                onLoadStart={() => setIsBuffering(true)}
                                 onWaiting={() => setIsBuffering(true)}
                                 onPlaying={() => { setIsBuffering(false); setIsActuallyPlaying(true); setLoadError(false); videoRetryRef.current = 0; }}
                                 onPause={() => setIsActuallyPlaying(false)}
                                 onEnded={() => setIsActuallyPlaying(false)}
+                                onTimeUpdate={(e) => {
+                                    const v = e.currentTarget;
+                                    if (v.duration) setVideoProgress((v.currentTime / v.duration) * 100);
+                                }}
                                 onError={() => {
                                     if (!isNearViewport) return;
                                     const mediaError = videoRef.current?.error;
@@ -1759,7 +1784,16 @@ const FeedPost = memo(function FeedPost({ postId, username, user, action, time, 
                                     setIsBuffering(false);
                                 }}
                             />
-                        ) : isCarousel ? (
+                        ) : null}
+
+                        {/* Video progress bar */}
+                        {isVideo && isActuallyPlaying && (
+                            <div className="absolute bottom-0 left-0 right-0 h-[3px] bg-white/10 z-50 pointer-events-none">
+                                <div className="h-full bg-brand-red transition-[width] duration-100 ease-linear" style={{ width: `${videoProgress}%` }} />
+                            </div>
+                        )}
+
+                        {!isVideo && isCarousel ? (
                             <div className="relative w-full h-full group/carousel">
                                 <AnimatePresence mode="wait">
                                     <motion.div
