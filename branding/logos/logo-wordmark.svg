@@ -1,6 +1,4 @@
-<svg width="480" height="120" viewBox="0 0 480 120" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <!-- RIVAL in white, italic bold -->
-  <text x="0" y="88" fill="#FFFFFF" font-family="'Arial Black','Impact',sans-serif" font-weight="900" font-size="88" letter-spacing="-3" text-anchor="start" font-style="italic">RIVAL</text>
-  <!-- FIT in brand-red, same style -->
-  <text x="322" y="88" fill="#EF4444" font-family="'Arial Black','Impact',sans-serif" font-weight="900" font-size="88" letter-spacing="-3" text-anchor="start" font-style="italic">FIT</text>
+<svg width="520" height="120" viewBox="0 0 520 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <g transform="translate(24.00, 22.00) translate(6.70, 0) skewX(-10) scale(0.7600)"><path transform="translate(0.00, 0)" d="M0 0H56L72 16V44L56 58H48L74 100H49L26 58H22V100H0V0ZM22 18V41H47L51 37V22L47 18H22Z" fill="#FFFFFF" fill-rule="evenodd" clip-rule="evenodd"/><path transform="translate(86.00, 0)" d="M0 0H24V100H0V0Z" fill="#FFFFFF" fill-rule="evenodd" clip-rule="evenodd"/><path transform="translate(118.00, 0)" d="M0 0H24L40 68L56 0H80L52 100H28L0 0Z" fill="#FFFFFF" fill-rule="evenodd" clip-rule="evenodd"/><path transform="translate(206.00, 0)" d="M26 0H54L80 100H56L51 78H29L24 100H0L26 0ZM33 59H47L40 24L33 59Z" fill="#FFFFFF" fill-rule="evenodd" clip-rule="evenodd"/><path transform="translate(294.00, 0)" d="M0 0H22V80H66V100H0V0Z" fill="#FFFFFF" fill-rule="evenodd" clip-rule="evenodd"/></g>
+  <g transform="translate(310.00, 22.00) translate(6.70, 0) skewX(-10) scale(0.7600)"><path transform="translate(0.00, 0)" d="M0 0H66V20H22V42H56V61H22V100H0V0Z" fill="#EF4444" fill-rule="evenodd" clip-rule="evenodd"/><path transform="translate(74.00, 0)" d="M0 0H24V100H0V0Z" fill="#EF4444" fill-rule="evenodd" clip-rule="evenodd"/><path transform="translate(106.00, 0)" d="M0 0H72V20H47V100H25V20H0V0Z" fill="#EF4444" fill-rule="evenodd" clip-rule="evenodd"/></g>
 </svg>

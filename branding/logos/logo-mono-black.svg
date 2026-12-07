@@ -1,0 +1,8 @@
+<svg width="512" height="512" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <g transform="translate(256, 170) scale(0.72) translate(-260, -256)">
+    <path d="M160 100H280C360 100 390 160 390 210C390 280 340 310 290 310H220L280 412H360L290 310H300C340 310 420 280 420 190C420 110 360 70 260 70H130L100 442H180L160 100Z" fill="#09090B"/>
+    <path d="M160 100L145 310H220L235 100H160Z" fill="#27272A"/>
+  </g>
+  <g transform="translate(122.80, 334.00) translate(6.52, 0) skewX(-10) scale(0.7400)"><path transform="translate(0.00, 0)" d="M0 0H56L72 16V44L56 58H48L74 100H49L26 58H22V100H0V0ZM22 18V41H47L51 37V22L47 18H22Z" fill="#09090B" fill-rule="evenodd" clip-rule="evenodd"/><path transform="translate(86.00, 0)" d="M0 0H24V100H0V0Z" fill="#09090B" fill-rule="evenodd" clip-rule="evenodd"/><path transform="translate(118.00, 0)" d="M0 0H24L40 68L56 0H80L52 100H28L0 0Z" fill="#09090B" fill-rule="evenodd" clip-rule="evenodd"/><path transform="translate(206.00, 0)" d="M26 0H54L80 100H56L51 78H29L24 100H0L26 0ZM33 59H47L40 24L33 59Z" fill="#09090B" fill-rule="evenodd" clip-rule="evenodd"/><path transform="translate(294.00, 0)" d="M0 0H22V80H66V100H0V0Z" fill="#09090B" fill-rule="evenodd" clip-rule="evenodd"/></g>
+  <g transform="translate(210.78, 428.00) scale(0.3800)"><path transform="translate(0.00, 0)" d="M0 0H66V20H22V42H56V61H22V100H0V0Z" fill="#09090B" fill-rule="evenodd" clip-rule="evenodd"/><path transform="translate(104.00, 0)" d="M0 0H24V100H0V0Z" fill="#09090B" fill-rule="evenodd" clip-rule="evenodd"/><path transform="translate(166.00, 0)" d="M0 0H72V20H47V100H25V20H0V0Z" fill="#09090B" fill-rule="evenodd" clip-rule="evenodd"/></g>
+</svg>

@@ -1,58 +1,33 @@
-<svg width="400" height="400" viewBox="0 0 400 400" fill="none" xmlns="http://www.w3.org/2000/svg">
+<svg width="512" height="512" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg">
   <defs>
     <style>
-      /* R icon draw-in animation */
-      @keyframes drawR {
-        0%   { opacity: 0; transform: translate(40px, 20px) scale(0.62) scaleY(0); }
-        40%  { opacity: 1; transform: translate(40px, 20px) scale(0.62) scaleY(1); }
-        100% { opacity: 1; transform: translate(40px, 20px) scale(0.62) scaleY(1); }
+      @keyframes revealMark {
+        0%   { opacity: 0; transform: translateY(14px) scale(0.94); }
+        100% { opacity: 1; transform: translateY(0) scale(1); }
       }
-      @keyframes fadeSlideUp {
-        0%   { opacity: 0; transform: translateY(20px); }
-        60%  { opacity: 0; transform: translateY(20px); }
-        100% { opacity: 1; transform: translateY(0); }
+      @keyframes revealWord {
+        0%, 35% { opacity: 0; transform: translateY(12px); }
+        100%    { opacity: 1; transform: translateY(0); }
       }
-      @keyframes fadeSlideUpFit {
-        0%   { opacity: 0; transform: translateY(16px); }
-        75%  { opacity: 0; transform: translateY(16px); }
-        100% { opacity: 1; transform: translateY(0); }
+      @keyframes revealSub {
+        0%, 55% { opacity: 0; }
+        100%    { opacity: 1; }
       }
-      @keyframes pulse {
-        0%, 100% { opacity: 1; }
-        50%       { opacity: 0.7; }
-      }
-      .icon-group {
-        transform-origin: 200px 140px;
-        animation: drawR 1s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-      }
-      .rival-text {
-        animation: fadeSlideUp 1.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-      }
-      .fit-text {
-        animation: fadeSlideUpFit 1.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-      }
-      .glow-ring {
-        animation: pulse 2.5s ease-in-out 1.5s infinite;
-      }
+      .rf-mark { transform-origin: 256px 170px; animation: revealMark 0.7s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+      .rf-word { animation: revealWord 0.9s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+      .rf-sub  { animation: revealSub 1.1s ease-out forwards; }
     </style>
-    <filter id="glow" x="-30%" y="-30%" width="160%" height="160%">
-      <feGaussianBlur stdDeviation="8" result="blur"/>
-      <feComposite in="SourceGraphic" in2="blur" operator="over"/>
-    </filter>
   </defs>
-
-  <!-- Background glow -->
-  <ellipse cx="200" cy="150" rx="120" ry="80" fill="#EF4444" opacity="0.08" class="glow-ring"/>
-
-  <!-- R Icon animated -->
-  <g class="icon-group" style="transform: translate(40px, 20px) scale(0.62);">
+  <g class="rf-mark">
+    <g transform="translate(256, 170) scale(0.72) translate(-260, -256)">
     <path d="M160 100H280C360 100 390 160 390 210C390 280 340 310 290 310H220L280 412H360L290 310H300C340 310 420 280 420 190C420 110 360 70 260 70H130L100 442H180L160 100Z" fill="#EF4444"/>
     <path d="M160 100L145 310H220L235 100H160Z" fill="#DC2626"/>
+    </g>
   </g>
-
-  <!-- RIVAL text animated -->
-  <text x="200" y="300" fill="#FFFFFF" font-family="'Arial Black','Impact',sans-serif" font-weight="900" font-size="78" letter-spacing="-2" text-anchor="middle" font-style="italic" class="rival-text">RIVAL</text>
-
-  <!-- FIT text animated -->
-  <text x="200" y="360" fill="#EF4444" font-family="'Arial Black','Impact',sans-serif" font-weight="900" font-size="42" letter-spacing="18" text-anchor="middle" class="fit-text">FIT</text>
+  <g class="rf-word">
+    <g transform="translate(122.80, 334.00) translate(6.52, 0) skewX(-10) scale(0.7400)"><path transform="translate(0.00, 0)" d="M0 0H56L72 16V44L56 58H48L74 100H49L26 58H22V100H0V0ZM22 18V41H47L51 37V22L47 18H22Z" fill="#FFFFFF" fill-rule="evenodd" clip-rule="evenodd"/><path transform="translate(86.00, 0)" d="M0 0H24V100H0V0Z" fill="#FFFFFF" fill-rule="evenodd" clip-rule="evenodd"/><path transform="translate(118.00, 0)" d="M0 0H24L40 68L56 0H80L52 100H28L0 0Z" fill="#FFFFFF" fill-rule="evenodd" clip-rule="evenodd"/><path transform="translate(206.00, 0)" d="M26 0H54L80 100H56L51 78H29L24 100H0L26 0ZM33 59H47L40 24L33 59Z" fill="#FFFFFF" fill-rule="evenodd" clip-rule="evenodd"/><path transform="translate(294.00, 0)" d="M0 0H22V80H66V100H0V0Z" fill="#FFFFFF" fill-rule="evenodd" clip-rule="evenodd"/></g>
+  </g>
+  <g class="rf-sub">
+    <g transform="translate(210.78, 428.00) scale(0.3800)"><path transform="translate(0.00, 0)" d="M0 0H66V20H22V42H56V61H22V100H0V0Z" fill="#EF4444" fill-rule="evenodd" clip-rule="evenodd"/><path transform="translate(104.00, 0)" d="M0 0H24V100H0V0Z" fill="#EF4444" fill-rule="evenodd" clip-rule="evenodd"/><path transform="translate(166.00, 0)" d="M0 0H72V20H47V100H25V20H0V0Z" fill="#EF4444" fill-rule="evenodd" clip-rule="evenodd"/></g>
+  </g>
 </svg>

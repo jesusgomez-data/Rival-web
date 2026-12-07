@@ -1,696 +1,849 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es" data-theme="dark">
 <head>
-<meta charset="UTF-8"/>
-<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-<title>RivalFit — Brand Guide</title>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>RivalFit — Manual Oficial de Identidad & Sistema de Diseño v2.0</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:ital,wght@0,500;0,600;0,700;1,600;1,700&family=JetBrains+Mono:wght@400;500;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="./colors.css" />
 <style>
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
-  :root {
-    --red:    #EF4444;
-    --accent: #DC2626;
-    --deep:   #991B1B;
-    --bg:     #000000;
-    --card:   #0A0A0A;
-    --border: rgba(255,255,255,0.08);
-    --text:   #FFFFFF;
-    --muted:  #9CA3AF;
-    --gray:   #1F2937;
-  }
+  html { scroll-behavior: smooth; }
 
   body {
-    font-family: system-ui, -apple-system, sans-serif;
-    background: var(--bg);
-    color: var(--text);
+    font-family: var(--rf-font-sans);
+    background: var(--rf-bg-base);
+    color: var(--rf-text-primary);
     line-height: 1.6;
+    transition: background-color 0.25s ease, color 0.25s ease;
+    -webkit-font-smoothing: antialiased;
   }
 
-  /* ─── LAYOUT ─── */
-  .container { max-width: 1200px; margin: 0 auto; padding: 0 32px; }
+  .container { max-width: 1240px; margin: 0 auto; padding: 0 28px; }
+
+  /* ─── TOPBAR ─── */
+  .topbar {
+    position: sticky; top: 0; z-index: 50;
+    background: color-mix(in srgb, var(--rf-bg-surface) 88%, transparent);
+    backdrop-filter: blur(14px);
+    border-bottom: 1px solid var(--rf-border-default);
+  }
+  .topbar-inner {
+    display: flex; align-items: center; justify-content: space-between;
+    height: 64px; gap: 16px;
+  }
+  .topbar-brand { display: flex; align-items: center; gap: 12px; text-decoration: none; color: inherit; }
+  .topbar-brand img { height: 34px; width: auto; }
+  .topbar-tag {
+    font-family: var(--rf-font-mono); font-size: 10px; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 0.14em;
+    padding: 3px 8px; border-radius: 4px;
+    background: var(--rf-bg-muted); border: 1px solid var(--rf-border-default);
+    color: var(--rf-text-muted);
+  }
+  .topbar-nav { display: flex; align-items: center; gap: 20px; }
+  .topbar-nav a {
+    font-size: 12px; font-weight: 600; color: var(--rf-text-muted);
+    text-decoration: none; transition: color 0.15s;
+  }
+  .topbar-nav a:hover { color: var(--rf-text-primary); }
+  .theme-btn {
+    font-family: var(--rf-font-mono); font-size: 11px; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 0.08em;
+    padding: 8px 14px; border-radius: 8px; cursor: pointer;
+    background: var(--rf-bg-card); color: var(--rf-text-primary);
+    border: 1px solid var(--rf-border-strong);
+    transition: all 0.15s;
+  }
+  .theme-btn:hover { border-color: var(--rf-brand-red); color: var(--rf-brand-red); }
 
   /* ─── HERO ─── */
   .hero {
-    background: linear-gradient(135deg, #000 0%, #0a0000 50%, #000 100%);
-    border-bottom: 1px solid var(--border);
-    padding: 80px 0;
-    position: relative;
-    overflow: hidden;
+    padding: 84px 0 72px;
+    border-bottom: 1px solid var(--rf-border-default);
+    background:
+      radial-gradient(circle at 85% 20%, rgba(239, 68, 68, 0.10), transparent 45%),
+      var(--rf-bg-base);
   }
-  .hero::before {
-    content: '';
-    position: absolute;
-    top: 50%; left: 50%;
-    transform: translate(-50%,-50%);
-    width: 600px; height: 400px;
-    background: radial-gradient(ellipse, rgba(239,68,68,0.12) 0%, transparent 70%);
-    pointer-events: none;
+  .hero-grid {
+    display: grid; grid-template-columns: 1fr auto; gap: 48px; align-items: center;
   }
-  .hero-inner { display: flex; align-items: center; gap: 48px; position: relative; }
-  .hero-logo { flex-shrink: 0; }
-  .hero-logo img, .hero-logo svg { width: 120px; height: 120px; }
+  .eyebrow {
+    font-family: var(--rf-font-mono); font-size: 11px; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 0.18em; color: var(--rf-brand-red);
+    display: inline-flex; align-items: center; gap: 10px; margin-bottom: 16px;
+  }
+  .eyebrow::before {
+    content: ""; display: inline-block; width: 20px; height: 2px; background: var(--rf-brand-red);
+  }
   .hero h1 {
-    font-size: 72px; font-weight: 900; font-style: italic;
-    letter-spacing: -3px; text-transform: uppercase; line-height: 0.9;
+    font-family: var(--rf-font-heading); font-size: clamp(44px, 6vw, 76px);
+    font-weight: 700; font-style: italic; text-transform: uppercase;
+    line-height: 0.96; letter-spacing: -0.02em;
   }
-  .hero h1 span { color: var(--red); }
-  .hero p { color: var(--muted); font-size: 18px; margin-top: 12px; letter-spacing: 4px; text-transform: uppercase; font-size: 11px; }
-  .hero-meta { display: flex; gap: 12px; margin-top: 20px; }
-  .badge {
-    display: inline-flex; align-items: center; gap: 6px;
-    background: rgba(239,68,68,0.10); border: 1px solid rgba(239,68,68,0.25);
-    color: var(--red); font-size: 10px; font-weight: 700; letter-spacing: 3px;
-    text-transform: uppercase; padding: 4px 12px; border-radius: 100px;
+  .hero h1 span { color: var(--rf-brand-red); }
+  .hero-lead {
+    font-size: 16px; color: var(--rf-text-muted); max-width: 640px;
+    margin-top: 18px; line-height: 1.65;
   }
+  .hero-meta { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 26px; }
+  .meta-chip {
+    font-family: var(--rf-font-mono); font-size: 10px; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 0.12em;
+    padding: 6px 12px; border-radius: 6px;
+    background: var(--rf-bg-card); border: 1px solid var(--rf-border-default);
+    border-left: 2px solid var(--rf-brand-red);
+    color: var(--rf-text-primary);
+  }
+  .hero-emblem-card {
+    background: #09090B; border: 1px solid rgba(255,255,255,0.10);
+    border-radius: 24px; padding: 32px; width: 240px; height: 240px;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: var(--rf-shadow-card);
+  }
+  .hero-emblem-card img { width: 100%; height: 100%; object-fit: contain; }
 
   /* ─── SECTIONS ─── */
-  .section { padding: 80px 0; border-bottom: 1px solid var(--border); }
-  .section-label {
-    font-size: 10px; font-weight: 700; letter-spacing: 5px;
-    text-transform: uppercase; color: var(--red); margin-bottom: 8px;
-    display: flex; align-items: center; gap: 8px;
-  }
-  .section-label::before { content: ''; width: 24px; height: 2px; background: var(--red); border-radius: 2px; }
+  .section { padding: 76px 0; border-bottom: 1px solid var(--rf-border-default); }
+  .section-header { margin-bottom: 40px; max-width: 720px; }
   .section-title {
-    font-size: 40px; font-weight: 900; font-style: italic;
-    text-transform: uppercase; letter-spacing: -1px; margin-bottom: 48px;
+    font-family: var(--rf-font-heading); font-size: clamp(28px, 3.5vw, 40px);
+    font-weight: 700; font-style: italic; text-transform: uppercase;
+    letter-spacing: -0.015em; line-height: 1.05;
   }
+  .section-desc { font-size: 14px; color: var(--rf-text-muted); margin-top: 10px; }
 
-  /* ─── LOGO GRID ─── */
-  .logo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 20px; }
+  /* ─── PILLARS / ECOSYSTEM ─── */
+  .pillars-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 18px; }
+  .pillar-card {
+    background: var(--rf-bg-card); border: 1px solid var(--rf-border-default);
+    border-left: 2px solid var(--rf-brand-red);
+    border-radius: 16px; padding: 24px;
+  }
+  .pillar-code {
+    font-family: var(--rf-font-mono); font-size: 10px; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 0.14em; color: var(--rf-brand-red);
+  }
+  .pillar-card h3 {
+    font-family: var(--rf-font-heading); font-size: 20px; font-weight: 700;
+    font-style: italic; text-transform: uppercase; margin: 8px 0;
+  }
+  .pillar-card p { font-size: 13px; color: var(--rf-text-muted); line-height: 1.6; }
+
+  /* ─── LOGO MATRIX ─── */
+  .logo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 18px; }
   .logo-card {
-    background: var(--card); border: 1px solid var(--border);
-    border-radius: 20px; overflow: hidden;
+    background: var(--rf-bg-card); border: 1px solid var(--rf-border-default);
+    border-radius: 16px; overflow: hidden; display: flex; flex-direction: column;
   }
-  .logo-card.light-bg { background: #F9FAFB; }
-  .logo-card-preview {
+  .logo-card.span-2 { grid-column: span 2; }
+  .logo-stage {
+    min-height: 190px; padding: 32px;
     display: flex; align-items: center; justify-content: center;
-    padding: 40px; min-height: 200px;
+    border-bottom: 1px solid var(--rf-border-default);
   }
-  .logo-card-preview img, .logo-card-preview svg { max-width: 100%; max-height: 140px; }
-  .logo-card-info { padding: 16px 20px; border-top: 1px solid var(--border); }
-  .logo-card-info h4 { font-size: 13px; font-weight: 700; color: var(--text); }
-  .logo-card-info p { font-size: 11px; color: var(--muted); margin-top: 2px; }
-  .logo-card-info code {
-    display: block; margin-top: 8px; font-size: 10px;
-    color: var(--red); font-family: monospace; letter-spacing: 1px;
+  .logo-stage.dark-stage {
+    background-color: #09090B;
+    background-image: radial-gradient(rgba(255,255,255,0.06) 1px, transparent 1px);
+    background-size: 16px 16px;
   }
-  .logo-card.light-bg .logo-card-info { background: #fff; border-top-color: #e5e7eb; }
-  .logo-card.light-bg .logo-card-info h4 { color: #111; }
-  .logo-card.light-bg .logo-card-info p { color: #6b7280; }
+  .logo-stage.light-stage {
+    background-color: #F8FAFC;
+    background-image: radial-gradient(rgba(15,23,42,0.06) 1px, transparent 1px);
+    background-size: 16px 16px;
+  }
+  .logo-stage img { max-width: 100%; max-height: 128px; height: auto; }
+  .logo-meta { padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; flex: 1; justify-content: space-between; }
+  .logo-meta h4 { font-size: 14px; font-weight: 700; }
+  .logo-meta p { font-size: 12px; color: var(--rf-text-muted); margin-top: 2px; }
+  .asset-links { display: flex; gap: 8px; flex-wrap: wrap; }
+  .asset-link {
+    font-family: var(--rf-font-mono); font-size: 10px; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 0.08em;
+    padding: 5px 10px; border-radius: 6px; text-decoration: none;
+    background: var(--rf-bg-muted); color: var(--rf-text-primary);
+    border: 1px solid var(--rf-border-default); transition: all 0.15s;
+  }
+  .asset-link:hover { border-color: var(--rf-brand-red); color: var(--rf-brand-red); }
 
-  /* ─── COLOR PALETTE ─── */
-  .color-group { margin-bottom: 40px; }
-  .color-group h3 { font-size: 12px; font-weight: 700; letter-spacing: 3px; text-transform: uppercase; color: var(--muted); margin-bottom: 16px; }
-  .color-swatches { display: flex; gap: 12px; flex-wrap: wrap; }
-  .swatch {
-    border-radius: 16px; overflow: hidden;
-    box-shadow: 0 4px 12px rgba(0,0,0,0.3);
-    min-width: 140px;
+  /* ─── SWATCHES ─── */
+  .palette-block { margin-bottom: 34px; }
+  .palette-block h3 {
+    font-family: var(--rf-font-mono); font-size: 11px; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 0.14em; color: var(--rf-text-muted);
+    margin-bottom: 14px;
   }
-  .swatch-color { height: 80px; }
-  .swatch-info { padding: 12px 14px; background: var(--card); border: 1px solid var(--border); border-top: none; border-radius: 0 0 16px 16px; }
-  .swatch-name { font-size: 11px; font-weight: 700; color: var(--text); }
-  .swatch-hex { font-size: 11px; font-family: monospace; color: var(--muted); margin-top: 2px; }
-  .swatch-usage { font-size: 10px; color: var(--muted); margin-top: 4px; line-height: 1.4; }
+  .swatch-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 14px; }
+  .swatch {
+    background: var(--rf-bg-card); border: 1px solid var(--rf-border-default);
+    border-radius: 14px; overflow: hidden; cursor: pointer; text-align: left;
+    transition: transform 0.15s, border-color 0.15s;
+  }
+  .swatch:hover { transform: translateY(-2px); border-color: var(--rf-brand-red); }
+  .swatch-chip { height: 72px; border-bottom: 1px solid var(--rf-border-default); }
+  .swatch-body { padding: 12px 14px; }
+  .swatch-name { font-size: 13px; font-weight: 700; color: var(--rf-text-primary); }
+  .swatch-hex { font-family: var(--rf-font-mono); font-size: 11px; color: var(--rf-brand-red); margin-top: 2px; }
+  .swatch-var { font-family: var(--rf-font-mono); font-size: 10px; color: var(--rf-text-muted); margin-top: 2px; }
+  .swatch-desc { font-size: 11px; color: var(--rf-text-muted); margin-top: 6px; line-height: 1.4; }
 
   /* ─── TYPOGRAPHY ─── */
-  .type-sample {
-    background: var(--card); border: 1px solid var(--border);
-    border-radius: 20px; padding: 32px; margin-bottom: 16px;
+  .font-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px; margin-bottom: 28px; }
+  .font-card {
+    background: var(--rf-bg-card); border: 1px solid var(--rf-border-default);
+    border-radius: 16px; padding: 24px; display: flex; flex-direction: column; gap: 12px;
   }
-  .type-label { font-size: 10px; letter-spacing: 3px; text-transform: uppercase; color: var(--muted); margin-bottom: 12px; }
-  .type-heading { font-size: 64px; font-weight: 900; font-style: italic; text-transform: uppercase; letter-spacing: -3px; line-height: 1; }
-  .type-subheading { font-size: 36px; font-weight: 900; font-style: italic; text-transform: uppercase; letter-spacing: -1px; }
-  .type-body { font-size: 16px; color: var(--muted); max-width: 600px; line-height: 1.7; }
-  .type-small { font-size: 10px; font-weight: 700; letter-spacing: 4px; text-transform: uppercase; color: var(--muted); }
-  .type-tag {
-    display: inline-block; padding: 4px 12px; background: rgba(239,68,68,0.10);
-    border: 1px solid rgba(239,68,68,0.25); color: var(--red);
-    font-size: 10px; font-weight: 700; letter-spacing: 3px;
-    text-transform: uppercase; border-radius: 100px;
+  .font-sample-heading {
+    font-family: var(--rf-font-heading); font-size: 38px; font-weight: 700;
+    font-style: italic; text-transform: uppercase; line-height: 1;
+  }
+  .font-sample-sans {
+    font-family: var(--rf-font-sans); font-size: 28px; font-weight: 700; line-height: 1.1;
+  }
+  .font-sample-mono {
+    font-family: var(--rf-font-mono); font-size: 26px; font-weight: 700;
+    font-variant-numeric: tabular-nums; line-height: 1.1;
+  }
+  .type-table {
+    width: 100%; border-collapse: collapse; background: var(--rf-bg-card);
+    border: 1px solid var(--rf-border-default); border-radius: 16px; overflow: hidden;
+  }
+  .type-table th, .type-table td {
+    padding: 14px 18px; text-align: left; border-bottom: 1px solid var(--rf-border-default);
+  }
+  .type-table th {
+    font-family: var(--rf-font-mono); font-size: 10px; text-transform: uppercase;
+    letter-spacing: 0.14em; color: var(--rf-text-muted); background: var(--rf-bg-muted);
+  }
+  .type-table tr:last-child td { border-bottom: none; }
+
+  /* ─── TACTICAL UI COMPARISON ─── */
+  .compare-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .compare-panel {
+    background: var(--rf-bg-card); border: 1px solid var(--rf-border-default);
+    border-radius: 16px; padding: 24px; display: flex; flex-direction: column; gap: 18px;
+  }
+  .compare-panel.good { border-left: 3px solid var(--rf-status-emerald); }
+  .compare-panel.bad { border-left: 3px solid var(--rf-brand-red); }
+  .compare-badge {
+    font-family: var(--rf-font-mono); font-size: 10px; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 0.12em;
+    padding: 4px 10px; border-radius: 4px; align-self: flex-start;
+  }
+  .compare-panel.good .compare-badge { background: var(--rf-status-emerald-bg); color: var(--rf-status-emerald); }
+  .compare-panel.bad .compare-badge { background: var(--rf-status-red-bg); color: var(--rf-brand-red); }
+
+  /* Live UI specimens */
+  .rf-specimen-plan {
+    background: var(--rf-bg-muted); border: 1px solid var(--rf-border-default);
+    border-left: 2px solid var(--rf-brand-red); border-radius: 2px 10px 10px 2px;
+    padding: 12px 14px; display: flex; justify-content: space-between; align-items: center;
+  }
+  .rf-specimen-presence {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 6px 12px; border-radius: 6px;
+    background: var(--rf-bg-muted); border: 1px solid var(--rf-border-default);
+    font-family: var(--rf-font-mono); font-size: 10px; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 0.12em;
+  }
+  .rf-dot { width: 6px; height: 6px; border-radius: 999px; background: var(--rf-status-emerald); }
+
+  .bad-pill-green {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 6px 14px; border-radius: 999px;
+    background: rgba(34,197,94,0.15); border: 1px solid rgba(34,197,94,0.4);
+    color: #4ade80; font-size: 11px; font-weight: 800; box-shadow: 0 0 14px rgba(34,197,94,0.35);
+  }
+  .bad-tier-box {
+    background: rgba(255,107,0,0.08); border: 1px solid rgba(255,107,0,0.35);
+    border-radius: 14px; padding: 12px 14px; color: #fb923c; font-family: monospace; font-size: 11px;
   }
 
-  /* ─── FONT SPECS ─── */
-  .font-spec {
-    display: flex; flex-direction: column; gap: 4px;
-    padding: 20px 24px;
-    background: var(--card); border: 1px solid var(--border);
-    border-radius: 16px; margin-top: 16px;
+  /* ─── SPECS GRID ─── */
+  .specs-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; }
+  .spec-card {
+    background: var(--rf-bg-card); border: 1px solid var(--rf-border-default);
+    border-radius: 14px; padding: 18px;
   }
-  .font-spec h4 { font-size: 13px; font-weight: 700; }
-  .font-spec p { font-size: 11px; color: var(--muted); }
-  .font-spec code { font-size: 10px; color: var(--red); font-family: monospace; margin-top: 4px; }
-
-  /* ─── USAGE RULES ─── */
-  .rules { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
-  .rule-card {
-    border-radius: 20px; padding: 24px;
-    border: 1px solid;
+  .spec-ratio {
+    font-family: var(--rf-font-heading); font-size: 26px; font-weight: 700;
+    font-style: italic; color: var(--rf-brand-red);
   }
-  .rule-card.do { border-color: rgba(34,197,94,0.25); background: rgba(34,197,94,0.04); }
-  .rule-card.dont { border-color: rgba(239,68,68,0.25); background: rgba(239,68,68,0.04); }
-  .rule-card h4 { font-size: 13px; font-weight: 700; margin-bottom: 12px; }
-  .rule-card.do h4 { color: #22C55E; }
-  .rule-card.dont h4 { color: var(--red); }
-  .rule-card ul { list-style: none; }
-  .rule-card ul li { font-size: 13px; color: var(--muted); padding: 6px 0; border-bottom: 1px solid rgba(255,255,255,0.05); }
-  .rule-card ul li:last-child { border-bottom: none; }
-  .rule-card.do ul li::before { content: '✓ '; color: #22C55E; font-weight: 700; }
-  .rule-card.dont ul li::before { content: '✗ '; color: var(--red); font-weight: 700; }
+  .spec-name { font-size: 13px; font-weight: 700; margin-top: 4px; }
+  .spec-dim { font-family: var(--rf-font-mono); font-size: 11px; color: var(--rf-text-muted); margin-top: 2px; }
 
-  /* ─── BRAND VOICE ─── */
-  .voice-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
-  .voice-card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 24px; }
-  .voice-card h4 { font-size: 20px; font-weight: 900; font-style: italic; text-transform: uppercase; color: var(--red); margin-bottom: 8px; }
-  .voice-card p { font-size: 12px; color: var(--muted); line-height: 1.6; }
-
-  /* ─── SOCIAL ─── */
-  .social-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; }
-  .social-card {
-    background: var(--card); border: 1px solid var(--border);
-    border-radius: 16px; padding: 20px; text-align: center;
+  /* ─── TOAST ─── */
+  .copy-toast {
+    position: fixed; bottom: 24px; right: 24px; z-index: 100;
+    background: var(--rf-bg-card); color: var(--rf-text-primary);
+    border: 1px solid var(--rf-border-strong); border-left: 2px solid var(--rf-brand-red);
+    padding: 10px 16px; border-radius: 10px;
+    font-family: var(--rf-font-mono); font-size: 11px; font-weight: 700;
+    box-shadow: var(--rf-shadow-card);
+    opacity: 0; transform: translateY(10px); pointer-events: none;
+    transition: all 0.2s ease;
   }
-  .social-card .size { font-size: 22px; font-weight: 900; font-style: italic; color: var(--red); }
-  .social-card .name { font-size: 11px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: var(--text); margin-top: 4px; }
-  .social-card .dims { font-size: 10px; color: var(--muted); margin-top: 2px; font-family: monospace; }
+  .copy-toast.visible { opacity: 1; transform: translateY(0); }
 
-  /* ─── FOOTER ─── */
-  footer { padding: 40px 0; text-align: center; }
-  footer p { font-size: 11px; color: var(--muted); letter-spacing: 2px; }
-  footer span { color: var(--red); }
+  footer {
+    padding: 44px 0; text-align: center;
+    font-family: var(--rf-font-mono); font-size: 11px; color: var(--rf-text-muted);
+  }
 
-  @media (max-width: 768px) {
-    .hero-inner { flex-direction: column; text-align: center; }
-    .hero h1 { font-size: 48px; }
-    .rules { grid-template-columns: 1fr; }
-    .voice-grid { grid-template-columns: 1fr; }
+  @media (max-width: 860px) {
+    .hero-grid { grid-template-columns: 1fr; }
+    .hero-emblem-card { width: 160px; height: 160px; padding: 20px; }
+    .compare-grid { grid-template-columns: 1fr; }
+    .logo-card.span-2 { grid-column: span 1; }
+    .topbar-nav { display: none; }
   }
 </style>
 </head>
 <body>
 
-<!-- ══════════════════════════════════════════
-     HERO
-══════════════════════════════════════════ -->
-<div class="hero">
-  <div class="container">
-    <div class="hero-inner">
-      <div class="hero-logo">
-        <svg width="120" height="120" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <rect width="512" height="512" rx="120" fill="#000"/>
-          <g transform="translate(38.4, -40) scale(0.85)">
-            <path d="M160 100H280C360 100 390 160 390 210C390 280 340 310 290 310H220L280 412H360L290 310H300C340 310 420 280 420 190C420 110 360 70 260 70H130L100 442H180L160 100Z" fill="#EF4444"/>
-            <path d="M160 100L145 310H220L235 100H160Z" fill="#DC2626"/>
-          </g>
-          <text x="256" y="460" fill="#FFF" font-family="'Arial Black'" font-weight="900" font-size="110" letter-spacing="4" text-anchor="middle">FIT</text>
-        </svg>
+<!-- TOPBAR -->
+<header class="topbar">
+  <div class="container topbar-inner">
+    <a href="#" class="topbar-brand">
+      <img id="nav-logo" src="./logos/logo-horizontal.svg" alt="RivalFit" />
+      <span class="topbar-tag">Brand System v2.0</span>
+    </a>
+    <nav class="topbar-nav">
+      <a href="#ecosistema">Ecosistema</a>
+      <a href="#logos">Logotipos</a>
+      <a href="#colores">Colores</a>
+      <a href="#tipografia">Tipografía</a>
+      <a href="#ui-tactico">Estándar UI</a>
+      <a href="#formatos">Formatos</a>
+    </nav>
+    <button type="button" class="theme-btn" id="theme-toggle">Cambiar a Modo Claro</button>
+  </div>
+</header>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="container hero-grid">
+    <div>
+      <span class="eyebrow">Sistema Oficial de Identidad · 2026</span>
+      <h1>RIVAL<span>FIT</span></h1>
+      <p class="hero-lead">
+        Manual ejecutivo de marca, activos vectoriales puros y arquitectura de diseño dual (Modo Oscuro y Modo Claro) para el ecosistema deportivo de atletas, centros de entrenamiento y profesionales del rendimiento.
+      </p>
+      <div class="hero-meta">
+        <span class="meta-chip">14 SVGs 100% Vectoriales</span>
+        <span class="meta-chip">14 PNGs Alta Resolución (@2x)</span>
+        <span class="meta-chip">Chakra Petch · Space Grotesk · JetBrains Mono</span>
+        <span class="meta-chip">Dark &amp; Light Mode</span>
       </div>
-      <div>
-        <p class="section-label" style="margin-bottom:12px">Brand Guide · v1.0</p>
-        <h1>RIVAL<span>FIT</span></h1>
-        <p>ENTRENA · COMPITE · DOMINA</p>
-        <div class="hero-meta">
-          <span class="badge">Identidad Visual</span>
-          <span class="badge">2024–2025</span>
-          <span class="badge">Confidencial</span>
-        </div>
+    </div>
+    <div class="hero-emblem-card">
+      <img src="./logos/logo-primary.svg" alt="RivalFit Primary Mark" />
+    </div>
+  </div>
+</section>
+
+<!-- 01 · ECOSISTEMA Y PERSONALIDAD -->
+<section class="section" id="ecosistema">
+  <div class="container">
+    <div class="section-header">
+      <span class="eyebrow">01 · Posicionamiento &amp; Voz</span>
+      <h2 class="section-title">Un Ecosistema, Tres Frentes</h2>
+      <p class="section-desc">
+        RivalFit combina la intensidad competitiva del deporte real con la precisión ejecutiva de un software B2B de primer nivel. Tono directo, técnico, auténtico y sin adornos artificiales.
+      </p>
+    </div>
+
+    <div class="pillars-grid">
+      <div class="pillar-card">
+        <span class="pillar-code">PILAR 01 · B2C ATLETAS</span>
+        <h3>Entrena &amp; Compite</h3>
+        <p>Red social de rendimiento, registro verificado de PRs y WODs, clasificaciones globales, calendario multideporte (CrossFit, Hyrox, Running, Triatlón, Pádel) y Coach Online IA.</p>
+      </div>
+      <div class="pillar-card">
+        <span class="pillar-code">PILAR 02 · B2B CENTROS &amp; BOXES</span>
+        <h3>Opera &amp; Escala</h3>
+        <p>Panel integral para propietarios y head coaches: horarios, check-in QR, membresías, programación diaria, Pantalla Box TV, Tienda POS y Radar de Retención.</p>
+      </div>
+      <div class="pillar-card">
+        <span class="pillar-code">PILAR 03 · PROFESIONALES</span>
+        <h3>Monetiza tu Talento</h3>
+        <p>Directorio, agenda de citas, servicios presenciales u online y cobros automatizados con Stripe Connect (90% directo para el profesional).</p>
       </div>
     </div>
   </div>
-</div>
+</section>
 
-<!-- ══════════════════════════════════════════
-     LOGOS
-══════════════════════════════════════════ -->
-<div class="section">
+<!-- 02 · SISTEMA DE LOGOTIPOS -->
+<section class="section" id="logos">
   <div class="container">
-    <div class="section-label">01 · Logotipo</div>
-    <div class="section-title">Variaciones del Logo</div>
+    <div class="section-header">
+      <span class="eyebrow">02 · Suite de Logotipos Vectoriales</span>
+      <h2 class="section-title">Geometría Pura sin Dependencia de Fuentes</h2>
+      <p class="section-desc">
+        Todos los archivos SVG están construidos con trazados geométricos puros (<code>&lt;path&gt;</code>), garantizando una reproducción idéntica en cualquier sistema operativo, navegador, imprenta o textil.
+      </p>
+    </div>
 
     <div class="logo-grid">
-
-      <!-- Primary (transparent) -->
       <div class="logo-card">
-        <div class="logo-card-preview">
-          <svg width="160" height="160" viewBox="0 0 400 400" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <g transform="translate(40, 20) scale(0.62)">
-              <path d="M160 100H280C360 100 390 160 390 210C390 280 340 310 290 310H220L280 412H360L290 310H300C340 310 420 280 420 190C420 110 360 70 260 70H130L100 442H180L160 100Z" fill="#EF4444"/>
-              <path d="M160 100L145 310H220L235 100H160Z" fill="#DC2626"/>
-            </g>
-            <text x="200" y="300" fill="#FFF" font-family="'Arial Black'" font-weight="900" font-size="78" letter-spacing="-2" text-anchor="middle" font-style="italic">RIVAL</text>
-            <text x="200" y="360" fill="#EF4444" font-family="'Arial Black'" font-weight="900" font-size="42" letter-spacing="18" text-anchor="middle">FIT</text>
-          </svg>
+        <div class="logo-stage dark-stage">
+          <img src="./logos/logo-primary.svg" alt="Logo Primario Oscuro" />
         </div>
-        <div class="logo-card-info">
-          <h4>Logo Primario</h4>
-          <p>Fondo transparente — uso principal</p>
-          <code>logos/logo-primary.svg</code>
+        <div class="logo-meta">
+          <div>
+            <h4>Primario Vertical (Fondo Oscuro)</h4>
+            <p>Versión maestra transparente sobre superficies negras o carbón.</p>
+          </div>
+          <div class="asset-links">
+            <a class="asset-link" href="./logos/logo-primary.svg" download>SVG</a>
+            <a class="asset-link" href="./logos_png/logo-primary.png" download>PNG 1024px</a>
+          </div>
         </div>
       </div>
 
-      <!-- Dark BG -->
       <div class="logo-card">
-        <div class="logo-card-preview">
-          <svg width="160" height="160" viewBox="0 0 400 400" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <rect width="400" height="400" rx="48" fill="#000"/>
-            <g transform="translate(40, 20) scale(0.62)">
-              <path d="M160 100H280C360 100 390 160 390 210C390 280 340 310 290 310H220L280 412H360L290 310H300C340 310 420 280 420 190C420 110 360 70 260 70H130L100 442H180L160 100Z" fill="#EF4444"/>
-              <path d="M160 100L145 310H220L235 100H160Z" fill="#DC2626"/>
-            </g>
-            <text x="200" y="300" fill="#FFF" font-family="'Arial Black'" font-weight="900" font-size="78" letter-spacing="-2" text-anchor="middle" font-style="italic">RIVAL</text>
-            <text x="200" y="360" fill="#EF4444" font-family="'Arial Black'" font-weight="900" font-size="42" letter-spacing="18" text-anchor="middle">FIT</text>
-          </svg>
+        <div class="logo-stage light-stage">
+          <img src="./logos/logo-primary-light.svg" alt="Logo Primario Claro" />
         </div>
-        <div class="logo-card-info">
-          <h4>Logo Fondo Oscuro</h4>
-          <p>Sobre fondo negro — apps, presentaciones</p>
-          <code>logos/logo-dark-bg.svg</code>
+        <div class="logo-meta">
+          <div>
+            <h4>Primario Vertical (Fondo Claro)</h4>
+            <p>Versión transparente en Slate-900 (#0F172A) + Rojo (#DC2626).</p>
+          </div>
+          <div class="asset-links">
+            <a class="asset-link" href="./logos/logo-primary-light.svg" download>SVG</a>
+            <a class="asset-link" href="./logos_png/logo-primary-light.png" download>PNG 1024px</a>
+          </div>
         </div>
       </div>
 
-      <!-- Light BG -->
-      <div class="logo-card light-bg">
-        <div class="logo-card-preview" style="background:#f9fafb">
-          <svg width="160" height="160" viewBox="0 0 400 400" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <rect width="400" height="400" rx="48" fill="#FFF"/>
-            <g transform="translate(40, 20) scale(0.62)">
-              <path d="M160 100H280C360 100 390 160 390 210C390 280 340 310 290 310H220L280 412H360L290 310H300C340 310 420 280 420 190C420 110 360 70 260 70H130L100 442H180L160 100Z" fill="#EF4444"/>
-              <path d="M160 100L145 310H220L235 100H160Z" fill="#DC2626"/>
-            </g>
-            <text x="200" y="300" fill="#111" font-family="'Arial Black'" font-weight="900" font-size="78" letter-spacing="-2" text-anchor="middle" font-style="italic">RIVAL</text>
-            <text x="200" y="360" fill="#EF4444" font-family="'Arial Black'" font-weight="900" font-size="42" letter-spacing="18" text-anchor="middle">FIT</text>
-          </svg>
-        </div>
-        <div class="logo-card-info">
-          <h4>Logo Fondo Claro</h4>
-          <p>Sobre fondo blanco — documentos, print</p>
-          <code>logos/logo-light-bg.svg</code>
-        </div>
-      </div>
-
-      <!-- Horizontal -->
-      <div class="logo-card" style="grid-column: span 2;">
-        <div class="logo-card-preview">
-          <svg width="320" height="86" viewBox="0 0 600 160" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <g transform="translate(8, -8) scale(0.32)">
-              <path d="M160 100H280C360 100 390 160 390 210C390 280 340 310 290 310H220L280 412H360L290 310H300C340 310 420 280 420 190C420 110 360 70 260 70H130L100 442H180L160 100Z" fill="#EF4444"/>
-              <path d="M160 100L145 310H220L235 100H160Z" fill="#DC2626"/>
-            </g>
-            <rect x="146" y="24" width="2" height="112" fill="#EF4444" opacity="0.4" rx="1"/>
-            <text x="166" y="100" fill="#FFF" font-family="'Arial Black'" font-weight="900" font-size="76" letter-spacing="-3" text-anchor="start" font-style="italic">RIVAL</text>
-            <rect x="167" y="112" width="76" height="26" rx="4" fill="#EF4444"/>
-            <text x="205" y="131" fill="#FFF" font-family="'Arial Black'" font-weight="900" font-size="15" letter-spacing="6" text-anchor="middle">FIT</text>
-          </svg>
-        </div>
-        <div class="logo-card-info">
-          <h4>Logo Horizontal</h4>
-          <p>Formato apaisado — headers, navbars, banners</p>
-          <code>logos/logo-horizontal.svg</code>
-        </div>
-      </div>
-
-      <!-- Icon only -->
       <div class="logo-card">
-        <div class="logo-card-preview">
-          <svg width="100" height="100" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <rect width="512" height="512" rx="120" fill="#000"/>
-            <g transform="translate(38.4, -40) scale(0.85)">
-              <path d="M160 100H280C360 100 390 160 390 210C390 280 340 310 290 310H220L280 412H360L290 310H300C340 310 420 280 420 190C420 110 360 70 260 70H130L100 442H180L160 100Z" fill="#EF4444"/>
-              <path d="M160 100L145 310H220L235 100H160Z" fill="#DC2626"/>
-            </g>
-            <text x="256" y="460" fill="#FFF" font-family="'Arial Black'" font-weight="900" font-size="110" letter-spacing="4" text-anchor="middle">FIT</text>
-          </svg>
+        <div class="logo-stage dark-stage">
+          <img src="./logos/logo-app-icon.svg" alt="App Icon Oficial" />
         </div>
-        <div class="logo-card-info">
-          <h4>Ícono App</h4>
-          <p>Para app icon, favicon, avatar</p>
-          <code>logos/logo-icon.svg</code>
+        <div class="logo-meta">
+          <div>
+            <h4>App Icon / PWA / Favicon</h4>
+            <p>Icono oficial encapsulado para iOS, Android, PWA y pestañas web.</p>
+          </div>
+          <div class="asset-links">
+            <a class="asset-link" href="./logos/logo-app-icon.svg" download>SVG</a>
+            <a class="asset-link" href="./logos_png/logo-app-icon.png" download>PNG 1024px</a>
+          </div>
         </div>
       </div>
 
-      <!-- Wordmark -->
+      <div class="logo-card span-2">
+        <div class="logo-stage dark-stage">
+          <img src="./logos/logo-horizontal.svg" alt="Logo Horizontal Oscuro" />
+        </div>
+        <div class="logo-meta">
+          <div>
+            <h4>Horizontal (Modo Oscuro)</h4>
+            <p>Uso preferente en barras de navegación, cabeceras de dashboard, Box TV y firmas.</p>
+          </div>
+          <div class="asset-links">
+            <a class="asset-link" href="./logos/logo-horizontal.svg" download>SVG</a>
+            <a class="asset-link" href="./logos_png/logo-horizontal.png" download>PNG 1280×320</a>
+          </div>
+        </div>
+      </div>
+
       <div class="logo-card">
-        <div class="logo-card-preview">
-          <svg width="240" height="60" viewBox="0 0 480 120" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <text x="0" y="88" fill="#FFF" font-family="'Arial Black'" font-weight="900" font-size="88" letter-spacing="-3" text-anchor="start" font-style="italic">RIVAL</text>
-            <text x="322" y="88" fill="#EF4444" font-family="'Arial Black'" font-weight="900" font-size="88" letter-spacing="-3" text-anchor="start" font-style="italic">FIT</text>
-          </svg>
+        <div class="logo-stage dark-stage">
+          <img src="./logos/logo-icon.svg" alt="Emblema R" />
         </div>
-        <div class="logo-card-info">
-          <h4>Wordmark</h4>
-          <p>Solo tipografía — cuando el ícono no cabe</p>
-          <code>logos/logo-wordmark.svg</code>
+        <div class="logo-meta">
+          <div>
+            <h4>Emblema «R» Aislado</h4>
+            <p>Isotipo centrado ópticamente para avatares reducidos y sellos.</p>
+          </div>
+          <div class="asset-links">
+            <a class="asset-link" href="./logos/logo-icon.svg" download>SVG</a>
+            <a class="asset-link" href="./logos_png/logo-icon.png" download>PNG 1024px</a>
+          </div>
         </div>
       </div>
 
+      <div class="logo-card span-2">
+        <div class="logo-stage light-stage">
+          <img src="./logos/logo-horizontal-light.svg" alt="Logo Horizontal Claro" />
+        </div>
+        <div class="logo-meta">
+          <div>
+            <h4>Horizontal (Modo Claro &amp; Documentos)</h4>
+            <p>Para cabeceras en modo claro, propuestas comerciales, facturas y dosieres PDF.</p>
+          </div>
+          <div class="asset-links">
+            <a class="asset-link" href="./logos/logo-horizontal-light.svg" download>SVG</a>
+            <a class="asset-link" href="./logos_png/logo-horizontal-light.png" download>PNG 1280×320</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="logo-card">
+        <div class="logo-stage dark-stage">
+          <img src="./logos/logo-wordmark.svg" alt="Wordmark" />
+        </div>
+        <div class="logo-meta">
+          <div>
+            <h4>Wordmark Tipográfico</h4>
+            <p>Marca denominativa pura para espacios horizontales estrechos.</p>
+          </div>
+          <div class="asset-links">
+            <a class="asset-link" href="./logos/logo-wordmark.svg" download>SVG Oscuro</a>
+            <a class="asset-link" href="./logos/logo-wordmark-light.svg" download>SVG Claro</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="logo-card">
+        <div class="logo-stage dark-stage">
+          <img src="./logos/logo-mono-white.svg" alt="Monocromo Blanco" />
+        </div>
+        <div class="logo-meta">
+          <div>
+            <h4>Monocromo Blanco (Textil / Láser)</h4>
+            <p>1 tinta para serigrafía en ropa oscura, grabado en material de gimnasio y marcas de agua.</p>
+          </div>
+          <div class="asset-links">
+            <a class="asset-link" href="./logos/logo-mono-white.svg" download>SVG</a>
+            <a class="asset-link" href="./logos_png/logo-mono-white.png" download>PNG 1024px</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="logo-card">
+        <div class="logo-stage light-stage">
+          <img src="./logos/logo-mono-black.svg" alt="Monocromo Negro" />
+        </div>
+        <div class="logo-meta">
+          <div>
+            <h4>Monocromo Negro (Impresión / Sellos)</h4>
+            <p>1 tinta para contratos, etiquetas técnicas, bordados sobre prendas claras y láser.</p>
+          </div>
+          <div class="asset-links">
+            <a class="asset-link" href="./logos/logo-mono-black.svg" download>SVG</a>
+            <a class="asset-link" href="./logos_png/logo-mono-black.png" download>PNG 1024px</a>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
-</div>
+</section>
 
-<!-- ══════════════════════════════════════════
-     COLORES
-══════════════════════════════════════════ -->
-<div class="section">
+<!-- 03 · PALETA DE COLOR -->
+<section class="section" id="colores">
   <div class="container">
-    <div class="section-label">02 · Colores</div>
-    <div class="section-title">Paleta de Color</div>
+    <div class="section-header">
+      <span class="eyebrow">03 · Arquitectura Cromática Dual</span>
+      <h2 class="section-title">Tokens Oficiales (Haz clic para copiar)</h2>
+      <p class="section-desc">
+        Paleta sincronizada con <code>app/globals.css</code>. Haz clic en cualquier tarjeta para copiar su código HEX al portapapeles.
+      </p>
+    </div>
 
-    <div class="color-group">
-      <h3>Marca Principal</h3>
-      <div class="color-swatches">
-        <div class="swatch">
-          <div class="swatch-color" style="background:#EF4444"></div>
-          <div class="swatch-info">
+    <div class="palette-block">
+      <h3>Núcleo de Marca</h3>
+      <div class="swatch-grid">
+        <button type="button" class="swatch" data-copy="#EF4444">
+          <div class="swatch-chip" style="background:#EF4444"></div>
+          <div class="swatch-body">
             <div class="swatch-name">Brand Red</div>
             <div class="swatch-hex">#EF4444</div>
-            <div class="swatch-usage">Color primario, CTAs, botones, acentos</div>
+            <div class="swatch-var">--rf-brand-red</div>
+            <div class="swatch-desc">CTAs primarios, acentos borde izquierdo e indicadores clave.</div>
           </div>
-        </div>
-        <div class="swatch">
-          <div class="swatch-color" style="background:#DC2626"></div>
-          <div class="swatch-info">
+        </button>
+        <button type="button" class="swatch" data-copy="#DC2626">
+          <div class="swatch-chip" style="background:#DC2626"></div>
+          <div class="swatch-body">
             <div class="swatch-name">Brand Accent</div>
             <div class="swatch-hex">#DC2626</div>
-            <div class="swatch-usage">Hover states, logo depth</div>
+            <div class="swatch-var">--rf-brand-accent</div>
+            <div class="swatch-desc">Hover de botones, pliegue del emblema R y rojo sobre blanco.</div>
           </div>
-        </div>
-        <div class="swatch">
-          <div class="swatch-color" style="background:#991B1B"></div>
-          <div class="swatch-info">
+        </button>
+        <button type="button" class="swatch" data-copy="#991B1B">
+          <div class="swatch-chip" style="background:#991B1B"></div>
+          <div class="swatch-body">
             <div class="swatch-name">Brand Deep</div>
             <div class="swatch-hex">#991B1B</div>
-            <div class="swatch-usage">Sombras, inner shadow del logo</div>
+            <div class="swatch-var">--rf-brand-deep</div>
+            <div class="swatch-desc">Profundidad estructural y estados activos presionados.</div>
           </div>
-        </div>
+        </button>
       </div>
     </div>
 
-    <div class="color-group">
-      <h3>Fondos</h3>
-      <div class="color-swatches">
-        <div class="swatch">
-          <div class="swatch-color" style="background:#000000; border:1px solid #1F2937"></div>
-          <div class="swatch-info">
-            <div class="swatch-name">Black Base</div>
+    <div class="palette-block">
+      <h3>Superficies Modo Oscuro vs Modo Claro</h3>
+      <div class="swatch-grid">
+        <button type="button" class="swatch" data-copy="#000000">
+          <div class="swatch-chip" style="background:#000000"></div>
+          <div class="swatch-body">
+            <div class="swatch-name">Dark Base</div>
             <div class="swatch-hex">#000000</div>
-            <div class="swatch-usage">Fondo raíz de la app</div>
+            <div class="swatch-var">--background (dark)</div>
+            <div class="swatch-desc">Lienzo principal en modo oscuro.</div>
           </div>
-        </div>
-        <div class="swatch">
-          <div class="swatch-color" style="background:#0A0A0A; border:1px solid #1F2937"></div>
-          <div class="swatch-info">
-            <div class="swatch-name">Surface</div>
+        </button>
+        <button type="button" class="swatch" data-copy="#0A0A0A">
+          <div class="swatch-chip" style="background:#0A0A0A"></div>
+          <div class="swatch-body">
+            <div class="swatch-name">Dark Card</div>
             <div class="swatch-hex">#0A0A0A</div>
-            <div class="swatch-usage">Tarjetas, modales, sidebar</div>
+            <div class="swatch-var">--card (dark)</div>
+            <div class="swatch-desc">Tarjetas, paneles y modales oscuros.</div>
           </div>
-        </div>
-        <div class="swatch">
-          <div class="swatch-color" style="background:#111111; border:1px solid #1F2937"></div>
-          <div class="swatch-info">
-            <div class="swatch-name">Card</div>
-            <div class="swatch-hex">#111111</div>
-            <div class="swatch-usage">Cards de contenido</div>
+        </button>
+        <button type="button" class="swatch" data-copy="#1A1A1A">
+          <div class="swatch-chip" style="background:#1A1A1A"></div>
+          <div class="swatch-body">
+            <div class="swatch-name">Dark Muted</div>
+            <div class="swatch-hex">#1A1A1A</div>
+            <div class="swatch-var">--muted (dark)</div>
+            <div class="swatch-desc">Superficies secundarias y controles neutros.</div>
           </div>
-        </div>
-        <div class="swatch">
-          <div class="swatch-color" style="background:#1F2937"></div>
-          <div class="swatch-info">
-            <div class="swatch-name">Brand Gray</div>
-            <div class="swatch-hex">#1F2937</div>
-            <div class="swatch-usage">Secciones secundarias</div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <div class="color-group">
-      <h3>Texto</h3>
-      <div class="color-swatches">
-        <div class="swatch">
-          <div class="swatch-color" style="background:#FFFFFF"></div>
-          <div class="swatch-info">
-            <div class="swatch-name">White</div>
+        </button>
+        <button type="button" class="swatch" data-copy="#FFFFFF">
+          <div class="swatch-chip" style="background:#FFFFFF"></div>
+          <div class="swatch-body">
+            <div class="swatch-name">Light Base &amp; Card</div>
             <div class="swatch-hex">#FFFFFF</div>
-            <div class="swatch-usage">Títulos y texto principal</div>
+            <div class="swatch-var">--background (light)</div>
+            <div class="swatch-desc">Superficie limpia con borde #E2E8F0.</div>
           </div>
-        </div>
-        <div class="swatch">
-          <div class="swatch-color" style="background:#D1D5DB"></div>
-          <div class="swatch-info">
-            <div class="swatch-name">Gray 300</div>
-            <div class="swatch-hex">#D1D5DB</div>
-            <div class="swatch-usage">Subtítulos</div>
+        </button>
+        <button type="button" class="swatch" data-copy="#0F172A">
+          <div class="swatch-chip" style="background:#0F172A"></div>
+          <div class="swatch-body">
+            <div class="swatch-name">Light Foreground</div>
+            <div class="swatch-hex">#0F172A</div>
+            <div class="swatch-var">--foreground (light)</div>
+            <div class="swatch-desc">Texto Slate-900 de máxima legibilidad.</div>
           </div>
-        </div>
-        <div class="swatch">
-          <div class="swatch-color" style="background:#9CA3AF"></div>
-          <div class="swatch-info">
-            <div class="swatch-name">Gray 400</div>
-            <div class="swatch-hex">#9CA3AF</div>
-            <div class="swatch-usage">Texto de apoyo</div>
+        </button>
+        <button type="button" class="swatch" data-copy="#E2E8F0">
+          <div class="swatch-chip" style="background:#E2E8F0"></div>
+          <div class="swatch-body">
+            <div class="swatch-name">Light Border</div>
+            <div class="swatch-hex">#E2E8F0</div>
+            <div class="swatch-var">--border (light)</div>
+            <div class="swatch-desc">Divisor estructural Slate-200 en modo claro.</div>
           </div>
-        </div>
-        <div class="swatch">
-          <div class="swatch-color" style="background:#4B5563"></div>
-          <div class="swatch-info">
-            <div class="swatch-name">Gray 600</div>
-            <div class="swatch-hex">#4B5563</div>
-            <div class="swatch-usage">Texto desactivado</div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <div class="color-group">
-      <h3>Semánticos</h3>
-      <div class="color-swatches">
-        <div class="swatch">
-          <div class="swatch-color" style="background:#22C55E"></div>
-          <div class="swatch-info">
-            <div class="swatch-name">Success</div>
-            <div class="swatch-hex">#22C55E</div>
-            <div class="swatch-usage">Confirmaciones, estados activos</div>
-          </div>
-        </div>
-        <div class="swatch">
-          <div class="swatch-color" style="background:#F59E0B"></div>
-          <div class="swatch-info">
-            <div class="swatch-name">Warning</div>
-            <div class="swatch-hex">#F59E0B</div>
-            <div class="swatch-usage">Alertas, estados pendientes</div>
-          </div>
-        </div>
-        <div class="swatch">
-          <div class="swatch-color" style="background:#3B82F6"></div>
-          <div class="swatch-info">
-            <div class="swatch-name">Info · Official</div>
-            <div class="swatch-hex">#3B82F6</div>
-            <div class="swatch-usage">Cuenta oficial, información</div>
-          </div>
-        </div>
+        </button>
       </div>
     </div>
   </div>
-</div>
+</section>
 
-<!-- ══════════════════════════════════════════
-     TIPOGRAFÍA
-══════════════════════════════════════════ -->
-<div class="section">
+<!-- 04 · TIPOGRAFÍA -->
+<section class="section" id="tipografia">
   <div class="container">
-    <div class="section-label">03 · Tipografía</div>
-    <div class="section-title">Sistema Tipográfico</div>
-
-    <div class="type-sample">
-      <div class="type-label">Heading — Font Heading · 900 · Italic · Uppercase</div>
-      <div class="type-heading">RIVAL<span style="color:#EF4444">FIT</span></div>
+    <div class="section-header">
+      <span class="eyebrow">04 · Sistema Tipográfico</span>
+      <h2 class="section-title">Tríada Tipográfica Oficial</h2>
+      <p class="section-desc">
+        Cargada mediante <code>next/font/google</code> en <code>app/layout.tsx</code> para cero bloqueo de renderizado.
+      </p>
     </div>
 
-    <div class="type-sample">
-      <div class="type-label">Subheading — 900 · Italic</div>
-      <div class="type-subheading">Entrena Sin Límites</div>
-    </div>
-
-    <div class="type-sample">
-      <div class="type-label">Body — Regular · 400–600</div>
-      <div class="type-body">La plataforma deportiva que conecta atletas, centros de entrenamiento y competiciones en un solo ecosistema. Diseñada para quienes no se conforman con lo ordinario.</div>
-    </div>
-
-    <div class="type-sample">
-      <div class="type-label">Labels & Tags — 700 · Uppercase · Letter-spacing</div>
-      <div style="display:flex; gap:12px; align-items:center; flex-wrap:wrap; margin-top:8px">
-        <span class="type-tag">LEYENDAS</span>
-        <span class="type-tag">GLADIADORES</span>
-        <span class="type-tag" style="border-color:rgba(59,130,246,0.3);background:rgba(59,130,246,0.1);color:#3B82F6">CUENTA OFICIAL</span>
-        <span class="type-small">CROSS TRAINING · LVL 12</span>
+    <div class="font-cards">
+      <div class="font-card">
+        <span class="pillar-code">DISPLAY &amp; TITULARES · --font-heading</span>
+        <div class="font-sample-heading">Chakra Petch</div>
+        <p style="font-size:13px;color:var(--rf-text-muted)">
+          Usada en mayúsculas e itálica (600/700) para cabeceras de sección, nombres de centros, cifras ejecutivas y títulos de impacto.
+        </p>
+      </div>
+      <div class="font-card">
+        <span class="pillar-code">INTERFAZ &amp; LECTURA · --font-sans</span>
+        <div class="font-sample-sans">Space Grotesk</div>
+        <p style="font-size:13px;color:var(--rf-text-muted)">
+          Geométrica, limpia y contemporánea (400–700). Empleada en menús, formularios, tablas, mensajes y párrafos descriptivos.
+        </p>
+      </div>
+      <div class="font-card">
+        <span class="pillar-code">DATOS &amp; TELEMETRÍA · --font-mono</span>
+        <div class="font-sample-mono">JetBrains Mono 98.4%</div>
+        <p style="font-size:13px;color:var(--rf-text-muted)">
+          Con <code>tabular-nums</code> para cronómetros WOD, precios (€), horarios, porcentajes, etiquetas de categoría y estados.
+        </p>
       </div>
     </div>
 
-    <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-top:24px">
-      <div class="font-spec">
-        <h4>Font Heading</h4>
-        <p>Titulares, nombres de usuario, scores, botones CTA</p>
-        <code>font-weight: 900 · font-style: italic · text-transform: uppercase</code>
-        <code>font-family: var(--font-heading), Arial Black, Impact</code>
-      </div>
-      <div class="font-spec">
-        <h4>Font Sans</h4>
-        <p>Texto de interfaz, descripciones, etiquetas, navegación</p>
-        <code>font-weight: 400 / 600 / 700 · Normal</code>
-        <code>font-family: var(--font-sans), system-ui, sans-serif</code>
-      </div>
-    </div>
-
-    <!-- Scale -->
-    <div style="margin-top:32px; background:var(--card); border:1px solid var(--border); border-radius:20px; padding:32px;">
-      <div class="type-label" style="margin-bottom:24px">Escala Tipográfica</div>
-      <div style="display:flex; flex-direction:column; gap:16px;">
-        <div style="display:flex;align-items:baseline;gap:16px;border-bottom:1px solid var(--border);padding-bottom:16px"><span style="color:var(--muted);font-size:10px;width:60px;flex-shrink:0">10px</span><span style="font-size:10px;font-weight:700;letter-spacing:3px;text-transform:uppercase">LABEL · UI · TRACKING</span></div>
-        <div style="display:flex;align-items:baseline;gap:16px;border-bottom:1px solid var(--border);padding-bottom:16px"><span style="color:var(--muted);font-size:10px;width:60px;flex-shrink:0">12px</span><span style="font-size:12px">Texto pequeño, metadatos, timestamps</span></div>
-        <div style="display:flex;align-items:baseline;gap:16px;border-bottom:1px solid var(--border);padding-bottom:16px"><span style="color:var(--muted);font-size:10px;width:60px;flex-shrink:0">14px</span><span style="font-size:14px">Texto de interfaz principal, descripciones</span></div>
-        <div style="display:flex;align-items:baseline;gap:16px;border-bottom:1px solid var(--border);padding-bottom:16px"><span style="color:var(--muted);font-size:10px;width:60px;flex-shrink:0">24px</span><span style="font-size:24px;font-weight:700;font-style:italic;text-transform:uppercase">Subtítulos de sección</span></div>
-        <div style="display:flex;align-items:baseline;gap:16px;border-bottom:1px solid var(--border);padding-bottom:16px"><span style="color:var(--muted);font-size:10px;width:60px;flex-shrink:0">36px</span><span style="font-size:36px;font-weight:900;font-style:italic;text-transform:uppercase">Títulos de página</span></div>
-        <div style="display:flex;align-items:baseline;gap:16px"><span style="color:var(--muted);font-size:10px;width:60px;flex-shrink:0">64px+</span><span style="font-size:52px;font-weight:900;font-style:italic;text-transform:uppercase;letter-spacing:-2px">Hero</span></div>
-      </div>
-    </div>
+    <table class="type-table">
+      <thead>
+        <tr>
+          <th>Nivel</th>
+          <th>Fuente</th>
+          <th>Tamaño / Peso</th>
+          <th>Ejemplo en vivo</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>Display / Hero</code></td>
+          <td>Chakra Petch Italic</td>
+          <td>48px · 700 · Uppercase</td>
+          <td><span style="font-family:var(--rf-font-heading);font-size:28px;font-weight:700;font-style:italic;text-transform:uppercase">DOMINA EL TERRENO</span></td>
+        </tr>
+        <tr>
+          <td><code>Page Title</code></td>
+          <td>Chakra Petch Italic</td>
+          <td>30px · 700 · Uppercase</td>
+          <td><span style="font-family:var(--rf-font-heading);font-size:22px;font-weight:700;font-style:italic;text-transform:uppercase">RIVAL <span style="color:var(--rf-brand-red)">COMMAND</span></span></td>
+        </tr>
+        <tr>
+          <td><code>Body UI</code></td>
+          <td>Space Grotesk</td>
+          <td>14px · 400–600</td>
+          <td>Gestiona horarios, atletas, membresías y métricas reales desde un único lugar.</td>
+        </tr>
+        <tr>
+          <td><code>Telemetry / Eyebrow</code></td>
+          <td>JetBrains Mono</td>
+          <td>10px · 700 · +0.14em</td>
+          <td><span style="font-family:var(--rf-font-mono);font-size:11px;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;color:var(--rf-brand-red)">MRR REAL · €12.338 · +14D</span></td>
+        </tr>
+      </tbody>
+    </table>
   </div>
-</div>
+</section>
 
-<!-- ══════════════════════════════════════════
-     REGLAS DE USO
-══════════════════════════════════════════ -->
-<div class="section">
+<!-- 05 · ESTÁNDAR UI TÁCTICO-EDITORIAL -->
+<section class="section" id="ui-tactico">
   <div class="container">
-    <div class="section-label">04 · Uso del Logo</div>
-    <div class="section-title">Reglas de Aplicación</div>
+    <div class="section-header">
+      <span class="eyebrow">05 · Reglas de Producto &amp; Anti-Patrones</span>
+      <h2 class="section-title">Identidad Propia vs Plantillas Genéricas</h2>
+      <p class="section-desc">
+        RivalFit nunca utiliza estética genérica de plantillas autogeneradas. Nuestras superficies son arquitectónicas, sobrias y funcionales tanto en modo oscuro como en modo claro.
+      </p>
+    </div>
 
-    <div class="rules">
-      <div class="rule-card do">
-        <h4>✓ Correcto</h4>
-        <ul>
-          <li>Usar el logo en fondos oscuros (negro, gris oscuro)</li>
-          <li>Mantener espacio libre mínimo de 1× altura del logo</li>
-          <li>Usar el wordmark cuando el espacio es muy reducido</li>
-          <li>Usar el ícono cuadrado para app icon y favicon</li>
-          <li>Usar la versión horizontal en headers y navbars</li>
-          <li>El rojo del logo es siempre #EF4444 o #DC2626</li>
-          <li>RIVAL en blanco sobre fondo oscuro, en negro sobre fondo claro</li>
+    <div class="compare-grid">
+      <div class="compare-panel good">
+        <span class="compare-badge">Estándar Oficial RivalFit</span>
+        <div class="rf-specimen-plan">
+          <div>
+            <div style="font-family:var(--rf-font-heading);font-weight:700;font-size:13px;text-transform:uppercase">Plan Starter</div>
+            <div style="font-family:var(--rf-font-mono);font-size:11px;color:var(--rf-text-muted)">Hasta 80 socios</div>
+          </div>
+          <span style="font-family:var(--rf-font-mono);font-size:10px;font-weight:700;color:var(--rf-brand-red);text-transform:uppercase">Gestionar →</span>
+        </div>
+        <div>
+          <span class="rf-specimen-presence"><span class="rf-dot"></span> 4 en línea</span>
+        </div>
+        <ul style="font-size:13px;color:var(--rf-text-muted);padding-left:18px;line-height:1.7">
+          <li>Acento editorial izquierdo de 2px (<code>border-l-2 border-brand-red</code>).</li>
+          <li>Esquinas arquitectónicas precisas (<code>4px</code> en etiquetas, <code>8px–12px</code> en controles, <code>16px</code> en tarjetas).</li>
+          <li>Iconografía vectorial limpia (Lucide) y nombres de plan humanos.</li>
+          <li>Contraste verificado en Modo Oscuro y Modo Claro usando tokens semánticos.</li>
         </ul>
       </div>
-      <div class="rule-card dont">
-        <h4>✗ Incorrecto</h4>
-        <ul>
-          <li>No cambiar los colores del logo</li>
-          <li>No estirar ni deformar el logo</li>
-          <li>No rotar el logo</li>
-          <li>No aplicar efectos: sombras drop-shadow, outlines, gradientes</li>
-          <li>No colocar sobre fondos con baja contraste</li>
-          <li>No usar RIVAL en rojo o FIT en blanco (invertir colores)</li>
-          <li>No separar el ícono R del texto en comunicaciones formales</li>
+
+      <div class="compare-panel bad">
+        <span class="compare-badge">Prohibido en RivalFit</span>
+        <div class="bad-tier-box">
+          ● TIER // 02 &nbsp; [80 MÁX] &nbsp; ✨ Mejorar Plan →
+        </div>
+        <div>
+          <span class="bad-pill-green">● ONLINE</span>
+        </div>
+        <ul style="font-size:13px;color:var(--rf-text-muted);padding-left:18px;line-height:1.7">
+          <li>Píldoras <code>rounded-full</code> verde o ámbar neón con resplandor y <code>animate-ping</code>.</li>
+          <li>Iconos de destellos (<code>✨ Sparkles</code>) o emojis infantiles (📍, 🎁, 🏋️) en cabeceras ejecutivas.</li>
+          <li>Jerga sci-fi artificial como <code>TIER // 01</code> o <code>Sincronizando protocolos</code>.</li>
+          <li>Colores fijos <code>text-white</code> sobre tarjetas sin soporte de Modo Claro.</li>
         </ul>
       </div>
     </div>
   </div>
-</div>
+</section>
 
-<!-- ══════════════════════════════════════════
-     VOZ DE MARCA
-══════════════════════════════════════════ -->
-<div class="section">
+<!-- 06 · FORMATOS DE PRODUCCIÓN -->
+<section class="section" id="formatos">
   <div class="container">
-    <div class="section-label">05 · Personalidad</div>
-    <div class="section-title">Voz de Marca</div>
+    <div class="section-header">
+      <span class="eyebrow">06 · Especificaciones de Exportación</span>
+      <h2 class="section-title">Formatos Digitales, Sala &amp; Textil</h2>
+    </div>
 
-    <div class="voice-grid">
-      <div class="voice-card">
-        <h4>Intenso</h4>
-        <p>RivalFit habla con energía y determinación. Cada palabra tiene peso. No hay espacio para la mediocridad. La plataforma exige, motiva y empuja al límite.</p>
+    <div class="specs-grid">
+      <div class="spec-card">
+        <div class="spec-ratio">1024²</div>
+        <div class="spec-name">App Icon Maestro</div>
+        <div class="spec-dim">1024 × 1024 px · PNG / SVG</div>
       </div>
-      <div class="voice-card">
-        <h4>Competitivo</h4>
-        <p>Todo es una competición. Los usuarios son atletas, gladiadores, leyendas. El lenguaje refleja la rivalidad sana que impulsa el rendimiento al máximo nivel.</p>
+      <div class="spec-card">
+        <div class="spec-ratio">512² / 192²</div>
+        <div class="spec-name">PWA &amp; Android</div>
+        <div class="spec-dim">icon-512.png · icon-192.png</div>
       </div>
-      <div class="voice-card">
-        <h4>Directo</h4>
-        <p>Sin rodeos. Los mensajes son cortos, impactantes y al grano. El atleta no tiene tiempo para parrafadas — necesita acción, información y motivación en segundos.</p>
+      <div class="spec-card">
+        <div class="spec-ratio">16:9</div>
+        <div class="spec-name">Pantalla Box TV</div>
+        <div class="spec-dim">1920 × 1080 / 3840 × 2160 px</div>
       </div>
-      <div class="voice-card">
-        <h4>Técnico</h4>
-        <p>RivalFit conoce el deporte. WOD, PR, AMRAP, EMOM, OCR, HYROX — la plataforma habla el idioma del atleta sin explicar lo obvio.</p>
+      <div class="spec-card">
+        <div class="spec-ratio">1200×630</div>
+        <div class="spec-name">Open Graph / Social Share</div>
+        <div class="spec-dim">1.91:1 · Web &amp; WhatsApp</div>
       </div>
-      <div class="voice-card">
-        <h4>Comunidad</h4>
-        <p>Aunque el tono es duro, la base es la comunidad. Los rivales se respetan. Los duelos tienen fair play. La plataforma construye atletas, no solo registros.</p>
+      <div class="spec-card">
+        <div class="spec-ratio">4:5 / 9:16</div>
+        <div class="spec-name">Feed &amp; Reels</div>
+        <div class="spec-dim">1080 × 1350 · 1080 × 1920 px</div>
       </div>
-      <div class="voice-card">
-        <h4>Auténtico</h4>
-        <p>No hay filtros en RivalFit. Los datos son reales, los records son verificados, el esfuerzo se muestra sin editar. La autenticidad es el núcleo de la marca.</p>
+      <div class="spec-card">
+        <div class="spec-ratio">1 Tinta</div>
+        <div class="spec-name">Serigrafía &amp; Grabado Láser</div>
+        <div class="spec-dim">logo-mono-white / black.svg</div>
       </div>
     </div>
   </div>
-</div>
+</section>
 
-<!-- ══════════════════════════════════════════
-     FORMATOS SOCIALES
-══════════════════════════════════════════ -->
-<div class="section">
-  <div class="container">
-    <div class="section-label">06 · Formatos Digitales</div>
-    <div class="section-title">Tamaños Estándar</div>
-
-    <div class="social-grid">
-      <div class="social-card">
-        <div class="size">512²</div>
-        <div class="name">App Icon</div>
-        <div class="dims">512 × 512 px</div>
-      </div>
-      <div class="social-card">
-        <div class="size">1:1</div>
-        <div class="name">Instagram Post</div>
-        <div class="dims">1080 × 1080 px</div>
-      </div>
-      <div class="social-card">
-        <div class="size">9:16</div>
-        <div class="name">Stories / Reels</div>
-        <div class="dims">1080 × 1920 px</div>
-      </div>
-      <div class="social-card">
-        <div class="size">4:5</div>
-        <div class="name">Feed Portrait</div>
-        <div class="dims">1080 × 1350 px</div>
-      </div>
-      <div class="social-card">
-        <div class="size">16:9</div>
-        <div class="name">Banner / Cover</div>
-        <div class="dims">1920 × 1080 px</div>
-      </div>
-      <div class="social-card">
-        <div class="size">OG</div>
-        <div class="name">Open Graph</div>
-        <div class="dims">1200 × 630 px</div>
-      </div>
-      <div class="social-card">
-        <div class="size">32²</div>
-        <div class="name">Favicon</div>
-        <div class="dims">32 × 32 px</div>
-      </div>
-      <div class="social-card">
-        <div class="size">PWA</div>
-        <div class="name">PWA Icons</div>
-        <div class="dims">192 × 192 · 512 × 512</div>
-      </div>
-    </div>
-  </div>
-</div>
-
-<!-- FOOTER -->
 <footer>
   <div class="container">
-    <p>© 2024–2025 <span>RivalFit</span> · Todos los derechos reservados · Documento de uso interno</p>
-    <p style="margin-top:8px">Versión 1.0 · Identidad Visual Oficial</p>
+    RIVALFIT · MANUAL OFICIAL DE IDENTIDAD VISUAL &amp; SISTEMA DE DISEÑO v2.0 · 2026
   </div>
 </footer>
 
+<div id="copy-toast" class="copy-toast">Copiado</div>
+
+<script>
+  const toggleBtn = document.getElementById('theme-toggle');
+  const navLogo = document.getElementById('nav-logo');
+  const root = document.documentElement;
+
+  toggleBtn.addEventListener('click', () => {
+    const isLight = root.getAttribute('data-theme') === 'light';
+    const next = isLight ? 'dark' : 'light';
+    root.setAttribute('data-theme', next);
+    toggleBtn.textContent = next === 'light' ? 'Cambiar a Modo Oscuro' : 'Cambiar a Modo Claro';
+    navLogo.src = next === 'light' ? './logos/logo-horizontal-light.svg' : './logos/logo-horizontal.svg';
+  });
+
+  const toast = document.getElementById('copy-toast');
+  let toastTimer = null;
+  document.querySelectorAll('[data-copy]').forEach((el) => {
+    el.addEventListener('click', async () => {
+      const val = el.getAttribute('data-copy');
+      try {
+        await navigator.clipboard.writeText(val);
+        toast.textContent = 'Copiado al portapapeles: ' + val;
+        toast.classList.add('visible');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toast.classList.remove('visible'), 2000);
+      } catch {}
+    });
+  });
+</script>
 </body>
 </html>
