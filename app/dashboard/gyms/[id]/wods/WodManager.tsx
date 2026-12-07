@@ -618,9 +618,12 @@ export default function WodManager({ centerId, initialPosts, center, userRole }:
             <div className="lg:col-span-1">
                 <div className="bg-card border border-border rounded-2xl p-4 sm:p-6 sticky top-8">
                     <div className="flex items-center justify-between mb-4">
-                        <h3 className="text-lg font-black text-foreground italic uppercase">{editingId ? 'Edit WOD' : 'Publish WOD'}</h3>
+                        <div>
+                            <h3 className="text-lg font-black text-foreground italic uppercase">{editingId ? 'Editar Entrenamiento' : 'Nuevo Entrenamiento'}</h3>
+                            {!editingId && <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest mt-0.5">Publica el WOD del día</p>}
+                        </div>
                         {editingId && (
-                            <button onClick={resetForm} className="text-xs text-brand-red font-bold uppercase hover:underline">Cancel</button>
+                            <button onClick={resetForm} className="text-xs text-brand-red font-bold uppercase hover:underline">Cancelar</button>
                         )}
                     </div>
 
@@ -629,7 +632,7 @@ export default function WodManager({ centerId, initialPosts, center, userRole }:
                         {/* Section 0: Title */}
                         <div className="space-y-2">
                             <div className="flex items-center justify-between">
-                                <label className="text-xs font-bold text-brand-red uppercase tracking-widest">WOD Title</label>
+                                <label className="text-xs font-bold text-brand-red uppercase tracking-widest">Título del Entrenamiento</label>
                                 <div className="relative">
                                     <button
                                         type="button"
@@ -685,11 +688,11 @@ export default function WodManager({ centerId, initialPosts, center, userRole }:
 
                         {/* Section 1: Warm Up */}
                         <div className="space-y-2">
-                            <label className="text-xs font-bold text-brand-red uppercase tracking-widest">Warm Up</label>
+                            <label className="text-xs font-bold text-brand-red uppercase tracking-widest">Calentamiento</label>
                             <textarea
                                 value={warmup}
                                 onChange={(e) => setWarmup(e.target.value)}
-                                placeholder="Warm up details..."
+                                placeholder="Describe el calentamiento y movilización inicial..."
                                 className="w-full h-24 bg-background border border-border rounded-xl p-3 text-foreground focus:border-brand-red outline-none text-sm resize-none transition-colors"
                             />
                         </div>
@@ -880,7 +883,7 @@ export default function WodManager({ centerId, initialPosts, center, userRole }:
                                                 (!block.mode || block.mode === 'text') ? "bg-muted text-foreground" : "text-muted-foreground hover:text-foreground"
                                             )}
                                         >
-                                            Text
+                                            Texto
                                         </button>
                                         <button
                                             type="button"
@@ -890,7 +893,7 @@ export default function WodManager({ centerId, initialPosts, center, userRole }:
                                                 block.mode === 'builder' ? "bg-brand-red text-white" : "text-muted-foreground hover:text-foreground"
                                             )}
                                         >
-                                            Builder
+                                            Constructor
                                         </button>
                                     </div>
                                 </div>
@@ -899,7 +902,7 @@ export default function WodManager({ centerId, initialPosts, center, userRole }:
                                     <textarea
                                         value={block.content}
                                         onChange={(e) => updateBlock(index, { content: e.target.value })}
-                                        placeholder="Workout details..."
+                                        placeholder="Describe los ejercicios de este bloque..."
                                         className="w-full h-32 bg-background border border-border rounded-lg p-3 text-foreground text-sm resize-none outline-none focus:border-brand-red font-heading font-medium tracking-tight"
                                     />
                                 ) : (
@@ -1076,7 +1079,7 @@ export default function WodManager({ centerId, initialPosts, center, userRole }:
                                 <div className="pt-2 border-t border-border">
                                     <div className="flex items-center gap-2 mb-2">
                                         <label className="cursor-pointer flex items-center gap-1.5 text-[10px] font-bold text-muted-foreground uppercase tracking-wide hover:text-foreground transition-colors">
-                                            <ImageIcon className="w-3 h-3" /> Attach Media (Entire Block)
+                                            <ImageIcon className="w-3 h-3" /> Adjuntar Media (Bloque Completo)
                                             <input
                                                 type="file"
                                                 multiple
@@ -1159,12 +1162,12 @@ export default function WodManager({ centerId, initialPosts, center, userRole }:
                         <div className="bg-brand-red/5 border border-brand-red/20 rounded-2xl p-4 space-y-4">
                             <div className="flex items-center gap-2 text-foreground">
                                 <Trophy className="w-4 h-4 text-brand-red" />
-                                <span className="text-xs font-black uppercase italic tracking-tighter">WOD Summary & Goal</span>
+                                <span className="text-xs font-black uppercase italic tracking-tighter">Resumen y Objetivo del WOD</span>
                             </div>
 
                             <div className="grid grid-cols-2 gap-3">
                                 <div className="space-y-1">
-                                    <label className="text-[10px] font-bold text-muted-foreground uppercase">Estimated Time</label>
+                                    <label className="text-[10px] font-bold text-muted-foreground uppercase">Tiempo Estimado</label>
                                     <input
                                         type="text"
                                         value={summary.totalTime}
@@ -1174,7 +1177,7 @@ export default function WodManager({ centerId, initialPosts, center, userRole }:
                                     />
                                 </div>
                                 <div className="space-y-1">
-                                    <label className="text-[10px] font-bold text-muted-foreground uppercase">Score Type</label>
+                                    <label className="text-[10px] font-bold text-muted-foreground uppercase">Tipo de Puntuación</label>
                                     <select
                                         value={summary.scoreType}
                                         onChange={(e) => setSummary({ ...summary, scoreType: e.target.value as any })}
@@ -1191,7 +1194,7 @@ export default function WodManager({ centerId, initialPosts, center, userRole }:
                             </div>
 
                             <div className="space-y-1">
-                                <label className="text-[10px] font-bold text-muted-foreground uppercase">Score Label / Target</label>
+                                <label className="text-[10px] font-bold text-muted-foreground uppercase">Objetivo / Target del Día</label>
                                 <input
                                     type="text"
                                     value={summary.scoreLabel}
@@ -1256,9 +1259,13 @@ export default function WodManager({ centerId, initialPosts, center, userRole }:
                             <button
                                 type="submit"
                                 disabled={isPosting}
-                                className="w-full bg-brand-red text-white py-3 rounded-xl text-xs font-black uppercase tracking-widest hover:bg-red-600 transition-all disabled:opacity-50"
+                                className="w-full bg-brand-red text-white py-3.5 rounded-xl text-xs font-black uppercase tracking-widest hover:bg-red-600 transition-all disabled:opacity-50 flex items-center justify-center gap-2"
                             >
-                                {isPosting ? 'Saving...' : (editingId ? 'Save Changes' : 'Publish WOD')}
+                                {isPosting ? (
+                                    <><div className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />{editingId ? 'Guardando...' : 'Publicando...'}</>
+                                ) : (
+                                    <>{editingId ? 'Guardar Cambios' : 'Publicar Entrenamiento'}</>
+                                )}
                             </button>
                         </div>
                     </form>
@@ -1297,21 +1304,45 @@ export default function WodManager({ centerId, initialPosts, center, userRole }:
                                             )}
                                         </div>
                                         <div className="min-w-0 flex-1">
-                                            <div className="flex items-center gap-2 mb-0.5 flex-wrap min-w-0">
-                                                <h4 className="text-foreground font-black italic uppercase text-sm sm:text-base tracking-tighter truncate min-w-0">
-                                                    <span className="hidden sm:inline">ENTRENAMIENTO - </span>{new Date(post.scheduled_for || post.created_at).toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' })}
+                                            <div className="flex items-center gap-2 mb-1 flex-wrap min-w-0">
+                                                <h4 className="text-foreground font-black italic uppercase text-sm sm:text-base tracking-tighter min-w-0">
+                                                    {wodData.title
+                                                        ? <span className="text-brand-red">{wodData.title}</span>
+                                                        : <span className="capitalize">{new Date(post.scheduled_for || post.created_at).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'short' })}</span>
+                                                    }
                                                 </h4>
                                                 {isFuture && (
-                                                    <span className="flex items-center gap-1.5 bg-brand-red text-white text-[8px] font-black italic px-2.5 py-1 rounded-lg shadow-lg shadow-brand-red/20 border border-white/10">
+                                                    <span className="flex items-center gap-1.5 bg-brand-red text-white text-[8px] font-black italic px-2.5 py-1 rounded-lg shadow-lg shadow-brand-red/20 border border-white/10 shrink-0">
                                                         <Clock className="w-2.5 h-2.5" />
                                                         PROGRAMADO
                                                     </span>
                                                 )}
                                             </div>
-                                            <p className="text-[10px] text-muted-foreground font-bold tracking-widest uppercase flex items-center gap-2">
-                                                {post.post_as_center ? (center?.name || 'Centro') : (post.author?.full_name || 'Coach')}
-                                                {isFuture && <span>• {new Date(post.scheduled_for).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}hs</span>}
-                                            </p>
+                                            <div className="flex items-center gap-2 flex-wrap">
+                                                <p className="text-[10px] text-muted-foreground font-bold tracking-widest uppercase">
+                                                    {!wodData.title && <span className="hidden sm:inline">ENTRENAMIENTO · </span>}
+                                                    {post.post_as_center ? (center?.name || 'Centro') : (post.author?.full_name || 'Coach')}
+                                                    {isFuture && <span suppressHydrationWarning> · {new Date(post.scheduled_for).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}hs</span>}
+                                                </p>
+                                                {wodData.blocks?.length > 0 && (
+                                                    <div className="flex items-center gap-1 flex-wrap">
+                                                        {wodData.blocks.slice(0, 3).map((b: WodBlock, i: number) => (
+                                                            <span key={i} className={`text-[8px] font-black uppercase px-1.5 py-0.5 rounded-md border ${
+                                                                b.type === 'metcon' ? 'bg-brand-red/10 border-brand-red/30 text-brand-red' :
+                                                                b.type === 'weightlifting' ? 'bg-blue-500/10 border-blue-500/30 text-blue-400' :
+                                                                b.type === 'gymnastics' ? 'bg-purple-500/10 border-purple-500/30 text-purple-400' :
+                                                                b.type === 'endurance' ? 'bg-orange-500/10 border-orange-500/30 text-orange-400' :
+                                                                'bg-muted border-border text-muted-foreground'
+                                                            }`}>
+                                                                {b.format && b.format !== 'FREE' ? b.format : (b.type === 'weightlifting' ? 'FUERZA' : b.type === 'gymnastics' ? 'GYM' : b.type === 'endurance' ? 'CARDIO' : b.type === 'mobility' ? 'MOV' : 'WOD')}
+                                                            </span>
+                                                        ))}
+                                                        {wodData.blocks.length > 3 && (
+                                                            <span className="text-[8px] font-black text-muted-foreground">+{wodData.blocks.length - 3}</span>
+                                                        )}
+                                                    </div>
+                                                )}
+                                            </div>
                                         </div>
                                     </div>
                                     <div className="flex items-center gap-3 shrink-0">
@@ -1495,9 +1526,14 @@ export default function WodManager({ centerId, initialPosts, center, userRole }:
 
                 {
                     posts.length === 0 && (
-                        <div className="text-center py-20 border-2 border-dashed border-border rounded-2xl">
-                            <FileText className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
-                            <p className="text-muted-foreground">No WODs scheduled.</p>
+                        <div className="text-center py-24 border-2 border-dashed border-border rounded-2xl flex flex-col items-center gap-4">
+                            <div className="w-16 h-16 rounded-2xl bg-muted/50 border border-border flex items-center justify-center">
+                                <FileText className="w-7 h-7 text-muted-foreground/50" />
+                            </div>
+                            <div>
+                                <p className="text-foreground font-black uppercase italic text-sm">Sin entrenamientos publicados</p>
+                                <p className="text-muted-foreground text-xs mt-1 max-w-xs mx-auto leading-relaxed">Crea el primer WOD del día usando el formulario de la izquierda. Aparecerá aquí y en Box TV.</p>
+                            </div>
                         </div>
                     )
                 }
