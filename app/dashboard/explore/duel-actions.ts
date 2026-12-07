@@ -271,6 +271,17 @@ export async function getPublicProfile(username: string) {
     return stripPrivateProfileFields(await getPublicProfileRaw(username));
 }
 
+async function getFollowCounts(supabase: ReturnType<typeof createAdminClient>, userId: string) {
+    const [followersRes, followingRes] = await Promise.all([
+        supabase.from('follows').select('*', { count: 'exact', head: true }).eq('following_id', userId),
+        supabase.from('follows').select('*', { count: 'exact', head: true }).eq('follower_id', userId),
+    ]);
+    return {
+        followers_count: followersRes.count ?? 0,
+        following_count: followingRes.count ?? 0,
+    };
+}
+
 async function getPublicProfileRaw(username: string) {
     const supabase = createAdminClient();
 
@@ -281,39 +292,23 @@ async function getPublicProfileRaw(username: string) {
     // 1. Direct username check
     const { data } = await supabase
         .from('profiles')
-        .select(`
-            *,
-            followers_count:follows!following_id(count),
-            following_count:follows!follower_id(count)
-        `)
+        .select('*')
         .eq('username', cleanTarget)
         .maybeSingle();
 
     if (data) {
-        return {
-            ...data,
-            followers_count: data.followers_count?.[0]?.count || 0,
-            following_count: data.following_count?.[0]?.count || 0
-        };
+        return { ...data, ...(await getFollowCounts(supabase, data.id)) };
     }
 
     // 2. Fallback to case-insensitive match on username
     const { data: insensitiveData } = await supabase
         .from('profiles')
-        .select(`
-            *,
-            followers_count:follows!following_id(count),
-            following_count:follows!follower_id(count)
-        `)
+        .select('*')
         .ilike('username', cleanTarget)
         .maybeSingle();
 
     if (insensitiveData) {
-        return {
-            ...insensitiveData,
-            followers_count: insensitiveData.followers_count?.[0]?.count || 0,
-            following_count: insensitiveData.following_count?.[0]?.count || 0
-        };
+        return { ...insensitiveData, ...(await getFollowCounts(supabase, insensitiveData.id)) };
     }
 
     // 3. Fallback to RivalFit ID matching: e.g. RF-JESU-0CA3 -> username starts with JESU & id starts with 0CA3
@@ -322,11 +317,7 @@ async function getPublicProfileRaw(username: string) {
         const namePart = parts[1] || '';
         const uuidPart = parts[2] || '';
 
-        let idQuery = supabase.from('profiles').select(`
-            *,
-            followers_count:follows!following_id(count),
-            following_count:follows!follower_id(count)
-        `);
+        let idQuery = supabase.from('profiles').select('*');
 
         if (namePart) {
             idQuery = idQuery.ilike('username', `${namePart.toLowerCase()}%`);
@@ -337,11 +328,7 @@ async function getPublicProfileRaw(username: string) {
 
         const { data: matchedById } = await idQuery.limit(1).maybeSingle();
         if (matchedById) {
-            return {
-                ...matchedById,
-                followers_count: matchedById.followers_count?.[0]?.count || 0,
-                following_count: matchedById.following_count?.[0]?.count || 0
-            };
+            return { ...matchedById, ...(await getFollowCounts(supabase, matchedById.id)) };
         }
     }
 

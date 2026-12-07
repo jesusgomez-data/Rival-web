@@ -915,6 +915,7 @@ export default function ProfileContent({
                             <h3 className="text-white font-heading font-black italic uppercase tracking-wider text-lg flex items-center gap-2">
                                 <Users className="w-5 h-5 text-brand-red" />
                                 {modalOpen === 'followers' ? 'Seguidores' : 'Siguiendo'}
+                                {!loadingModal && <span className="text-white/40 font-normal text-sm">({modalData.filter(p => p?.id).length})</span>}
                             </h3>
                             <button onClick={() => setModalOpen(null)} className="text-gray-400 hover:text-white transition-colors text-2xl">&times;</button>
                         </div>
