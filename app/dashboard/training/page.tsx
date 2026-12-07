@@ -153,7 +153,7 @@ export default function TrainingPage() {
         const d = new Date(monday);
         d.setDate(monday.getDate() + i);
         const dateStr = d.getDate().toString();
-        const fullDateISO = d.toISOString().split('T')[0];
+        const fullDateISO = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
         const isToday = d.toDateString() === today.toDateString();
 
         // Check if a workout was completed on this day (using unified display_date)
@@ -175,29 +175,35 @@ export default function TrainingPage() {
     return (
         <div className="space-y-8 pb-20">
 
-            {/* ── TOP: Clear CTA + What this section does ──────────────────── */}
+            {/* ── HERO ──────────────────────────────────────────────────────── */}
             <div className="rounded-3xl overflow-hidden border border-border bg-card shadow-sm">
-                {/* Header */}
-                <div className="relative h-40 overflow-hidden">
+                <div className="relative h-52 overflow-hidden">
                     <Image
                         src="https://images.unsplash.com/photo-1534438327276-14e5300c3a48?q=80&w=1200&auto=format&fit=crop"
-                        alt="Training" fill className="object-cover opacity-50"
+                        alt="Training" fill className="object-cover opacity-40"
                     />
-                    <div className="absolute inset-0 bg-gradient-to-t from-card to-transparent" />
-                    <div className="absolute bottom-4 left-6 right-6 flex items-end justify-between">
-                        <div>
-                            <p className="text-[10px] font-black uppercase tracking-[0.3em] text-brand-red mb-1">Registro de Entrenamiento</p>
-                            <h1 className="text-2xl font-heading font-black text-foreground italic uppercase tracking-tighter leading-none">
-                                Tu Sección de <span className="text-brand-red">Entrenamiento</span>
-                            </h1>
+                    <div className="absolute inset-0 bg-gradient-to-t from-card via-card/70 to-transparent" />
+                    <div className="absolute inset-0 flex flex-col justify-end p-6">
+                        <p className="text-[10px] font-black uppercase tracking-[0.3em] text-brand-red mb-1">Entrenamientos</p>
+                        <h1 className="text-2xl font-heading font-black text-foreground italic uppercase tracking-tighter leading-none mb-4">
+                            Sesiones · Historial · <span className="text-brand-red">Progreso</span>
+                        </h1>
+                        <div className="flex gap-2 flex-wrap">
+                            <Link href="/dashboard/training/session"
+                                className="bg-brand-red text-white px-5 py-2.5 rounded-xl font-black text-xs uppercase tracking-widest flex items-center gap-2 hover:bg-red-600 active:scale-95 transition-all shadow-glow">
+                                <Play className="w-3.5 h-3.5 fill-current" /> Empezar sesión
+                            </Link>
+                            <Link href="/dashboard/training/logs"
+                                className="bg-white/10 border border-white/10 text-white px-5 py-2.5 rounded-xl font-black text-xs uppercase tracking-widest flex items-center gap-2 hover:bg-white/20 transition-all">
+                                <Clock className="w-3.5 h-3.5" /> Historial
+                            </Link>
+                            <Link href="/dashboard/coach"
+                                className="bg-white/10 border border-white/10 text-white px-5 py-2.5 rounded-xl font-black text-xs uppercase tracking-widest flex items-center gap-2 hover:bg-white/20 transition-all">
+                                <Zap className="w-3.5 h-3.5" /> Coach AI
+                            </Link>
                         </div>
-                        <Link href="/dashboard/training/session"
-                            className="bg-brand-red text-white px-6 py-3 rounded-2xl font-black text-xs uppercase tracking-widest flex items-center gap-2 hover:bg-red-600 active:scale-95 transition-all shadow-glow shrink-0">
-                            <Play className="w-4 h-4 fill-current" /> Empezar
-                        </Link>
                     </div>
                 </div>
-
             </div>
 
             {/* HYROX Race Center Banner */}
@@ -229,7 +235,7 @@ export default function TrainingPage() {
                                 <h3 className="font-black italic uppercase text-foreground flex items-center gap-2 tracking-tight">
                                     <Calendar className="w-5 h-5 text-brand-red" /> Planificación Semanal
                                 </h3>
-                                <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest ml-7">Escuadrón RIVAL • Entrenamiento Híbrido</p>
+                                <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest ml-7">Haz clic en un día para ver las sesiones de esa fecha</p>
                             </div>
                             <Link href="/dashboard/training/logs" className="text-[10px] font-black text-brand-red hover:opacity-80 transition-all flex items-center gap-1 uppercase tracking-widest">
                                 Historial <ChevronRight className="w-3 h-3" />
@@ -267,8 +273,8 @@ export default function TrainingPage() {
                     </div>
 
                     {/* Scheduled Workouts Section */}
-                    {scheduled.length > 0 && (
-                        <div className="bg-gradient-to-br from-blue-900/20 to-brand-gray border border-blue-500/20 rounded-3xl p-6 relative overflow-hidden">
+                    <div className="bg-gradient-to-br from-blue-900/20 to-brand-gray border border-blue-500/20 rounded-3xl p-6 relative overflow-hidden">
+                    {scheduled.length > 0 ? (<>
                             <div className="absolute -right-20 -top-20 w-60 h-60 bg-blue-500/5 rounded-full blur-[80px]"></div>
 
                             <div className="relative z-10">
@@ -377,8 +383,24 @@ export default function TrainingPage() {
                                     })}
                                 </div>
                             </div>
+                        </>) : (
+                        <div className="relative z-10">
+                            <div className="flex items-center justify-between mb-4">
+                                <h3 className="font-heading font-bold text-foreground flex items-center gap-2">
+                                    <Calendar className="w-5 h-5 text-blue-400" /> Entrenamientos Programados
+                                </h3>
+                            </div>
+                            <div className="text-center py-8 border border-dashed border-blue-500/20 rounded-2xl">
+                                <Calendar className="w-8 h-8 text-blue-400/40 mx-auto mb-3" />
+                                <p className="text-sm font-bold text-gray-400 mb-1">Sin entrenamientos programados</p>
+                                <p className="text-[10px] text-gray-600 uppercase tracking-widest mb-4">Pídele al Coach AI que prepare un WOD y agéndalo</p>
+                                <Link href="/dashboard/coach" className="inline-flex items-center gap-2 bg-blue-500/20 text-blue-400 border border-blue-500/30 px-4 py-2 rounded-xl text-xs font-black uppercase tracking-widest hover:bg-blue-500/30 transition-all">
+                                    <Zap className="w-3 h-3" /> Ir al Coach AI
+                                </Link>
+                            </div>
                         </div>
                     )}
+                    </div>
 
                     {/* Today's Recommended Routine */}
                     <Link
@@ -512,10 +534,14 @@ export default function TrainingPage() {
                                             </div>
                                         </div>
                                         <div className="text-right">
-                                            <div className="flex items-center gap-1 justify-end">
-                                                <Trophy className="w-3 h-3 text-yellow-500" />
-                                                <p className="text-white font-heading font-black italic">{maxWeight} <span className="text-[10px] text-gray-500 uppercase">kg máx</span></p>
-                                            </div>
+                                            {maxWeight > 0 ? (
+                                                <div className="flex items-center gap-1 justify-end">
+                                                    <Trophy className="w-3 h-3 text-yellow-500" />
+                                                    <p className="text-white font-heading font-black italic">{maxWeight} <span className="text-[10px] text-gray-500 uppercase">kg máx</span></p>
+                                                </div>
+                                            ) : (
+                                                <p className="text-[10px] text-gray-500 font-bold uppercase tracking-widest">Completado</p>
+                                            )}
                                             {w.is_pr && <span className="text-[8px] bg-yellow-500/20 text-yellow-500 px-1.5 py-0.5 rounded font-black uppercase">Nuevo Récord</span>}
                                         </div>
                                     </div>
@@ -523,7 +549,12 @@ export default function TrainingPage() {
                             })}
                             {workouts.length === 0 && !isLoading && (
                                 <div className="text-center py-10 border border-dashed border-white/5 rounded-2xl">
-                                    <p className="text-gray-500 text-[10px] uppercase font-bold tracking-widest italic">No hay datos de combate registrados este mes.</p>
+                                    <Dumbbell className="w-8 h-8 text-gray-700 mx-auto mb-3" />
+                                    <p className="text-gray-400 font-bold text-sm mb-1">Sin sesiones registradas este mes</p>
+                                    <p className="text-gray-600 text-[10px] uppercase tracking-widest mb-4">Completa tu primera sesión para ver el historial aquí</p>
+                                    <Link href="/dashboard/training/session" className="inline-flex items-center gap-2 bg-brand-red/20 text-brand-red border border-brand-red/30 px-4 py-2 rounded-xl text-xs font-black uppercase tracking-widest hover:bg-brand-red/30 transition-all">
+                                        <Play className="w-3 h-3 fill-current" /> Empezar ahora
+                                    </Link>
                                 </div>
                             )}
                         </div>
@@ -541,11 +572,11 @@ export default function TrainingPage() {
                             className="object-cover opacity-10 absolute inset-0 pointer-events-none"
                         />
                         <h3 className="font-heading font-bold text-foreground mb-6 flex items-center gap-2">
-                            <Target className="w-5 h-5 text-brand-red" /> Control de Misiones
+                            <Target className="w-5 h-5 text-brand-red" /> Misiones Activas
                         </h3>
                         <div className="space-y-6">
                             {isLoading ? (
-                                <div className="text-gray-500 text-xs animate-pulse">Cargando protocolos de misión...</div>
+                                <div className="text-gray-500 text-xs animate-pulse">Cargando misiones...</div>
                             ) : missions.length > 0 ? (
                                 missions.map(m => (
                                     <MissionCard
@@ -558,7 +589,7 @@ export default function TrainingPage() {
                                     />
                                 ))
                             ) : (
-                                <div className="text-gray-500 text-xs">No se encontraron misiones activas.</div>
+                                <div className="text-gray-500 text-xs">Sin misiones activas por ahora.</div>
                             )}
                         </div>
                     </div>
@@ -570,7 +601,7 @@ export default function TrainingPage() {
                         </h3>
                         <div className="space-y-4">
                             {isLoading ? (
-                                <div className="text-gray-500 text-xs animate-pulse">Escaneando historial de logros...</div>
+                                <div className="text-gray-500 text-xs animate-pulse">Cargando récords...</div>
                             ) : prs.length > 0 ? (
                                 prs.map((pr, idx) => (
                                     <div key={idx} className="flex items-center gap-4 bg-black/40 p-4 rounded-2xl border border-yellow-500/10">
