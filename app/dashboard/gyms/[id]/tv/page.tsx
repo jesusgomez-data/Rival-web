@@ -3,6 +3,8 @@ import { notFound, redirect } from "next/navigation";
 import BoxTvClient from "./BoxTvClient";
 import { verifyCenterPageAccess, PlanGateNotice } from "../PlanGateNotice";
 
+export const dynamic = 'force-dynamic';
+
 export default async function BoxTvPage({
     params,
 }: {

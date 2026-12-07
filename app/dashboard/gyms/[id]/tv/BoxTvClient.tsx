@@ -446,7 +446,7 @@ export default function BoxTvClient({
                                   {cls.coach?.full_name || "Coach del Box"}
                                 </p>
                               </div>
-                              <span className="shrink-0 font-mono font-black text-sm text-brand-orange bg-brand-orange/10 border border-brand-orange/25 px-2.5 py-1 rounded-lg">
+                              <span suppressHydrationWarning className="shrink-0 font-mono font-black text-sm text-brand-orange bg-brand-orange/10 border border-brand-orange/25 px-2.5 py-1 rounded-lg">
                                 {new Date(cls.scheduled_time).toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" })}
                               </span>
                             </div>
@@ -806,7 +806,7 @@ export default function BoxTvClient({
           {todayClasses.length > 0 ? (
             todayClasses.slice(0, 3).map((cls: any) => (
               <span key={cls.id} className="truncate">
-                <strong className="text-brand-orange">
+                <strong suppressHydrationWarning className="text-brand-orange">
                   {new Date(cls.scheduled_time).toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" })}
                 </strong>{" "}
                 {cls.name}
