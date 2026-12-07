@@ -4,15 +4,7 @@ import { useEffect, useState, useMemo, useCallback } from "react";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import { createClient } from "@/utils/supabase/client";
-import {
-    Dumbbell,
-    Trophy,
-    Calendar,
-    Newspaper,
-    HeartPulse,
-    ChevronRight,
-} from "lucide-react";
-import clsx from "clsx";
+import { ChevronRight } from "lucide-react";
 import { COMPETITIONS_DATA, getCompetitionTypeLabel } from "@/app/dashboard/competitions/data";
 
 type TickerCategory = "wod" | "pr" | "evento" | "deporte" | "salud";
@@ -110,8 +102,8 @@ function getUpcomingEventItems(): TickerItem[] {
             daysLeft === 0
                 ? "hoy"
                 : daysLeft === 1
-                ? "mañana"
-                : `en ${daysLeft} días`;
+                    ? "mañana"
+                    : `en ${daysLeft} días`;
 
         return {
             id: `evt-${comp.id}`,
@@ -122,14 +114,6 @@ function getUpcomingEventItems(): TickerItem[] {
         };
     });
 }
-
-const CATEGORY_ICON: Record<TickerCategory, any> = {
-    wod: Dumbbell,
-    pr: Trophy,
-    evento: Calendar,
-    deporte: Newspaper,
-    salud: HeartPulse,
-};
 
 export default function LiveActivityTicker() {
     const supabase = useMemo(() => createClient(), []);
@@ -288,28 +272,19 @@ export default function LiveActivityTicker() {
     if (events.length === 0) return null;
 
     const current = events[tickerIndex % events.length];
-    const Icon = CATEGORY_ICON[current.category];
-
-    const badgeStyles: Record<TickerCategory, string> = {
-        wod: "bg-brand-red/15 text-brand-red border-brand-red/30",
-        pr: "bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/30",
-        evento: "bg-blue-500/15 text-blue-600 dark:text-blue-400 border-blue-500/30",
-        deporte: "bg-muted text-foreground border-border",
-        salud: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30",
-    };
+    const isHighlight = current.category === "wod" || current.category === "pr";
 
     const innerContent = (
         <div className="flex items-center gap-2.5 w-full min-w-0">
             <span
-                className={clsx(
-                    "shrink-0 inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[4px] border text-[9px] font-mono font-bold uppercase tracking-wider",
-                    badgeStyles[current.category]
-                )}
+                className={`shrink-0 text-[10px] font-mono font-bold uppercase tracking-[0.16em] ${
+                    isHighlight ? "text-brand-red" : "text-muted-foreground"
+                }`}
             >
-                <Icon className="w-3 h-3 shrink-0" />
-                <span>{current.badge}</span>
+                {current.badge}
             </span>
-            <span className="text-xs font-medium text-foreground/90 truncate">
+            <span className="h-3 w-px bg-border shrink-0" aria-hidden="true" />
+            <span className="text-xs font-medium text-foreground truncate">
                 {current.text}
             </span>
         </div>
@@ -319,18 +294,10 @@ export default function LiveActivityTicker() {
         <div
             onMouseEnter={() => setPaused(true)}
             onMouseLeave={() => setPaused(false)}
-            className="w-full bg-card/90 backdrop-blur-md rounded-xl border border-border border-l-2 border-l-brand-red py-2 px-3 sm:px-3.5 flex items-center justify-between gap-2 overflow-hidden"
+            className="w-full bg-card border border-border border-l-2 border-l-brand-red rounded-lg py-2 px-3.5 flex items-center justify-between gap-3 overflow-hidden"
         >
-            {/* Left Live Pulse */}
-            <div className="hidden sm:flex items-center gap-1.5 shrink-0 pr-2 border-r border-border select-none">
-                <span className="w-1.5 h-1.5 rounded-full bg-brand-red" />
-                <span className="text-[10px] font-mono font-bold tracking-widest text-muted-foreground uppercase">
-                    Pulso
-                </span>
-            </div>
-
-            {/* Rotating Item */}
-            <div className="flex-1 min-w-0 overflow-hidden h-6 flex items-center">
+            {/* Rotating Editorial Line */}
+            <div className="flex-1 min-w-0 overflow-hidden h-5 flex items-center">
                 <AnimatePresence mode="wait">
                     <motion.div
                         key={current.id}
