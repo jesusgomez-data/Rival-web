@@ -60,7 +60,7 @@ export default function TrainingPage() {
             {
                 id: 'beg-1',
                 title: "Constructor de Base (A)",
-                description: "Enfoque en fuerza bÃ¡sica y tÃ©cnica de ejecuciÃ³n.",
+                description: "Enfoque en fuerza básica y técnica de ejecución.",
                 sport: 'gym', difficulty: 'beginner', duration_min: 45, is_premium: false,
                 exercises: [
                     { id: 'b1', name: "Sentadillas Goblet", target: "3 series x 12 reps", sets: [] },
@@ -72,7 +72,7 @@ export default function TrainingPage() {
             {
                 id: 'beg-h',
                 title: "Hybrid Starter",
-                description: "IniciaciÃ³n al entrenamiento hÃ­brido: Carrera suave y calistenia.",
+                description: "Iniciación al entrenamiento híbrido: Carrera suave y calistenia.",
                 sport: 'hybrid', difficulty: 'beginner', duration_min: 40, is_premium: false,
                 exercises: [
                     { id: 'bh1', name: "Run 2km", target: "Z2 Pace", sets: [] },
@@ -85,7 +85,7 @@ export default function TrainingPage() {
             {
                 id: 'int-1',
                 title: "Empuje de Hipertrofia (Push)",
-                description: "DÃ­a de empuje enfocado en pecho, hombros y trÃ­ceps.",
+                description: "Día de empuje enfocado en pecho, hombros y tríceps.",
                 sport: 'gym', difficulty: 'intermediate', duration_min: 75, is_premium: false,
                 exercises: [
                     { id: 'i1', name: "Press de Banca", target: "4 series x 8 reps", sets: [] },
@@ -96,8 +96,8 @@ export default function TrainingPage() {
             },
             {
                 id: 'int-h',
-                title: "WOD HÃ­brido: RIVAL 500",
-                description: "Reto metabÃ³lico combinando remo y ejercicios de peso corporal.",
+                title: "WOD Híbrido: RIVAL 500",
+                description: "Reto metabólico combinando remo y ejercicios de peso corporal.",
                 sport: 'hybrid', difficulty: 'intermediate', duration_min: 35, is_premium: false,
                 exercises: [
                     { id: 'ih1', name: "Row 500m", target: "Max Effort", sets: [] },
@@ -110,8 +110,8 @@ export default function TrainingPage() {
         'elite': [
             {
                 id: 'eli-1',
-                title: "Bloque de Poder Ã‰lite (Squat)",
-                description: "Alta intensidad para picos de fuerza mÃ¡xima.",
+                title: "Bloque de Poder Élite (Squat)",
+                description: "Alta intensidad para picos de fuerza máxima.",
                 sport: 'gym', difficulty: 'elite', duration_min: 90, is_premium: true,
                 exercises: [
                     { id: 'e1', name: "Sentadilla Trasera", target: "5 series x 3 reps", note: "Singles Pesados", sets: [] },
@@ -195,7 +195,7 @@ export default function TrainingPage() {
     return (
         <div className="space-y-6 pb-20">
 
-            {/* â”€â”€ HOY: Entrenamiento del dÃ­a â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+            {/* â”€â”€ HOY: Entrenamiento del día â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
             {isLoading ? (
                 <div className="h-64 bg-white/5 rounded-3xl animate-pulse" />
             ) : (
@@ -212,7 +212,7 @@ export default function TrainingPage() {
                         <div className="flex flex-wrap items-center gap-3 mb-6 text-[10px] font-black uppercase tracking-widest text-gray-500">
                             {displayDuration && <span className="flex items-center gap-1"><Clock className="w-3 h-3" /> {displayDuration} min</span>}
                             <span className="flex items-center gap-1"><Dumbbell className="w-3 h-3" /> {displayExs.length} ejercicios</span>
-                            <span className="flex items-center gap-1"><Activity className="w-3 h-3" /> {displaySport === 'hybrid' ? 'HÃ­brido' : displaySport === 'run' ? 'Running' : 'Gym'}</span>
+                            <span className="flex items-center gap-1"><Activity className="w-3 h-3" /> {displaySport === 'hybrid' ? 'Híbrido' : displaySport === 'run' ? 'Running' : 'Gym'}</span>
                         </div>
 
                         {/* Exercise grid preview */}
@@ -220,7 +220,7 @@ export default function TrainingPage() {
                             {displayExs.slice(0, 6).map((ex: any, i: number) => (
                                 <div key={i} className="bg-black/40 border border-white/5 rounded-xl px-3 py-2.5">
                                     <p className="text-white text-xs font-bold leading-tight truncate">{ex.name}</p>
-                                    <p className="text-gray-500 text-[10px] font-bold uppercase tracking-widest truncate">{ex.target || (ex.sets && ex.reps ? `${ex.sets}Ã—${ex.reps}` : 'â€”')}</p>
+                                    <p className="text-gray-500 text-[10px] font-bold uppercase tracking-widest truncate">{ex.target || (ex.sets && ex.reps ? `${ex.sets}×${ex.reps}` : 'â€”')}</p>
                                 </div>
                             ))}
                         </div>
@@ -232,7 +232,7 @@ export default function TrainingPage() {
                             </Link>
                             {hasTodayScheduled && (
                                 <button onClick={async () => {
-                                    if (confirm('Â¿Cancelar este entrenamiento programado?')) {
+                                    if (confirm('¿Cancelar este entrenamiento programado?')) {
                                         const r = await deleteScheduledWorkout(todayWorkout!.id);
                                         if (r.success) setScheduled(await getScheduledWorkouts());
                                     }
@@ -281,11 +281,11 @@ export default function TrainingPage() {
 
             {/* â”€â”€ GRID: Sesiones + Misiones â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
             <div className="grid lg:grid-cols-5 gap-6">
-                {/* Ãšltimas sesiones */}
+                {/* Últimas sesiones */}
                 <div className="lg:col-span-3 space-y-3">
                     <div className="flex items-center justify-between">
                         <h3 className="font-heading font-bold text-sm text-foreground uppercase tracking-widest flex items-center gap-2">
-                            <Clock className="w-4 h-4 text-brand-red" /> Ãšltimas sesiones
+                            <Clock className="w-4 h-4 text-brand-red" /> Últimas sesiones
                         </h3>
                         <Link href="/dashboard/training/logs" className="text-[10px] font-black text-brand-red hover:opacity-80 uppercase tracking-widest">
                             Ver historial completo
@@ -305,8 +305,8 @@ export default function TrainingPage() {
                                         <h4 className="font-bold text-foreground text-sm uppercase tracking-tight leading-tight">{w.title}</h4>
                                         <p className="text-[10px] text-gray-500 font-bold uppercase tracking-widest">
                                             {new Date(w.display_date).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })}
-                                            {w.type !== 'class_result' && w.duration_seconds > 0 && ` Â· ${Math.floor(w.duration_seconds / 60)} min`}
-                                            {w.effort_rpe && ` Â· RPE ${w.effort_rpe}`}
+                                            {w.type !== 'class_result' && w.duration_seconds > 0 && ` · ${Math.floor(w.duration_seconds / 60)} min`}
+                                            {w.effort_rpe && ` · RPE ${w.effort_rpe}`}
                                         </p>
                                     </div>
                                 </div>
@@ -324,7 +324,7 @@ export default function TrainingPage() {
                         <div className="text-center py-10 border border-dashed border-white/5 rounded-2xl">
                             <Dumbbell className="w-8 h-8 text-gray-700 mx-auto mb-3" />
                             <p className="text-gray-400 font-bold text-sm mb-1">Sin sesiones registradas</p>
-                            <p className="text-[10px] text-gray-600 uppercase tracking-widest mb-4">Tu historial aparecerÃ¡ aquÃ­ tras completar la primera sesiÃ³n</p>
+                            <p className="text-[10px] text-gray-600 uppercase tracking-widest mb-4">Tu historial aparecerá aquí tras completar la primera sesión</p>
                             <Link href="/dashboard/training/session" className="inline-flex items-center gap-2 bg-brand-red/20 text-brand-red border border-brand-red/30 px-4 py-2 rounded-xl text-xs font-black uppercase tracking-widest hover:bg-brand-red/30 transition-all">
                                 <Play className="w-3 h-3 fill-current" /> Empezar ahora
                             </Link>
@@ -358,11 +358,11 @@ export default function TrainingPage() {
                 <div className="flex items-center justify-between gap-4">
                     <div className="min-w-0">
                         <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-brand-red/10 border border-brand-red/20 text-brand-red text-[9px] font-black uppercase tracking-wider mb-2">
-                            Nuevo Â· Race Center
+                            Nuevo · Race Center
                         </div>
-                        <h3 className="text-lg sm:text-xl font-black uppercase italic text-foreground font-heading">HYROX: Splits por EstaciÃ³n</h3>
+                        <h3 className="text-lg sm:text-xl font-black uppercase italic text-foreground font-heading">HYROX: Splits por Estación</h3>
                         <p className="text-xs text-muted-foreground leading-relaxed mt-1">
-                            Registra simulacros completos (8 runs + 8 estaciones), compara cada split con tu mejor marca y sigue tu evoluciÃ³n hacia el dÃ­a de la carrera.
+                            Registra simulacros completos (8 runs + 8 estaciones), compara cada split con tu mejor marca y sigue tu evolución hacia el día de la carrera.
                         </p>
                     </div>
                     <div className="shrink-0 bg-brand-red text-white font-black text-xs uppercase tracking-widest px-4 sm:px-6 py-3.5 rounded-2xl flex items-center gap-2 group-hover:bg-red-600 transition-all shadow-glow">
