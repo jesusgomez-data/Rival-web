@@ -571,6 +571,7 @@ function DashboardContent({ children }: { children: React.ReactNode }) {
         } else {
             items.push(
                 { name: t.navDashboard.onlineCoach, href: "/dashboard/coach", icon: MessageCircle },
+                { name: "Entrenar", href: "/dashboard/training", icon: Activity },
                 { name: "Mis Marcas", href: "/dashboard/hyrox", icon: Dumbbell },
                 { name: t.navDashboard.affiliateGym, href: "/dashboard/gyms", icon: Building2 },
                 { name: "Profesionales", href: "/dashboard/gyms?type=personal_trainer", icon: User },

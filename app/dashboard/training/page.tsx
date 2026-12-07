@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { getMissions, getRecentPRs, getUserProfile, getScheduledWorkouts, getWorkoutHistory, getPublishedResults, deleteScheduledWorkout } from "./actions";
 import { type TrainingPlan } from "./types";
