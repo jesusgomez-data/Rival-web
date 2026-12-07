@@ -266,6 +266,10 @@ export default function BoxTvClient({
   };
 
   const primaryWod = todayWods.length > 0 ? todayWods[0] : null;
+  const wodData = primaryWod ? (() => {
+    try { return JSON.parse(primaryWod.content); } catch { return { workout: primaryWod.content }; }
+  })() : null;
+
   const timerProgress =
     activeTimerMode === "AMRAP" && amrapTargetMinutes > 0
       ? Math.min(100, (timerSeconds / (amrapTargetMinutes * 60)) * 100)
@@ -396,21 +400,122 @@ export default function BoxTvClient({
                       </span>
                     </div>
                     <h2 className="text-3xl sm:text-5xl font-heading font-black italic uppercase tracking-wide text-white leading-none">
-                      {primaryWod?.title || "WOD DIARIO"}
+                      {wodData?.title || "WOD DIARIO"}
                     </h2>
                   </div>
                 </div>
 
-                <span className="shrink-0 text-[10px] sm:text-xs font-mono font-black text-brand-orange bg-brand-orange/10 px-3.5 py-1.5 rounded-lg border border-brand-orange/30 uppercase tracking-widest">
-                  RX // SCALED
-                </span>
+                {wodData?.summary?.scoreType && (
+                  <span className="shrink-0 text-[10px] sm:text-xs font-mono font-black text-brand-orange bg-brand-orange/10 px-3.5 py-1.5 rounded-lg border border-brand-orange/30 uppercase tracking-widest">
+                    {wodData.summary.scoreType === 'TIME' ? 'FOR TIME' :
+                     wodData.summary.scoreType === 'REPS' ? 'MAX REPS' :
+                     wodData.summary.scoreType === 'ROUNDS' ? 'MAX ROUNDS' :
+                     wodData.summary.scoreType === 'WEIGHT' ? 'MAX WEIGHT' :
+                     wodData.summary.scoreType === 'CALORIES' ? 'MAX CALS' :
+                     wodData.summary.scoreType}
+                  </span>
+                )}
               </div>
 
               {/* WOD Content Display */}
               <div className="flex-1 flex flex-col justify-center">
                 {primaryWod ? (
-                  <div className="bg-black/50 border border-white/10 rounded-2xl p-6 sm:p-8 text-zinc-100 text-lg sm:text-2xl leading-relaxed font-semibold whitespace-pre-line font-sans shadow-inner">
-                    {primaryWod.content}
+                  <div className="space-y-3 overflow-y-auto">
+                    {/* Warmup */}
+                    {wodData?.warmup && (
+                      <div className="bg-white/[0.04] border border-white/10 rounded-xl px-5 py-3.5 flex items-start gap-3">
+                        <span className="text-[9px] font-mono font-black text-zinc-400 uppercase tracking-widest mt-0.5 shrink-0 w-16">WARM UP</span>
+                        <p className="text-zinc-300 text-sm leading-relaxed whitespace-pre-wrap">{wodData.warmup}</p>
+                      </div>
+                    )}
+
+                    {/* Blocks */}
+                    {wodData?.blocks?.map((block: any, idx: number) => {
+                      const formatLabel = block.format === 'EMOM'
+                        ? `E${(block.config?.frequency || '1 MIN').replace(' MIN', '')}MOM ${block.config?.minutes || '?'}′`
+                        : block.format === 'AMRAP' ? `AMRAP ${block.config?.timecap || ''}`
+                        : block.format === 'FOR TIME' ? `FOR TIME${block.config?.timecap ? ` · CAP ${block.config.timecap}` : ''}`
+                        : block.format === 'ROUNDS FOR TIME' ? `${block.config?.rounds || '?'} RDS FOR TIME`
+                        : block.format === 'TABATA' ? `TABATA ${block.config?.rounds || 8} RDS`
+                        : block.format === 'INTERVALS' ? `${block.config?.rounds || '?'} INTERVALS`
+                        : block.format === 'STRENGTH' ? `${block.config?.sets || '?'}×${block.config?.reps || '?'}`
+                        : block.format && block.format !== 'FREE' ? block.format : null;
+
+                      const typeColor = block.type === 'weightlifting' ? 'text-blue-400 bg-blue-500/10 border-blue-500/25'
+                        : block.type === 'gymnastics' ? 'text-purple-400 bg-purple-500/10 border-purple-500/25'
+                        : block.type === 'endurance' ? 'text-orange-400 bg-orange-500/10 border-orange-500/25'
+                        : block.type === 'mobility' ? 'text-green-400 bg-green-500/10 border-green-500/25'
+                        : 'text-brand-red bg-brand-red/10 border-brand-red/25';
+
+                      const exercises = block.exercises?.length > 0 ? block.exercises : null;
+                      const contentLines = block.content?.trim() ? block.content.split('\n').filter((l: string) => l.trim()) : [];
+
+                      return (
+                        <div key={idx} className="bg-black/40 border border-white/8 rounded-xl overflow-hidden">
+                          {/* Block header */}
+                          <div className="px-5 py-2.5 border-b border-white/8 flex items-center gap-2.5">
+                            <span className={`text-[9px] font-mono font-black uppercase tracking-widest px-2 py-0.5 rounded border ${typeColor}`}>
+                              {formatLabel || (block.type === 'weightlifting' ? 'FUERZA' : block.type === 'gymnastics' ? 'GYM' : block.type === 'endurance' ? 'CARDIO' : block.type === 'mobility' ? 'MOV' : 'WOD')}
+                            </span>
+                            {formatLabel && (
+                              <span className="text-[9px] font-mono text-zinc-500 uppercase tracking-widest">
+                                {block.type === 'weightlifting' ? 'FUERZA' : block.type === 'gymnastics' ? 'GYM' : block.type === 'endurance' ? 'CARDIO' : block.type === 'mobility' ? 'MOVILIDAD' : 'METCON'}
+                              </span>
+                            )}
+                          </div>
+                          {/* Block content */}
+                          <div className="px-5 py-3.5">
+                            {exercises ? (
+                              <div className="space-y-1.5">
+                                {exercises.map((ex: any, ei: number) => {
+                                  const prefix = [ex.sets && ex.reps ? `${ex.sets}×${ex.reps}` : ex.reps ? ex.reps : null].filter(Boolean).join('');
+                                  const weight = ex.value ? ` @ ${ex.value}${ex.weightUnit || 'kg'}` : '';
+                                  const repUnit = ex.repUnit && ex.repUnit !== 'reps' ? ` ${ex.repUnit}` : '';
+                                  return (
+                                    <div key={ei} className="flex items-baseline gap-3 text-zinc-100">
+                                      <span className="text-zinc-500 font-mono text-sm w-5 shrink-0 text-right">{ei + 1}.</span>
+                                      <span className="text-base sm:text-lg font-bold leading-snug">
+                                        {prefix && <span className="text-brand-red font-black mr-1.5">{prefix}{repUnit}</span>}
+                                        {ex.name}
+                                        {weight && <span className="text-zinc-400 font-normal text-sm ml-1">{weight}</span>}
+                                      </span>
+                                      {ex.note && <span className="text-zinc-500 text-xs italic ml-auto shrink-0">{ex.note}</span>}
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            ) : contentLines.length > 0 ? (
+                              <div className="space-y-1.5">
+                                {contentLines.map((line: string, li: number) => (
+                                  <div key={li} className="flex items-baseline gap-3 text-zinc-100">
+                                    <span className="w-1.5 h-1.5 rounded-full bg-brand-red shrink-0 mt-2"></span>
+                                    <span className="text-base sm:text-lg font-semibold leading-snug">{line}</span>
+                                  </div>
+                                ))}
+                              </div>
+                            ) : (
+                              <p className="text-zinc-500 text-sm italic">Sin detalles</p>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+
+                    {/* Fallback for old text-only WODs */}
+                    {!wodData?.blocks?.length && wodData?.workout && (
+                      <div className="bg-black/40 border border-white/8 rounded-xl px-5 py-4 text-zinc-100 text-lg sm:text-xl leading-relaxed font-semibold whitespace-pre-line">
+                        {wodData.workout}
+                      </div>
+                    )}
+
+                    {/* Score goal */}
+                    {wodData?.summary?.scoreLabel && (
+                      <div className="flex items-center gap-3 px-5 py-3 bg-brand-orange/5 border border-brand-orange/15 rounded-xl">
+                        <Trophy className="w-4 h-4 text-brand-orange shrink-0" />
+                        <span className="text-brand-orange text-sm font-mono font-black uppercase tracking-wide">{wodData.summary.scoreLabel}</span>
+                        {wodData.summary.totalTime && <span className="text-zinc-500 text-xs font-mono ml-auto">{wodData.summary.totalTime}</span>}
+                      </div>
+                    )}
                   </div>
                 ) : (
                   <div className="space-y-6">
@@ -729,8 +834,9 @@ export default function BoxTvClient({
                     RANKING EN VIVO
                   </h3>
                 </div>
-                <span className="text-[10px] font-mono font-black text-brand-red bg-brand-red/10 border border-brand-red/25 px-2.5 py-1 rounded uppercase tracking-widest">
-                  TOP HOY
+                <span className="flex items-center gap-1.5 text-[10px] font-mono font-black text-brand-red bg-brand-red/10 border border-brand-red/25 px-2.5 py-1 rounded uppercase tracking-widest">
+                  <span className="w-1.5 h-1.5 rounded-full bg-brand-red animate-pulse" />
+                  EN VIVO
                 </span>
               </div>
 
