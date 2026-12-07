@@ -33,6 +33,7 @@ import {
     Clock,
     Wallet,
     ChevronDown,
+    Mail,
 } from 'lucide-react';
 import {
     getCEOCommandSnapshot,
@@ -63,11 +64,12 @@ import EditUserModal from './EditUserModal';
 import ReviewReportModal from './ReviewReportModal';
 import EditPlanModal from './EditPlanModal';
 import AITeamDashboard, { type Agent } from './ai-team/AITeamDashboard';
+import EmailCampaignHub from './EmailCampaignHub';
 import { createClient } from '@/utils/supabase/client';
 import { cn } from '@/lib/utils';
 import type { CEOCommandSnapshot, CEOOpportunity } from '@/lib/ceo-snapshot';
 
-type AdminTab = 'radar' | 'centers' | 'users' | 'analytics' | 'plans' | 'ads' | 'reports' | 'system';
+type AdminTab = 'radar' | 'emails' | 'centers' | 'users' | 'analytics' | 'plans' | 'ads' | 'reports' | 'system';
 
 const AGENT_BADGE_LABELS: Record<CEOOpportunity['agent'], string> = {
     ceo: 'CEO',
@@ -279,6 +281,7 @@ export default function AdminDashboard() {
 
     const tabs: Array<{ id: AdminTab; label: string; count?: number }> = [
         { id: 'radar', label: 'Radar CEO & IA' },
+        { id: 'emails', label: 'Correos' },
         { id: 'centers', label: 'Centros & Pros', count: centers.length },
         { id: 'users', label: 'Atletas', count: gr?.totalUsers ?? users.length },
         { id: 'analytics', label: 'Inteligencia' },
@@ -383,6 +386,15 @@ export default function AdminDashboard() {
                                 </>
                             )}
                         </div>
+
+                        <button
+                            type="button"
+                            onClick={() => setActiveTab('emails')}
+                            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-muted/60 hover:bg-muted border border-border text-xs font-bold text-foreground transition-colors"
+                        >
+                            <Mail className="w-3.5 h-3.5 text-brand-red" />
+                            <span>Correos</span>
+                        </button>
 
                         <button
                             type="button"
@@ -699,6 +711,11 @@ export default function AdminDashboard() {
                                     />
                                 </section>
                             </>
+                        )}
+
+                        {/* TAB: CORREOS / EMAIL CAMPAIGNS */}
+                        {activeTab === 'emails' && (
+                            <EmailCampaignHub onToast={showToast} />
                         )}
 
                         {/* TAB 2: CENTERS & PROFESSIONALS */}
