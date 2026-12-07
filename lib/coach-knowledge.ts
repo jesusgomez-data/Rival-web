@@ -120,9 +120,34 @@ function normalizeText(text: string): string {
 /**
  * Detecta la disciplina solicitada en el mensaje del atleta, o usa su disciplina principal.
  */
+/** Maps a raw profile sport value (DB string) to a clean display name for the LLM. */
+function normalizeSportFromProfile(raw: string | null | undefined): string | null {
+    if (!raw) return null;
+    const r = raw.toLowerCase();
+    if (/hyrox/.test(r)) return 'HYROX';
+    if (/ocr|spartan|obstacul/.test(r)) return 'OCR';
+    if (/calistenia|calisthenics/.test(r)) return 'Calistenia';
+    if (/hybrid|hibrid|functional/.test(r)) return 'Hybrid Training';
+    if (/cross|wod|crossfit/.test(r)) return 'Cross Training';
+    if (/powerlifting|powerlifter/.test(r)) return 'Powerlifting';
+    if (/gym|gimnasio|musculacion|hipertrofia|bodybuilding|fuerza|strength/.test(r)) return 'Gym/Musculación';
+    if (/running|correr|trail|maraton|atletismo|fondo/.test(r)) return 'Running';
+    if (/ciclismo|bici|cycling|triath/.test(r)) return 'Cycling';
+    if (/natacion|nadar|swim|acuatico/.test(r)) return 'Swimming';
+    if (/futbol|football|soccer/.test(r)) return 'Fútbol';
+    if (/basket|baloncesto|basketball/.test(r)) return 'Baloncesto';
+    if (/padel|pádel|tenis|tennis|squash|racket/.test(r)) return 'Pádel / Tenis';
+    if (/yoga|pilates|movilidad|flexibilidad/.test(r)) return 'Mobility/Yoga';
+    if (/box|mma|judo|karate|marcial|lucha|bjj|muay/.test(r)) return 'Artes Marciales';
+    if (/cardio|endurance|resistencia/.test(r)) return 'Cardio/Endurance';
+    // Return raw with first letter uppercase if no match — LLM will handle it
+    return raw.charAt(0).toUpperCase() + raw.slice(1);
+}
+
 export function detectRequestedSport(userMessage: string, fallbackSport?: string | null): string {
     const msg = normalizeText(userMessage);
 
+    // Keyword detection from message (highest priority)
     if (msg.includes('hyrox')) return 'HYROX';
     if (msg.includes('ocr') || msg.includes('spartan') || msg.includes('obstacul')) return 'OCR';
     if (msg.includes('calistenia') || msg.includes('calisthenics') || (msg.includes('peso') && msg.includes('corporal'))) return 'Calistenia';
@@ -130,28 +155,23 @@ export function detectRequestedSport(userMessage: string, fallbackSport?: string
     if (msg.includes('cross') || msg.includes('wod') || msg.includes('metcon')) return 'Cross Training';
     if (msg.includes('powerlifting') || (msg.includes('fuerza') && !msg.includes('calistenia'))) return 'Strength';
     if (
-        msg.includes('gym') ||
-        msg.includes('gimnasio') ||
-        msg.includes('musculacion') ||
-        msg.includes('hipertrofia') ||
-        msg.includes('pecho') ||
-        msg.includes('espalda') ||
-        msg.includes('pierna') ||
-        msg.includes('bicep') ||
-        msg.includes('tricep') ||
-        msg.includes('push') ||
-        msg.includes('pull') ||
-        msg.includes('tren inferior') ||
-        msg.includes('tren superior')
+        msg.includes('gym') || msg.includes('gimnasio') || msg.includes('musculacion') ||
+        msg.includes('hipertrofia') || msg.includes('pecho') || msg.includes('espalda') ||
+        msg.includes('pierna') || msg.includes('bicep') || msg.includes('tricep') ||
+        msg.includes('push') || msg.includes('pull') || msg.includes('tren inferior') || msg.includes('tren superior')
     ) return 'Gym/Musculación';
-    if (msg.includes('running') || msg.includes('correr') || msg.includes('carrera') || msg.includes('maraton') || msg.includes('5k') || msg.includes('10k')) return 'Running';
+    if (msg.includes('running') || msg.includes('correr') || msg.includes('carrera') || msg.includes('maraton') || msg.includes('trail') || msg.includes('5k') || msg.includes('10k')) return 'Running';
     if (msg.includes('ciclismo') || msg.includes('bici') || msg.includes('cycling')) return 'Cycling';
     if (msg.includes('natacion') || msg.includes('nadar') || msg.includes('swim')) return 'Swimming';
+    if (msg.includes('futbol') || msg.includes('football') || msg.includes('soccer')) return 'Fútbol';
+    if (msg.includes('basket') || msg.includes('baloncesto') || msg.includes('basketball')) return 'Baloncesto';
+    if (msg.includes('padel') || msg.includes('tenis') || msg.includes('tennis') || msg.includes('squash')) return 'Pádel / Tenis';
+    if (msg.includes('yoga') || msg.includes('movilidad') || msg.includes('estiramiento') || msg.includes('descarga') || msg.includes('pilates')) return 'Mobility/Yoga';
+    if (msg.includes('boxeo') || msg.includes('boxing') || msg.includes('mma') || msg.includes('judo') || msg.includes('marcial') || msg.includes('muay')) return 'Artes Marciales';
     if (msg.includes('cardio') || msg.includes('endurance') || msg.includes('resistencia')) return 'Cardio/Endurance';
-    if (msg.includes('yoga') || msg.includes('movilidad') || msg.includes('estiramiento') || msg.includes('descarga')) return 'Mobility/Yoga';
-    if (msg.includes('boxeo') || msg.includes('boxing') || msg.includes('mma')) return 'Boxing/MMA';
 
-    return fallbackSport || 'Cross Training';
+    // Fallback: normalize the user's profile sport
+    return normalizeSportFromProfile(fallbackSport) ?? 'Cross Training';
 }
 
 /**
