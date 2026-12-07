@@ -33,6 +33,7 @@ import {
     Clock,
     Wallet,
     ChevronDown,
+    Image as ImageIcon,
 } from 'lucide-react';
 import {
     getCEOCommandSnapshot,
@@ -1015,112 +1016,212 @@ export default function AdminDashboard() {
                             </div>
                         )}
 
-                        {/* TAB 6: ADS (FIXED DOUBLE-NEGATION BUG) */}
+                        {/* TAB 6: ADS */}
                         {activeTab === 'ads' && (
-                            <div className="bg-card border border-border rounded-2xl overflow-hidden">
-                                <div className="px-5 py-3.5 border-b border-border flex items-center justify-between">
-                                    <h2 className="text-xs font-heading font-black uppercase tracking-wider text-foreground flex items-center gap-2">
-                                        <Megaphone className="w-4 h-4 text-brand-red" />
-                                        Campañas y Anuncios
-                                    </h2>
-                                    <span className="text-[11px] font-mono text-muted-foreground">
-                                        CTR global: {op?.adCtrPct ?? 0}%
-                                    </span>
+                            <div className="space-y-5">
+                                {/* Global metrics strip */}
+                                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                                    {[
+                                        {
+                                            label: 'Impresiones',
+                                            value: ads.reduce((s, a) => s + Number(a.views_count || 0), 0).toLocaleString(),
+                                        },
+                                        {
+                                            label: 'Clics totales',
+                                            value: ads.reduce((s, a) => s + Number(a.clicks_count || 0), 0).toLocaleString(),
+                                        },
+                                        {
+                                            label: 'CTR Global',
+                                            value: `${op?.adCtrPct ?? 0}%`,
+                                        },
+                                        {
+                                            label: 'Activas / Total',
+                                            value: `${ads.filter(a => a.is_active).length} / ${ads.length}`,
+                                        },
+                                    ].map(m => (
+                                        <div key={m.label} className="bg-card border border-border rounded-xl p-4">
+                                            <p className="text-[10px] font-mono font-bold uppercase tracking-widest text-muted-foreground">{m.label}</p>
+                                            <p className="text-2xl font-heading font-black text-foreground mt-1">{m.value}</p>
+                                        </div>
+                                    ))}
                                 </div>
-                                <div className="divide-y divide-border">
-                                    {ads.map(ad => {
-                                        const delKey = `ad-${ad.id}`;
-                                        const views = Number(ad.views_count || 0);
-                                        const clicks = Number(ad.clicks_count || 0);
-                                        const ctr = views > 0 ? ((clicks / views) * 100).toFixed(1) : '0.0';
-                                        return (
-                                            <div key={ad.id} className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-muted/30 transition-colors">
-                                                <div className="flex items-center gap-3 min-w-0">
-                                                    {ad.image_url && (
-                                                        <img src={ad.image_url} alt="" className="w-12 h-12 rounded-lg object-cover border border-border shrink-0" />
-                                                    )}
-                                                    <div className="min-w-0">
-                                                        <div className="flex items-center gap-2">
-                                                            <p className="font-bold text-foreground truncate">{ad.title}</p>
-                                                            <span className={cn(
-                                                                'text-[9px] font-mono font-bold uppercase px-2 py-0.5 rounded border',
-                                                                ad.is_active
-                                                                    ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20'
-                                                                    : 'bg-muted text-muted-foreground border-border'
-                                                            )}>
-                                                                {ad.is_active ? 'Activo' : 'Pausado'}
-                                                            </span>
-                                                        </div>
-                                                        <div className="flex items-center gap-3 text-xs text-muted-foreground mt-1 font-mono">
-                                                            <span className="inline-flex items-center gap-1"><Eye className="w-3 h-3" /> {views}</span>
-                                                            <span className="inline-flex items-center gap-1"><MousePointer2 className="w-3 h-3" /> {clicks}</span>
-                                                            <span>CTR {ctr}%</span>
-                                                        </div>
-                                                    </div>
-                                                </div>
 
-                                                <div className="flex items-center gap-1.5 shrink-0">
-                                                    <button
-                                                        type="button"
-                                                        onClick={async () => {
-                                                            await toggleAd(ad.id, ad.is_active);
-                                                            await refreshData(false);
-                                                            showToast(ad.is_active ? 'Anuncio pausado' : 'Anuncio activado');
-                                                        }}
-                                                        title={ad.is_active ? 'Pausar anuncio' : 'Activar anuncio'}
-                                                        aria-label={ad.is_active ? 'Pausar anuncio' : 'Activar anuncio'}
-                                                        className="p-2 hover:bg-muted rounded-lg text-muted-foreground hover:text-foreground transition-colors"
-                                                    >
-                                                        {ad.is_active ? <ZapOff className="w-4 h-4" /> : <Zap className="w-4 h-4 text-emerald-500" />}
-                                                    </button>
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => setEditingAd(ad)}
-                                                        aria-label="Editar anuncio"
-                                                        className="p-2 hover:bg-muted rounded-lg text-muted-foreground hover:text-foreground transition-colors"
-                                                    >
-                                                        <Edit2 className="w-4 h-4" />
-                                                    </button>
-                                                    {confirmDeleteKey === delKey ? (
+                                {/* Campaign cards grid */}
+                                {ads.length > 0 ? (
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
+                                        {ads.map(ad => {
+                                            const delKey = `ad-${ad.id}`;
+                                            const views = Number(ad.views_count || 0);
+                                            const clicks = Number(ad.clicks_count || 0);
+                                            const ctr = views > 0 ? (clicks / views) * 100 : 0;
+                                            const ctrDisplay = ctr.toFixed(1);
+                                            const ctrBar = Math.min(ctr * 50, 100); // 2% CTR = full bar
+                                            const daysLeft = ad.expires_at
+                                                ? Math.max(0, Math.ceil((new Date(ad.expires_at).getTime() - Date.now()) / 86_400_000))
+                                                : null;
+                                            return (
+                                                <div key={ad.id} className="bg-card border border-border rounded-2xl overflow-hidden flex flex-col hover:border-brand-red/30 transition-colors">
+                                                    {/* Creative */}
+                                                    <div className="relative aspect-video bg-muted overflow-hidden">
+                                                        {ad.image_url ? (
+                                                            // eslint-disable-next-line @next/next/no-img-element
+                                                            <img src={ad.image_url} alt={ad.title} className="w-full h-full object-cover" />
+                                                        ) : (
+                                                            <div className="w-full h-full flex items-center justify-center">
+                                                                <ImageIcon className="w-10 h-10 text-muted-foreground/25" />
+                                                            </div>
+                                                        )}
+                                                        {/* Status pill */}
+                                                        <div className={cn(
+                                                            'absolute top-2.5 right-2.5 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold backdrop-blur-sm border',
+                                                            ad.is_active
+                                                                ? 'bg-zinc-950/85 border-emerald-500/40 text-emerald-400'
+                                                                : 'bg-zinc-950/85 border-zinc-700/50 text-zinc-400'
+                                                        )}>
+                                                            <span className={cn('w-1.5 h-1.5 rounded-full', ad.is_active ? 'bg-emerald-400 animate-pulse' : 'bg-zinc-500')} />
+                                                            {ad.is_active ? 'ACTIVO' : 'PAUSADO'}
+                                                        </div>
+                                                        {/* Days remaining */}
+                                                        {daysLeft !== null && (
+                                                            <div className={cn(
+                                                                'absolute top-2.5 left-2.5 px-2 py-0.5 rounded-full text-[9px] font-mono font-bold backdrop-blur-sm border',
+                                                                daysLeft <= 3
+                                                                    ? 'bg-zinc-950/85 border-brand-red/40 text-brand-red'
+                                                                    : 'bg-zinc-950/60 border-zinc-700/50 text-zinc-400'
+                                                            )}>
+                                                                {daysLeft === 0 ? 'VENCE HOY' : `${daysLeft}d`}
+                                                            </div>
+                                                        )}
+                                                    </div>
+
+                                                    {/* Body */}
+                                                    <div className="p-4 flex-1 flex flex-col gap-3">
+                                                        <div>
+                                                            <h3 className="font-heading font-black text-sm text-foreground uppercase tracking-tight leading-tight">{ad.title}</h3>
+                                                            {ad.description && (
+                                                                <p className="text-xs text-muted-foreground mt-0.5 line-clamp-1">{ad.description}</p>
+                                                            )}
+                                                        </div>
+
+                                                        {/* Metrics grid */}
+                                                        <div className="grid grid-cols-3 gap-2 text-center">
+                                                            {[
+                                                                { label: 'Impresiones', val: views.toLocaleString() },
+                                                                { label: 'Clics', val: clicks.toLocaleString() },
+                                                                { label: 'CTR', val: `${ctrDisplay}%`, color: ctr >= 2 ? 'text-emerald-500' : ctr >= 1 ? 'text-amber-500' : '' },
+                                                            ].map(m => (
+                                                                <div key={m.label} className="bg-muted/40 rounded-lg p-2">
+                                                                    <p className="text-[9px] font-mono uppercase text-muted-foreground">{m.label}</p>
+                                                                    <p className={cn('text-sm font-black text-foreground mt-0.5', m.color)}>{m.val}</p>
+                                                                </div>
+                                                            ))}
+                                                        </div>
+
+                                                        {/* CTR bar */}
+                                                        <div className="space-y-1">
+                                                            <div className="flex items-center justify-between text-[9px] font-mono text-muted-foreground">
+                                                                <span>Rendimiento</span>
+                                                                <span>objetivo 2%</span>
+                                                            </div>
+                                                            <div className="h-1.5 bg-muted rounded-full overflow-hidden">
+                                                                <div
+                                                                    className={cn('h-full rounded-full transition-all duration-500', ctr >= 2 ? 'bg-emerald-500' : ctr >= 1 ? 'bg-amber-500' : 'bg-brand-red/60')}
+                                                                    style={{ width: `${ctrBar}%` }}
+                                                                />
+                                                            </div>
+                                                        </div>
+
+                                                        {/* Destination */}
+                                                        {ad.link_url && (
+                                                            <p className="text-[10px] font-mono text-muted-foreground truncate bg-muted/30 border border-border rounded-lg px-2.5 py-1.5">
+                                                                → {ad.link_url}
+                                                            </p>
+                                                        )}
+                                                    </div>
+
+                                                    {/* Actions footer */}
+                                                    <div className="px-4 py-3 border-t border-border flex items-center justify-between gap-2 bg-muted/20">
+                                                        <button
+                                                            type="button"
+                                                            onClick={async () => {
+                                                                await toggleAd(ad.id, ad.is_active);
+                                                                await refreshData(false);
+                                                                showToast(ad.is_active ? 'Anuncio pausado' : 'Anuncio activado');
+                                                            }}
+                                                            className={cn(
+                                                                'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-bold border transition-colors',
+                                                                ad.is_active
+                                                                    ? 'border-amber-500/30 text-amber-600 dark:text-amber-400 hover:bg-amber-500/10'
+                                                                    : 'border-emerald-500/30 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/10'
+                                                            )}
+                                                        >
+                                                            {ad.is_active ? <><ZapOff className="w-3.5 h-3.5" /> Pausar</> : <><Zap className="w-3.5 h-3.5" /> Activar</>}
+                                                        </button>
                                                         <div className="flex items-center gap-1">
                                                             <button
                                                                 type="button"
-                                                                onClick={async () => {
-                                                                    await deleteAd(ad.id);
-                                                                    setConfirmDeleteKey(null);
-                                                                    await refreshData(false);
-                                                                    showToast('Anuncio eliminado');
-                                                                }}
-                                                                className="px-2 py-1 rounded bg-brand-red text-white text-[11px] font-bold"
+                                                                onClick={() => setEditingAd(ad)}
+                                                                className="p-2 hover:bg-muted rounded-lg text-muted-foreground hover:text-foreground transition-colors"
+                                                                title="Editar"
                                                             >
-                                                                Eliminar
+                                                                <Edit2 className="w-3.5 h-3.5" />
                                                             </button>
-                                                            <button
-                                                                type="button"
-                                                                onClick={() => setConfirmDeleteKey(null)}
-                                                                className="px-2 py-1 rounded bg-muted text-muted-foreground text-[11px] font-bold"
-                                                            >
-                                                                No
-                                                            </button>
+                                                            {confirmDeleteKey === delKey ? (
+                                                                <div className="flex items-center gap-1">
+                                                                    <button
+                                                                        type="button"
+                                                                        onClick={async () => {
+                                                                            await deleteAd(ad.id);
+                                                                            setConfirmDeleteKey(null);
+                                                                            await refreshData(false);
+                                                                            showToast('Anuncio eliminado');
+                                                                        }}
+                                                                        className="px-2 py-1 rounded-lg bg-brand-red text-white text-[11px] font-bold"
+                                                                    >
+                                                                        Eliminar
+                                                                    </button>
+                                                                    <button
+                                                                        type="button"
+                                                                        onClick={() => setConfirmDeleteKey(null)}
+                                                                        className="px-2 py-1 rounded-lg bg-muted text-muted-foreground text-[11px] font-bold"
+                                                                    >
+                                                                        No
+                                                                    </button>
+                                                                </div>
+                                                            ) : (
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => setConfirmDeleteKey(delKey)}
+                                                                    className="p-2 hover:bg-brand-red/10 rounded-lg text-muted-foreground hover:text-brand-red transition-colors"
+                                                                    title="Eliminar"
+                                                                >
+                                                                    <Trash2 className="w-3.5 h-3.5" />
+                                                                </button>
+                                                            )}
                                                         </div>
-                                                    ) : (
-                                                        <button
-                                                            type="button"
-                                                            onClick={() => setConfirmDeleteKey(delKey)}
-                                                            aria-label="Eliminar anuncio"
-                                                            className="p-2 hover:bg-brand-red/10 rounded-lg text-muted-foreground hover:text-brand-red transition-colors"
-                                                        >
-                                                            <Trash2 className="w-4 h-4" />
-                                                        </button>
-                                                    )}
+                                                    </div>
                                                 </div>
-                                            </div>
-                                        );
-                                    })}
-                                    {ads.length === 0 && (
-                                        <p className="py-10 text-center text-xs text-muted-foreground">No hay campañas publicitarias creadas.</p>
-                                    )}
-                                </div>
+                                            );
+                                        })}
+                                    </div>
+                                ) : (
+                                    <div className="bg-card border border-dashed border-border rounded-2xl p-16 flex flex-col items-center gap-4 text-center">
+                                        <div className="w-14 h-14 rounded-2xl bg-muted flex items-center justify-center">
+                                            <Megaphone className="w-7 h-7 text-muted-foreground/40" />
+                                        </div>
+                                        <div>
+                                            <p className="text-sm font-bold text-foreground">Sin campañas creadas</p>
+                                            <p className="text-xs text-muted-foreground mt-1">Crea tu primera campaña para mostrarla a atletas con plan gratuito.</p>
+                                        </div>
+                                        <button
+                                            type="button"
+                                            onClick={() => setIsCreatingAd(true)}
+                                            className="px-4 py-2 rounded-xl bg-brand-red text-white text-xs font-bold hover:bg-red-600 transition-colors"
+                                        >
+                                            + Nueva Campaña
+                                        </button>
+                                    </div>
+                                )}
                             </div>
                         )}
 
