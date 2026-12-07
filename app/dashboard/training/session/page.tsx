@@ -43,7 +43,7 @@ export default function SessionPage() {
     );
 }
 
-type SportMode = 'gym' | 'running' | 'cross_training' | 'hybrid' | 'calisthenics' | 'ocr' | 'other' | 'cycling' | 'swimming' | null;
+type SportMode = 'gym' | 'running' | 'cross_training' | 'hybrid' | 'calisthenics' | 'ocr' | 'other' | 'cycling' | 'swimming' | 'football' | 'basketball' | 'racket' | 'yoga' | 'martial' | null;
 
 function SessionContent() {
     const [mounted, setMounted] = useState(false);

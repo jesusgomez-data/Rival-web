@@ -37,7 +37,7 @@ export interface WorkoutBlock {
     notes?: string;
 }
 
-export type SportType = 'gym' | 'running' | 'cross_training' | 'hybrid' | 'calisthenics' | 'ocr' | 'other';
+export type SportType = 'gym' | 'running' | 'cross_training' | 'hybrid' | 'calisthenics' | 'ocr' | 'other' | 'cycling' | 'football' | 'basketball' | 'swimming' | 'racket' | 'yoga' | 'martial';
 
 export interface TrainingPlan {
     id: string;
