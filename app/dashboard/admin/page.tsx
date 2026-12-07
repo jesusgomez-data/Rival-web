@@ -33,7 +33,6 @@ import {
     Clock,
     Wallet,
     ChevronDown,
-    Mail,
 } from 'lucide-react';
 import {
     getCEOCommandSnapshot,
@@ -386,15 +385,6 @@ export default function AdminDashboard() {
                                 </>
                             )}
                         </div>
-
-                        <button
-                            type="button"
-                            onClick={() => setActiveTab('emails')}
-                            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-muted/60 hover:bg-muted border border-border text-xs font-bold text-foreground transition-colors"
-                        >
-                            <Mail className="w-3.5 h-3.5 text-brand-red" />
-                            <span>Correos</span>
-                        </button>
 
                         <button
                             type="button"
