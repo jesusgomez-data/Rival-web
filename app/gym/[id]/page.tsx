@@ -3,6 +3,35 @@ import PublicCenterProfile from "./PublicCenterProfile";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/utils/supabase/server";
 import { isProfessional } from "@/lib/professional-types";
+import type { Metadata } from "next";
+
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+    const { id } = await params;
+    const org = await getPublicCenter(id);
+    if (!org) return { title: "Centro no encontrado — Rival" };
+
+    const title = `${org.name} — Rival Fit`;
+    const description = org.bio || (org as any).description ||
+        `${org.name}${org.city ? ` en ${org.city}` : ''} · Clases, horarios y membresías en Rival Fit.`;
+    const image = org.cover_photo_url || org.logo_url || "/og-default.jpg";
+
+    return {
+        title,
+        description,
+        openGraph: {
+            title,
+            description,
+            images: [{ url: image, width: 1200, height: 630, alt: org.name }],
+            type: "website",
+        },
+        twitter: {
+            card: "summary_large_image",
+            title,
+            description,
+            images: [image],
+        },
+    };
+}
 
 export default async function PublicCenterPage({ 
     params,

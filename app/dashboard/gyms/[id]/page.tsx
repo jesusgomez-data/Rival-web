@@ -145,9 +145,13 @@ export default function CenterDashboardHome() {
                             {todayFormatted}
                         </span>
                         <span className="text-border">·</span>
-                        <span className="text-[9px] font-mono font-black uppercase tracking-widest px-2 py-0.5 rounded-md bg-brand-red/10 text-brand-red border border-brand-red/25">
-                            Plan {planLabel}
-                        </span>
+                        <Link
+                            href={`/dashboard/gyms/${id}/settings/billing`}
+                            className="inline-flex items-center overflow-hidden rounded-full border border-brand-red/20 text-[9px] font-black uppercase tracking-widest hover:border-brand-red/50 transition-colors"
+                        >
+                            <span className="px-2 py-0.5 text-brand-red bg-brand-red/8">Plan</span>
+                            <span className="px-2 py-0.5 bg-brand-red text-white">{planLabel}</span>
+                        </Link>
                     </div>
                     <h1 className="font-heading text-2xl sm:text-3xl font-black italic uppercase tracking-tight text-foreground truncate">
                         {centerDetails?.name || "Panel del Centro"}

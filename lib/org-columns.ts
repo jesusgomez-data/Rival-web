@@ -13,4 +13,4 @@ export const PUBLIC_ORG_COLUMNS =
     'cover_position, is_multi_center, latitude, longitude, war_points, gallery_urls, ' +
     'tiktok, youtube, facebook, twitter, amenities, opening_hours, founded_year, ' +
     'capacity, center_specialties, specialties, modality, languages, ' +
-    'years_experience, certifications';
+    'years_experience, certifications, currency';

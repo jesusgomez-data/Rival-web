@@ -698,8 +698,7 @@ export default function MyBookingsHub({
                                     </p>
                                 </div>
                                 <span className="font-heading font-black italic text-foreground text-base shrink-0 tabular-nums">
-                                    {Number(p.amount).toFixed(2)}{' '}
-                                    {(p.currency || 'eur').toUpperCase() === 'EUR' ? '€' : (p.currency || '').toUpperCase()}
+                                    {(p.currency || 'usd').toUpperCase() === 'EUR' ? '€' : '$'}{Number(p.amount).toFixed(2)}
                                 </span>
                                 <div className="flex gap-1.5 shrink-0">
                                     {p.invoice_pdf && (

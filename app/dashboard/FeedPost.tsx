@@ -226,7 +226,7 @@ function ShareButton({
                     >
                         {/* Mobile drag handle */}
                         <div className="flex justify-center pt-3 pb-1 md:hidden">
-                            <div className="w-10 h-1 rounded-full bg-white/20" />
+                            <div className="w-10 h-1 rounded-full bg-border" />
                         </div>
                         <button onClick={handleShareLink} className="w-full text-left px-5 py-4 text-[10px] font-black uppercase tracking-widest text-foreground hover:bg-muted flex items-center gap-3">
                             <Share2 className="w-4 h-4" /> Compartir enlace
@@ -242,12 +242,12 @@ function ShareButton({
                         </button>
                         <button
                             onClick={(e) => { e.stopPropagation(); onInstagramShare?.(); setIsOpen(false); }}
-                            className="w-full text-left px-5 py-4 text-[10px] font-black uppercase tracking-widest text-gray-300 hover:bg-white/10 hover:text-white flex items-center gap-3 border-t border-white/5"
+                            className="w-full text-left px-5 py-4 text-[10px] font-black uppercase tracking-widest text-foreground hover:bg-muted flex items-center gap-3 border-t border-border"
                         >
                             <Instagram className="w-4 h-4" /> Instagram Story
                         </button>
                         {onOpenShareCard && (
-                            <button onClick={() => { onOpenShareCard(); setIsOpen(false); }} className="w-full text-left px-5 py-4 text-[10px] font-black uppercase tracking-widest text-brand-red bg-brand-red/5 hover:bg-brand-red/10 flex items-center gap-3 border-t border-white/5">
+                            <button onClick={() => { onOpenShareCard(); setIsOpen(false); }} className="w-full text-left px-5 py-4 text-[10px] font-black uppercase tracking-widest text-brand-red bg-brand-red/5 hover:bg-brand-red/10 flex items-center gap-3 border-t border-border">
                                 <Trophy className="w-4 h-4" /> Tarjeta Elite
                             </button>
                         )}
@@ -255,7 +255,7 @@ function ShareButton({
                             <button
                                 onClick={(e) => { e.stopPropagation(); onDownloadMedia(); setIsOpen(false); }}
                                 disabled={isDownloadingVideo}
-                                className="w-full text-left px-5 py-4 text-[10px] font-black uppercase tracking-widest text-white bg-brand-red hover:bg-brand-red/90 disabled:bg-gray-800 disabled:text-gray-500 flex items-center justify-between border-t border-white/5 transition-all"
+                                className="w-full text-left px-5 py-4 text-[10px] font-black uppercase tracking-widest text-white bg-brand-red hover:bg-brand-red/90 disabled:bg-muted disabled:text-muted-foreground flex items-center justify-between border-t border-border transition-all"
                             >
                                 <div className="flex items-center gap-3">
                                     {isDownloadingVideo ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}

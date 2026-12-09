@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-import { Send, Trash2, ArrowUpRight } from "lucide-react";
+import { Send, Trash2, ArrowUpRight, ImagePlus, Megaphone, Users, Radio, CheckCircle2, Loader2 } from "lucide-react";
 import { createPost } from "../../feed-actions";
 import { useRouter } from "next/navigation";
 import { centerToast } from "../centerToast";
@@ -17,16 +17,10 @@ export default function FeedManager({ centerId, initialPosts, currentUserId }: a
     const [postAsCenter, setPostAsCenter] = useState(true);
     const fileInputRef = useRef<HTMLInputElement>(null);
 
-    // Sync state whenever router.refresh() brings updated server posts
-    useEffect(() => {
-        setPosts(initialPosts);
-    }, [initialPosts]);
+    useEffect(() => { setPosts(initialPosts); }, [initialPosts]);
 
-    // Revoke preview object URL on unmount / change to avoid memory leaks
     useEffect(() => {
-        return () => {
-            if (previewUrl) URL.revokeObjectURL(previewUrl);
-        };
+        return () => { if (previewUrl) URL.revokeObjectURL(previewUrl); };
     }, [previewUrl]);
 
     async function handlePost(e: React.FormEvent<HTMLFormElement>) {
@@ -37,12 +31,10 @@ export default function FeedManager({ centerId, initialPosts, currentUserId }: a
             return;
         }
         setIsPosting(true);
-
         const formData = new FormData(e.currentTarget);
         formData.append('postAsCenter', String(postAsCenter));
         const res = await createPost(centerId, formData);
         setIsPosting(false);
-
         if (res.error) {
             centerToast(res.error, "error");
         } else {
@@ -58,8 +50,7 @@ export default function FeedManager({ centerId, initialPosts, currentUserId }: a
         const file = e.target.files?.[0];
         if (previewUrl) URL.revokeObjectURL(previewUrl);
         if (file) {
-            const url = URL.createObjectURL(file);
-            setPreviewUrl(url);
+            setPreviewUrl(URL.createObjectURL(file));
             setMediaType(file.type.startsWith('video/') ? 'video' : 'image');
         } else {
             setPreviewUrl(null);
@@ -67,101 +58,150 @@ export default function FeedManager({ centerId, initialPosts, currentUserId }: a
         }
     };
 
+    const postCount = posts?.length ?? 0;
+
     return (
         <div className="space-y-6">
-            <div className="flex flex-col sm:flex-row justify-between sm:items-center bg-card p-5 rounded-2xl border border-border gap-4">
-                <div>
-                    <h2 className="text-sm font-heading font-black text-foreground uppercase tracking-wider">Gestionar Muro</h2>
-                    <p className="text-muted-foreground text-xs mt-0.5">Publica actualizaciones visibles en el perfil público de tu centro.</p>
+            {/* Stats + action bar */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-card border border-border rounded-2xl p-5">
+                <div className="flex items-center gap-6">
+                    <div className="flex items-center gap-2 text-sm">
+                        <Megaphone className="w-4 h-4 text-brand-red" />
+                        <span className="font-black text-foreground tabular-nums">{postCount}</span>
+                        <span className="text-muted-foreground font-medium">{postCount === 1 ? "publicación" : "publicaciones"}</span>
+                    </div>
+                    <span className="inline-flex items-center overflow-hidden rounded-full border border-emerald-500/20 text-[10px] font-black uppercase tracking-wider">
+                        <span className="flex items-center gap-1 bg-emerald-500/10 px-2.5 py-1 text-emerald-600 dark:text-emerald-400">
+                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse shrink-0" />
+                            Muro
+                        </span>
+                        <span className="bg-emerald-500 px-2.5 py-1 text-white">Público</span>
+                    </span>
                 </div>
                 <a
                     href={`/gym/${centerId}`}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex items-center justify-center gap-1.5 bg-foreground text-background px-4 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider hover:opacity-90 transition-opacity shrink-0"
+                    className="inline-flex items-center justify-center gap-1.5 bg-foreground text-background px-4 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider hover:opacity-85 transition-opacity shrink-0"
                 >
-                    <span>Ver perfil público</span>
+                    Ver perfil público
                     <ArrowUpRight className="w-3.5 h-3.5" />
                 </a>
             </div>
 
-            <div className="grid lg:grid-cols-3 gap-6">
-                {/* Create Post */}
-                <div className="lg:col-span-1">
-                    <div className="bg-card border border-border rounded-2xl p-5 sticky top-8">
-                        <h3 className="text-xs font-heading font-black text-foreground uppercase tracking-wider mb-4">Nueva Publicación</h3>
-                        <form onSubmit={handlePost} className="space-y-4">
-                            <textarea
-                                name="content"
-                                value={content}
-                                onChange={(e) => setContent(e.target.value)}
-                                placeholder="Comparte una novedad, evento o logro de la comunidad..."
-                                className="w-full h-32 bg-muted/35 border border-border rounded-xl p-3.5 text-foreground placeholder:text-muted-foreground outline-none focus:border-brand-red text-sm resize-none"
-                            />
-
+            <div className="grid lg:grid-cols-3 gap-6 items-start">
+                {/* ── Composer ── */}
+                <div className="lg:col-span-1 sticky top-8">
+                    <div className="bg-card border border-border rounded-2xl overflow-hidden">
+                        {/* composer header */}
+                        <div className="px-5 pt-5 pb-3 border-b border-border flex items-center gap-3">
+                            <div className="w-8 h-8 rounded-xl bg-brand-red/10 border border-brand-red/20 flex items-center justify-center shrink-0">
+                                <Radio className="w-4 h-4 text-brand-red" />
+                            </div>
                             <div>
-                                <label className="block text-[10px] font-mono font-bold uppercase tracking-widest text-muted-foreground mb-2">
-                                    Adjuntar imagen o vídeo
-                                </label>
-                                <input
-                                    ref={fileInputRef}
-                                    name="media"
-                                    type="file"
-                                    accept="image/*,video/*"
-                                    onChange={handleFileChange}
-                                    className="w-full text-xs text-muted-foreground file:mr-3 file:py-2 file:px-3.5 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-muted file:text-foreground hover:file:bg-muted/80"
+                                <p className="text-xs font-heading font-black uppercase tracking-wider text-foreground">Nueva Publicación</p>
+                                <p className="text-[10px] text-muted-foreground">Llega a toda la comunidad del centro</p>
+                            </div>
+                        </div>
+
+                        <form onSubmit={handlePost} className="p-5 space-y-4">
+                            {/* Textarea */}
+                            <div className="relative">
+                                <textarea
+                                    name="content"
+                                    value={content}
+                                    onChange={(e) => setContent(e.target.value)}
+                                    placeholder="Comparte una novedad, evento o logro de la comunidad..."
+                                    maxLength={1000}
+                                    rows={5}
+                                    className="w-full bg-muted/35 border border-border rounded-xl p-3.5 text-foreground placeholder:text-muted-foreground outline-none focus:border-brand-red text-sm resize-none transition-colors"
                                 />
-                                {previewUrl && (
-                                    <div className="mt-3 relative rounded-xl overflow-hidden aspect-video border border-border bg-muted">
-                                        {mediaType === 'image' ? (
-                                            <img src={previewUrl} alt="Vista previa" className="w-full h-full object-cover" />
-                                        ) : (
-                                            <video src={previewUrl} className="w-full h-full object-cover" controls playsInline />
-                                        )}
-                                        <button
-                                            type="button"
-                                            aria-label="Quitar archivo"
-                                            onClick={() => {
-                                                setPreviewUrl(null);
-                                                if (fileInputRef.current) fileInputRef.current.value = "";
-                                            }}
-                                            className="absolute top-2 right-2 p-1.5 bg-black/70 text-white rounded-lg hover:bg-brand-red transition-colors"
-                                        >
-                                            <Trash2 className="w-3.5 h-3.5" />
-                                        </button>
-                                    </div>
+                                {content.length > 0 && (
+                                    <span className="absolute bottom-3 right-3 text-[10px] text-muted-foreground tabular-nums">
+                                        {content.length}/1000
+                                    </span>
                                 )}
                             </div>
 
-                            <label className="flex items-center gap-2.5 py-1 cursor-pointer select-none">
+                            {/* Media upload */}
+                            {previewUrl ? (
+                                <div className="relative rounded-xl overflow-hidden aspect-video border border-border bg-muted">
+                                    {mediaType === 'image' ? (
+                                        <img src={previewUrl} alt="Vista previa" className="w-full h-full object-cover" />
+                                    ) : (
+                                        <video src={previewUrl} className="w-full h-full object-cover" controls playsInline />
+                                    )}
+                                    <button
+                                        type="button"
+                                        aria-label="Quitar archivo"
+                                        onClick={() => { setPreviewUrl(null); if (fileInputRef.current) fileInputRef.current.value = ""; }}
+                                        className="absolute top-2 right-2 p-1.5 bg-black/70 text-white rounded-lg hover:bg-brand-red transition-colors"
+                                    >
+                                        <Trash2 className="w-3.5 h-3.5" />
+                                    </button>
+                                </div>
+                            ) : (
+                                <label className="flex items-center gap-2.5 w-full px-4 py-2.5 rounded-xl border border-dashed border-border hover:border-brand-red/50 hover:bg-brand-red/[0.03] transition-all cursor-pointer text-muted-foreground hover:text-foreground group">
+                                    <ImagePlus className="w-4 h-4 shrink-0 group-hover:text-brand-red transition-colors" />
+                                    <span className="text-xs font-medium">Adjuntar imagen o vídeo</span>
+                                    <input
+                                        ref={fileInputRef}
+                                        name="media"
+                                        type="file"
+                                        accept="image/*,video/*"
+                                        onChange={handleFileChange}
+                                        className="sr-only"
+                                    />
+                                </label>
+                            )}
+
+                            {/* Post as center toggle */}
+                            <label className="flex items-center gap-3 p-3 rounded-xl bg-muted/40 border border-border cursor-pointer select-none hover:bg-muted/60 transition-colors">
+                                <div className={`w-4 h-4 rounded border-2 flex items-center justify-center shrink-0 transition-all ${
+                                    postAsCenter ? "bg-brand-red border-brand-red" : "border-border bg-background"
+                                }`}>
+                                    {postAsCenter && <CheckCircle2 className="w-3 h-3 text-white" />}
+                                </div>
                                 <input
                                     type="checkbox"
                                     checked={postAsCenter}
                                     onChange={(e) => setPostAsCenter(e.target.checked)}
-                                    className="w-4 h-4 accent-brand-red rounded"
+                                    className="sr-only"
                                 />
-                                <span className="text-xs font-semibold text-foreground">
-                                    Publicar como cuenta oficial del centro
-                                </span>
+                                <div>
+                                    <p className="text-xs font-semibold text-foreground">Publicar como cuenta oficial</p>
+                                    <p className="text-[10px] text-muted-foreground">Aparece con el nombre y logo del centro</p>
+                                </div>
                             </label>
 
                             <button
                                 type="submit"
                                 disabled={isPosting}
-                                className="w-full bg-brand-red text-white py-3 rounded-xl text-xs font-bold uppercase tracking-wider hover:bg-red-600 transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
+                                className="w-full bg-brand-red text-white py-3 rounded-xl text-xs font-black uppercase tracking-wider hover:bg-red-600 active:scale-[0.98] transition-all disabled:opacity-50 flex items-center justify-center gap-2"
                             >
-                                <Send className="w-3.5 h-3.5" />
-                                {isPosting ? "Publicando..." : "Publicar ahora"}
+                                {isPosting ? (
+                                    <><Loader2 className="w-3.5 h-3.5 animate-spin" /> Publicando...</>
+                                ) : (
+                                    <><Send className="w-3.5 h-3.5" /> Publicar ahora</>
+                                )}
                             </button>
                         </form>
                     </div>
                 </div>
 
-                {/* Posts Feed */}
+                {/* ── Posts feed ── */}
                 <div className="lg:col-span-2 space-y-4">
                     {(!posts || posts.length === 0) ? (
-                        <div className="bg-card border border-border rounded-2xl p-12 text-center">
-                            <p className="text-sm font-semibold text-muted-foreground">Aún no hay publicaciones en el muro del centro.</p>
+                        <div className="bg-card border border-border rounded-2xl p-14 text-center flex flex-col items-center gap-4">
+                            <div className="w-14 h-14 rounded-2xl bg-muted flex items-center justify-center">
+                                <Users className="w-7 h-7 text-muted-foreground" />
+                            </div>
+                            <div>
+                                <p className="font-heading font-black italic uppercase text-lg text-foreground">Tu muro está vacío</p>
+                                <p className="text-sm text-muted-foreground mt-1 max-w-xs mx-auto">
+                                    Publica resultados, novedades o fotos del box para que la comunidad lo vea.
+                                </p>
+                            </div>
                         </div>
                     ) : (
                         posts.map((post: any) => (

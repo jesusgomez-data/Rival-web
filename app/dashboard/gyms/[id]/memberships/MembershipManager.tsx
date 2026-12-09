@@ -72,7 +72,6 @@ export default function MembershipManager({ centerId, initialPlans }: any) {
                 res = await createMembershipPlan(centerId, data);
             }
 
-            console.log("Response from server:", res);
 
             if (res && res.error) {
                 alert("Error del servidor: " + res.error);
@@ -96,7 +95,6 @@ export default function MembershipManager({ centerId, initialPlans }: any) {
         setIsSaving(true);
         try {
             const res = await deleteMembershipPlan(centerId, planId);
-            console.log("Delete response:", res);
 
             if (res && res.success) {
                 window.location.reload();
@@ -116,9 +114,10 @@ export default function MembershipManager({ centerId, initialPlans }: any) {
     return (
         <div className="space-y-6">
             <div className="flex justify-between items-center">
-                <p className="text-muted-foreground text-xs font-bold uppercase tracking-widest">
-                    Planes activos: {plans.length}
-                </p>
+                <span className="inline-flex items-center overflow-hidden rounded-full border border-brand-red/20 text-[10px] font-black uppercase tracking-wider">
+                    <span className="bg-brand-red/10 px-2.5 py-1 text-brand-red">Tarifas</span>
+                    <span className="bg-brand-red px-2.5 py-1 text-white">{plans.length}</span>
+                </span>
                 <button
                     onClick={() => {
                         resetForm();
@@ -195,10 +194,10 @@ export default function MembershipManager({ centerId, initialPlans }: any) {
                     ))
                 ) : (
                     <div className="col-span-full py-20 bg-muted/20 rounded-3xl border border-dashed border-border flex flex-col items-center justify-center text-center px-10">
-                        <div className="p-4 bg-muted rounded-full mb-4">
-                            <CreditCard className="w-8 h-8 text-muted-foreground" />
+                        <div className="w-14 h-14 rounded-2xl bg-muted flex items-center justify-center mb-4">
+                            <CreditCard className="w-7 h-7 text-muted-foreground" />
                         </div>
-                        <h4 className="text-lg font-bold text-foreground uppercase italic mb-2">No has configurado tarifas</h4>
+                        <h4 className="font-heading font-black text-foreground uppercase italic text-sm tracking-tight mb-2">Sin tarifas configuradas</h4>
                         <p className="text-xs text-muted-foreground max-w-sm mb-6 uppercase tracking-widest font-medium">Define tus planes de precios para que puedas asignarlos a tus miembros y habilitar el cobro automático desde la App.</p>
                         <button
                             onClick={() => setShowModal(true)}

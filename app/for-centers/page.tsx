@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import CenterDemo from "./CenterDemo";
+import HeroDemoPreview from "./HeroDemoPreview";
 
 import {
   ArrowRight, Check, Zap, BarChart3, Users,
@@ -211,24 +212,8 @@ export default function ForCenters() {
             </div>
           </motion.div>
 
-          {/* Hero Stats Card */}
-          <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} className="grid grid-cols-2 gap-4">
-            <div className="bg-card/50 backdrop-blur-md border border-border p-8 rounded-3xl text-center">
-              <div className="text-4xl font-heading font-bold text-brand-red mb-1">5,000+</div>
-              <div className="text-xs text-muted-foreground uppercase font-bold tracking-widest">Centros en EU</div>
-            </div>
-            <div className="bg-card/50 backdrop-blur-md border border-border p-8 rounded-3xl text-center">
-              <div className="text-4xl font-heading font-bold text-brand-red mb-1">30%</div>
-              <div className="text-xs text-muted-foreground uppercase font-bold tracking-widest">Conv. Trials</div>
-            </div>
-            <div className="col-span-2 bg-gradient-to-r from-brand-red/10 to-transparent backdrop-blur-md border border-border p-8 rounded-3xl flex justify-between items-center bg-card/30">
-              <div className="text-left">
-                <div className="text-2xl font-bold text-foreground">500K+</div>
-                <div className="text-xs text-muted-foreground uppercase font-bold tracking-widest">Miembros Activos</div>
-              </div>
-              <Flame className="w-10 h-10 text-brand-red" />
-            </div>
-          </motion.div>
+          {/* Hero animated product preview */}
+          <HeroDemoPreview />
         </div>
       </section>
 

@@ -175,6 +175,9 @@ export async function purchaseProduct(centerId: string, productId: string, payme
     if (!product) return { error: "Producto no encontrado" };
     if (product.stock_quantity <= 0) return { error: "Sin stock" };
 
+    const { data: centerOrg } = await supabase.from('organizations').select('currency').eq('id', centerId).single();
+    const currency = centerOrg?.currency || 'usd';
+
     if (paymentMethod === 'cash') {
         const { error: saleError } = await supabase.from('sales').insert({
             center_id: centerId,
@@ -216,7 +219,7 @@ export async function purchaseProduct(centerId: string, productId: string, payme
         try {
             const intent = await stripe.paymentIntents.create({
                 amount: Math.round(product.price * 100),
-                currency: 'eur',
+                currency,
                 customer: customerId,
                 payment_method: savedCard.id,
                 off_session: true,
@@ -239,7 +242,10 @@ export async function purchaseProduct(centerId: string, productId: string, payme
                     total_amount: product.price,
                     payment_status: 'completed'
                 });
-                await supabase.from('center_products').update({ stock_quantity: product.stock_quantity - 1 }).eq('id', productId);
+                await supabase.from('center_products')
+                    .update({ stock_quantity: product.stock_quantity - 1 })
+                    .eq('id', productId)
+                    .gt('stock_quantity', 0);
 
                 revalidatePath(`/gym/${centerId}`);
                 return { success: true };
@@ -257,7 +263,7 @@ export async function purchaseProduct(centerId: string, productId: string, payme
             payment_method_types: ['card'],
             line_items: [{
                 price_data: {
-                    currency: 'eur',
+                    currency,
                     product_data: {
                         name: product.name,
                         images: product.image_url ? [product.image_url] : [],

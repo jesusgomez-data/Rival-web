@@ -94,7 +94,7 @@ export async function POST(req: Request) {
                         console.log(`Service booking ${bookingId} marked as paid`)
                     }
                 } else if (session.metadata?.type === 'store_purchase') {
-                    const { productId, centerId, userId, memberId } = session.metadata;
+                    const { productId, centerId, userId: purchaseUserId, memberId } = session.metadata;
 
                     // 1. Create Sale Record (Admin Client)
                     const { error: saleError } = await supabase.from('sales').insert({
@@ -108,16 +108,19 @@ export async function POST(req: Request) {
 
                     if (saleError) console.error("Error saving store sale:", saleError);
 
-                    // 2. Decrement Stock
+                    // 2. Decrement Stock atomically: only fetch name, guard with gt('stock_quantity', 0)
                     const { data: product } = await supabase.from('center_products').select('name, stock_quantity').eq('id', productId).single();
-                    if (product) {
-                        await supabase.from('center_products').update({ stock_quantity: product.stock_quantity - 1 }).eq('id', productId);
+                    if (product && product.stock_quantity > 0) {
+                        await supabase.from('center_products')
+                            .update({ stock_quantity: product.stock_quantity - 1 })
+                            .eq('id', productId)
+                            .gt('stock_quantity', 0); // prevent going negative if concurrent purchase
                     }
 
                     // 3. Notify User
-                    if (userId) {
+                    if (purchaseUserId) {
                         await createNotification({
-                            userId: userId,
+                            userId: purchaseUserId,
                             type: 'purchase',
                             title: 'Compra Confirmada',
                             content: `Tu compra de ${product?.name || 'producto'} ha sido procesada con éxito.`,
@@ -125,7 +128,7 @@ export async function POST(req: Request) {
                         });
                     }
 
-                    console.log(`Store purchase completed for user ${userId}, product ${productId}`);
+                    console.log(`Store purchase completed for user ${purchaseUserId}, product ${productId}`);
                 } else if (session.metadata?.type === 'colaborador_subscription') {
                     const { userId } = session.metadata;
                     if (userId) {
@@ -212,7 +215,7 @@ export async function POST(req: Request) {
                                     user_id: userId,
                                     plan_name: planName,
                                     amount: session.amount_total ? session.amount_total / 100 : 0,
-                                    currency: session.currency || 'eur',
+                                    currency: session.currency || 'usd',
                                     stripe_ref: session.id,
                                     receipt_url: receiptUrl,
                                     paid_at: new Date().toISOString()
@@ -508,7 +511,7 @@ export async function POST(req: Request) {
                             user_id: member.user_id || null,
                             plan_name: invoice.lines?.data?.[0]?.description || 'Cuota de membresía',
                             amount: invoice.amount_paid ? invoice.amount_paid / 100 : 0,
-                            currency: invoice.currency || 'eur',
+                            currency: invoice.currency || 'usd',
                             stripe_ref: invoice.id,
                             invoice_url: (invoice as any).hosted_invoice_url || null,
                             invoice_pdf: (invoice as any).invoice_pdf || null,
@@ -519,6 +522,51 @@ export async function POST(req: Request) {
 
                     console.log(`Membership renewed for member ${member.id} until ${newEndDate}`);
                 }
+            }
+            break;
+        }
+
+        // 3DS / off-session PaymentIntent completion for store purchases
+        // (checkout.session.completed does NOT fire for direct PaymentIntents)
+        case "payment_intent.succeeded": {
+            const pi = event.data.object as Stripe.PaymentIntent;
+            if (pi.metadata?.type === 'store_purchase') {
+                const { productId, centerId, userId: purchaseUserId, memberId } = pi.metadata;
+
+                const { data: product } = await supabase
+                    .from('center_products')
+                    .select('name, stock_quantity, price')
+                    .eq('id', productId)
+                    .single();
+
+                const { error: saleError } = await supabase.from('sales').insert({
+                    center_id: centerId,
+                    member_id: memberId || null,
+                    product_id: productId,
+                    quantity: 1,
+                    total_amount: pi.amount ? pi.amount / 100 : (product?.price || 0),
+                    payment_status: 'completed',
+                });
+                if (saleError) console.error('[payment_intent.succeeded] Error saving sale:', saleError);
+
+                if (product && product.stock_quantity > 0) {
+                    await supabase.from('center_products')
+                        .update({ stock_quantity: product.stock_quantity - 1 })
+                        .eq('id', productId)
+                        .gt('stock_quantity', 0);
+                }
+
+                if (purchaseUserId) {
+                    await createNotification({
+                        userId: purchaseUserId,
+                        type: 'purchase',
+                        title: 'Compra Confirmada',
+                        content: `Tu compra de ${product?.name || 'producto'} ha sido procesada con éxito.`,
+                        link: `/gym/${centerId}`,
+                    });
+                }
+
+                console.log(`[payment_intent.succeeded] Store purchase completed: product ${productId}, user ${purchaseUserId}`);
             }
             break;
         }

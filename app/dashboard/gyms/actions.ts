@@ -7,6 +7,8 @@ import { revalidatePath } from "next/cache";
 import { isUserAdmin } from "@/utils/admin";
 import { isProfessional } from "@/lib/professional-types";
 import { resolveInitialCenterPlan } from "@/lib/plan-permissions";
+import { currencyFromCountry } from "@/lib/currency";
+import { sendGymOwnerWelcomeEmail } from "@/app/dashboard/gyms/email-actions";
 
 export type Role = 'owner' | 'head_coach' | 'coach' | 'athlete';
 
@@ -179,12 +181,29 @@ export async function createOrganization(formData: FormData) {
             cover_photo_url: coverUrl,
             is_multi_center: isMultiCenter,
             latitude,
-            longitude
+            longitude,
+            currency: currencyFromCountry(country),
         })
         .select()
         .single();
 
     if (error) return { error: error.message };
+
+    // Send welcome email to the gym owner (fire-and-forget — don't block on it)
+    if (user.email) {
+        const ownerEmail = user.email;
+        const orgId = data.id;
+        const isProType = isProfessional(type);
+        ;(async () => {
+            try {
+                const admin = createAdminClient();
+                const { data: profile } = await admin.from('profiles').select('full_name').eq('id', user.id).single();
+                await sendGymOwnerWelcomeEmail(ownerEmail, profile?.full_name || ownerEmail, name, orgId, isProType);
+            } catch (err) {
+                console.error('[createOrganization] Welcome email failed:', err);
+            }
+        })();
+    }
 
     revalidatePath('/dashboard/gyms');
     return { success: true, org: data };

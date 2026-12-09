@@ -3,7 +3,8 @@
 import { useState, useTransition } from "react";
 import {
     Megaphone, Send, Check, Clock, Bell, Mail, ChevronDown,
-    AlertCircle, Filter, MessageSquare, History, Calendar, CreditCard, Trophy, Sparkles
+    AlertCircle, Filter, MessageSquare, History, Calendar, CreditCard, Trophy, Sparkles,
+    Users, UserCheck, UserX, Flame
 } from "lucide-react";
 import { sendCenterAnnouncement } from "../../management-actions";
 
@@ -79,14 +80,19 @@ export default function CommunicationsManager({ centerId, centerName, membersDat
             {/* Audience stats */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 {[
-                    { label: 'Total', value: stats.total },
-                    { label: 'Activos', value: stats.active },
-                    { label: 'Inactivos', value: stats.inactive },
-                    { label: 'En prueba', value: stats.trial },
-                ].map(s => (
-                    <div key={s.label} className="bg-card border border-border rounded-xl p-4 text-center">
-                        <p className="text-2xl font-heading font-black text-foreground">{s.value}</p>
-                        <p className="text-[10px] font-mono font-bold text-muted-foreground uppercase tracking-widest mt-1">{s.label}</p>
+                    { label: 'Total socios', value: stats.total, Icon: Users, color: 'text-brand-red', bg: 'bg-brand-red/10', border: 'border-brand-red/20' },
+                    { label: 'Activos', value: stats.active, Icon: UserCheck, color: 'text-emerald-600 dark:text-emerald-400', bg: 'bg-emerald-500/10', border: 'border-emerald-500/20' },
+                    { label: 'Inactivos', value: stats.inactive, Icon: UserX, color: 'text-zinc-500', bg: 'bg-zinc-500/10', border: 'border-zinc-500/20' },
+                    { label: 'En prueba', value: stats.trial, Icon: Flame, color: 'text-amber-500', bg: 'bg-amber-500/10', border: 'border-amber-500/20' },
+                ].map(({ label, value, Icon, color, bg, border }) => (
+                    <div key={label} className={`bg-card border ${border} rounded-xl p-4 flex items-center gap-3`}>
+                        <div className={`${bg} ${border} border rounded-lg p-2 shrink-0`}>
+                            <Icon className={`w-4 h-4 ${color}`} />
+                        </div>
+                        <div className="min-w-0">
+                            <p className={`text-2xl font-heading font-black ${color} leading-none tabular-nums`}>{value}</p>
+                            <p className="text-[10px] font-mono font-bold text-muted-foreground uppercase tracking-wider mt-0.5 truncate">{label}</p>
+                        </div>
                     </div>
                 ))}
             </div>
@@ -278,9 +284,14 @@ export default function CommunicationsManager({ centerId, centerName, membersDat
                         <span className="text-xs font-mono text-muted-foreground">{history.length} registros</span>
                     </div>
                     {history.length === 0 ? (
-                        <div className="flex flex-col items-center justify-center py-14 text-center">
-                            <Megaphone className="w-9 h-9 text-muted-foreground/30 mb-3" />
-                            <p className="text-muted-foreground font-mono uppercase tracking-wider text-xs">Sin comunicados enviados aún</p>
+                        <div className="flex flex-col items-center justify-center py-16 text-center gap-4">
+                            <div className="w-14 h-14 rounded-2xl bg-muted flex items-center justify-center">
+                                <Send className="w-6 h-6 text-muted-foreground" />
+                            </div>
+                            <div>
+                                <p className="font-heading font-black italic uppercase text-base text-foreground">Sin comunicados aún</p>
+                                <p className="text-sm text-muted-foreground mt-1">Los mensajes que envíes a tus socios aparecerán aquí.</p>
+                            </div>
                         </div>
                     ) : (
                         <div className="divide-y divide-border">

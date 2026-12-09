@@ -899,7 +899,7 @@ function DashboardContent({ children }: { children: React.ReactNode }) {
                                                 onClick={() => setIsMenuOpen(false)}
                                                 className={clsx(
                                                     "flex items-center gap-4 px-6 py-4.5 rounded-2xl font-black transition-all group border",
-                                                    isActive ? "bg-brand-red border-brand-red text-white shadow-glow-sm" : "bg-white/[0.02] border-white/5 text-gray-400 active:bg-white/5"
+                                                    isActive ? "bg-brand-red border-brand-red text-white shadow-glow-sm" : "bg-muted/30 border-border text-muted-foreground active:bg-muted"
                                                 )}
                                             >
                                                 <Icon className={clsx("w-6 h-6", isActive ? "text-white" : "group-active:text-white")} />
@@ -916,11 +916,11 @@ function DashboardContent({ children }: { children: React.ReactNode }) {
                                 </div>
 
                                 {/* Menu Actions */}
-                                <div className="space-y-4 pt-4 border-t border-white/5">
+                                <div className="space-y-4 pt-4 border-t border-border">
                                     {/* Training button hidden temporarily */}
                                     <button
                                         onClick={() => { setIsMenuOpen(false); handleLogout(); }}
-                                        className="w-full bg-white/[0.02] text-gray-500 py-4.5 rounded-2xl font-black flex items-center justify-center gap-3 uppercase text-[10px] tracking-widest border border-white/5"
+                                        className="w-full bg-muted/30 text-muted-foreground py-4.5 rounded-2xl font-black flex items-center justify-center gap-3 uppercase text-[10px] tracking-widest border border-border"
                                     >
                                         <LogOut className="w-4 h-4" /> Cerrar Sesión
                                     </button>
@@ -1030,14 +1030,14 @@ function DashboardContent({ children }: { children: React.ReactNode }) {
                 >
                     <div
                         onClick={(e) => e.stopPropagation()}
-                        className="w-full bg-[#111111] border-t border-border rounded-t-[2.5rem] p-6 pb-10 space-y-6 shadow-2xl animate-in slide-in-from-bottom duration-300"
+                        className="w-full bg-card border-t border-border rounded-t-[2.5rem] p-6 pb-10 space-y-6 shadow-2xl animate-in slide-in-from-bottom duration-300"
                     >
                         {/* Drag indicator handle */}
-                        <div className="w-12 h-1 bg-white/20 rounded-full mx-auto" />
+                        <div className="w-12 h-1 bg-border rounded-full mx-auto" />
 
                         <div className="space-y-1">
-                            <h3 className="text-[11px] font-black uppercase tracking-wider text-gray-500">Cambiar de cuenta</h3>
-                            <p className="text-xs text-gray-400">Selecciona el perfil para continuar en Rival Fit.</p>
+                            <h3 className="text-[11px] font-black uppercase tracking-wider text-muted-foreground">Cambiar de cuenta</h3>
+                            <p className="text-xs text-muted-foreground">Selecciona el perfil para continuar en Rival Fit.</p>
                         </div>
 
                         <div className="space-y-2 max-h-64 overflow-y-auto pr-1">
@@ -1050,22 +1050,22 @@ function DashboardContent({ children }: { children: React.ReactNode }) {
                                         className={clsx(
                                             "w-full flex items-center gap-4 p-4 rounded-2xl text-left border transition-all cursor-pointer relative",
                                             isActive
-                                                ? "bg-brand-red/10 border-brand-red/30 text-white"
-                                                : "bg-white/[0.02] border-white/5 text-gray-400 active:bg-white/5"
+                                                ? "bg-brand-red/10 border-brand-red/30 text-foreground"
+                                                : "bg-muted/30 border-border text-muted-foreground active:bg-muted"
                                         )}
                                     >
                                         <div className="w-10 h-10 rounded-full overflow-hidden relative shrink-0">
                                             {account.avatarUrl ? (
                                                 <Image src={account.avatarUrl} alt={account.username} fill className="object-cover" />
                                             ) : (
-                                                <div className="w-full h-full bg-gray-800 flex items-center justify-center">
-                                                    <User className="w-5 h-5 text-gray-500" />
+                                                <div className="w-full h-full bg-muted flex items-center justify-center">
+                                                    <User className="w-5 h-5 text-muted-foreground" />
                                                 </div>
                                             )}
                                         </div>
                                         <div className="flex-1 min-w-0">
                                             <p className="text-sm font-bold text-foreground truncate">{account.fullName || 'Atleta'}</p>
-                                            <p className="text-xs text-gray-400 truncate">@{account.username}</p>
+                                            <p className="text-xs text-muted-foreground truncate">@{account.username}</p>
                                         </div>
                                         <div className="flex items-center gap-2 shrink-0">
                                             {isActive ? (
@@ -1076,7 +1076,7 @@ function DashboardContent({ children }: { children: React.ReactNode }) {
                                                         e.stopPropagation();
                                                         handleLogoutAccount(account.userId, false);
                                                     }}
-                                                    className="text-[9px] font-black text-gray-400 hover:text-brand-red uppercase tracking-widest px-3 py-1.5 bg-white/5 active:bg-white/10 rounded-xl transition-all"
+                                                    className="text-[9px] font-black text-muted-foreground hover:text-brand-red uppercase tracking-widest px-3 py-1.5 bg-muted active:bg-muted/70 rounded-xl transition-all"
                                                 >
                                                     Quitar
                                                 </button>
@@ -1090,16 +1090,16 @@ function DashboardContent({ children }: { children: React.ReactNode }) {
                         <div className="grid grid-cols-2 gap-3 pt-2">
                             <button
                                 onClick={handleAddAccount}
-                                className="flex items-center justify-center gap-2 py-4 bg-white/[0.02] active:bg-white/5 border border-white/5 rounded-2xl font-black text-[10px] tracking-wider uppercase text-gray-300"
+                                className="flex items-center justify-center gap-2 py-4 bg-muted/30 active:bg-muted border border-border rounded-2xl font-black text-[10px] tracking-wider uppercase text-muted-foreground"
                             >
-                                <PlusCircle className="w-4 h-4 text-gray-400" /> Agregar Cuenta
+                                <PlusCircle className="w-4 h-4 text-muted-foreground" /> Agregar Cuenta
                             </button>
                             <Link
                                 href="/dashboard/profile"
                                 onClick={() => setIsMobileSwitcherOpen(false)}
-                                className="flex items-center justify-center gap-2 py-4 bg-white/[0.02] active:bg-white/5 border border-white/5 rounded-2xl font-black text-[10px] tracking-wider uppercase text-gray-300"
+                                className="flex items-center justify-center gap-2 py-4 bg-muted/30 active:bg-muted border border-border rounded-2xl font-black text-[10px] tracking-wider uppercase text-muted-foreground"
                             >
-                                <Settings className="w-4 h-4 text-gray-400" /> Configuración
+                                <Settings className="w-4 h-4 text-muted-foreground" /> Configuración
                             </Link>
                         </div>
                     </div>

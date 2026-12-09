@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import { UserPlus, UserCheck, MapPin, Globe, CheckCircle2, Grid, Dumbbell, ShoppingBag, X, CreditCard, Check, Lock, Calendar, ArrowRight, ArrowLeft, Trophy, ChevronRight, ChevronLeft, Clock, Zap, Flame, TrendingUp, Info, Banknote, Instagram, Youtube, Facebook, Hash, Navigation, Image as ImageIcon, Star, Users, Building2, List, LayoutGrid, Loader2 } from "lucide-react";
+import { UserPlus, UserCheck, MapPin, Globe, CheckCircle2, Grid, Dumbbell, ShoppingBag, X, CreditCard, Check, Lock, Calendar, ArrowRight, ArrowLeft, Trophy, ChevronRight, ChevronLeft, Clock, Zap, Flame, TrendingUp, Info, Banknote, Instagram, Youtube, Facebook, Hash, Navigation, Image as ImageIcon, Star, Users, Building2, List, LayoutGrid, Loader2, Share2, Link2 } from "lucide-react";
 import { toggleFollow, requestTrial, purchaseProduct, getClassesForDate, getClassesRange, enrollInClass, unenrollFromClass, joinWaitlist, leaveWaitlist, getClassAttendees, saveClassResult, getDayRankings, requestMemberPayment } from "../../dashboard/gyms/management-actions";
 import { recordProfileVisit } from "../../dashboard/gyms/visit-actions";
 import { bookTrialClass } from "../../dashboard/gyms/trial-booking-actions";
@@ -12,6 +12,7 @@ import clsx from "clsx";
 import { useTheme } from "../../ThemeContext";
 import CancellationRequestModal from "../../dashboard/gyms/CancellationRequestModal";
 import WodCard from "@/components/explore/WodCard";
+import { orgCurrency, currencySymbol } from "@/lib/currency";
 
 // Update function signature (line 13)
 export default function PublicCenterProfile({ org, initialPosts, isFollowing, followersCount, products, currentUserId, memberStatus, coaches, staff, membershipPlans, hasUsedTrial = false }: any) {
@@ -167,6 +168,22 @@ export default function PublicCenterProfile({ org, initialPosts, isFollowing, fo
     const hasAccess = isMember; // STRICT: Trial users cannot see WODs or Feed content
     const canSubscribe = currentMemberStatus?.status !== 'active';
     const isTrainer = org.center_type === 'personal_trainer';
+    const currency = orgCurrency(org);
+    const symbol = currencySymbol(currency);
+
+    // Share handler
+    const [copied, setCopied] = useState(false);
+    const handleShare = () => {
+        const url = window.location.href;
+        if (navigator.share) {
+            navigator.share({ title: org.name, url });
+        } else {
+            navigator.clipboard.writeText(url).then(() => {
+                setCopied(true);
+                setTimeout(() => setCopied(false), 2500);
+            });
+        }
+    };
 
     // ... (Handlers remain the same, ensure they use isMember or isTrial as needed)
 
@@ -216,8 +233,8 @@ export default function PublicCenterProfile({ org, initialPosts, isFollowing, fo
     async function handlePurchase(method: 'card' | 'cash') {
         if (!selectedProduct) return;
         const msg = method === 'card'
-            ? `¿Confirmar compra con TARJETA de ${selectedProduct.name} por €${selectedProduct.price}?`
-            : `¿Confirmar pago en EFECTIVO de ${selectedProduct.name} por €${selectedProduct.price}? (Debes abonarlo en recepción)`;
+            ? `¿Confirmar compra con TARJETA de ${selectedProduct.name} por ${symbol}${selectedProduct.price}?`
+            : `¿Confirmar pago en EFECTIVO de ${selectedProduct.name} por ${symbol}${selectedProduct.price}? (Debes abonarlo en recepción)`;
 
         if (!confirm(msg)) return;
 
@@ -523,7 +540,7 @@ export default function PublicCenterProfile({ org, initialPosts, isFollowing, fo
     const DAYS_LABEL = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
 
     return (
-        <div className={`min-h-screen font-sans pb-20 relative transition-colors duration-300 ${bgMain}`}>
+        <div className={`min-h-screen font-sans relative transition-colors duration-300 ${bgMain} ${!isMember && !isTrial && !isOwner ? 'pb-28' : 'pb-20'}`}>
 
             {/* Toast */}
             {toast && (
@@ -635,6 +652,13 @@ export default function PublicCenterProfile({ org, initialPosts, isFollowing, fo
                                         className={`h-9 px-5 rounded-xl text-[9px] font-black uppercase tracking-widest flex items-center gap-2 transition-all shadow-lg ${following ? (theme === 'dark' ? 'bg-white/10 text-white border border-white/10' : 'bg-gray-200 text-black') : 'bg-brand-red text-white hover:bg-red-600 shadow-red-900/20'}`}
                                     >
                                         {following ? <><UserCheck className="w-3.5 h-3.5" /> Siguiendo</> : <><UserPlus className="w-3.5 h-3.5" /> Seguir</>}
+                                    </button>
+                                    <button
+                                        onClick={handleShare}
+                                        className={`h-9 w-9 rounded-xl flex items-center justify-center transition-all border ${theme === 'dark' ? 'bg-white/5 border-white/10 hover:bg-white/10 text-white' : 'bg-gray-100 border-gray-200 hover:bg-gray-200 text-gray-700'}`}
+                                        title="Compartir perfil"
+                                    >
+                                        {copied ? <Check className="w-3.5 h-3.5 text-green-500" /> : <Share2 className="w-3.5 h-3.5" />}
                                     </button>
                                     {(!hasAccess && !isTrial) && (
                                         <button
@@ -1045,7 +1069,7 @@ export default function PublicCenterProfile({ org, initialPosts, isFollowing, fo
                                         <div className={`w-full h-full flex items-center justify-center ${textMuted}`}><ShoppingBag className="w-12 h-12 dashed" /></div>
                                     )}
                                     <div className="absolute top-2 right-2 bg-brand-red text-white text-[10px] font-black px-3 py-1.5 rounded-full shadow-lg">
-                                        €{product.price}
+                                        {symbol}{product.price}
                                     </div>
                                     {product.stock_quantity === 0 && (
                                         <div className="absolute inset-0 bg-black/70 flex items-center justify-center text-white font-black uppercase text-xs tracking-widest">Agotado</div>
@@ -1084,7 +1108,7 @@ export default function PublicCenterProfile({ org, initialPosts, isFollowing, fo
                                             <p className="text-xs text-gray-500 mb-4 line-clamp-2">{plan.description || "Plan de membresía para el centro."}</p>
 
                                             <div className="flex items-baseline gap-1 mb-6">
-                                                <span className="text-3xl font-black text-white italic">{plan.price}€</span>
+                                                <span className="text-3xl font-black text-white italic">{symbol}{plan.price}</span>
                                                 <span className="text-xs text-gray-500 font-bold uppercase tracking-widest">/ {plan.duration_months === 1 ? "mes" : `${plan.duration_months} meses`}</span>
                                             </div>
 
@@ -1599,7 +1623,7 @@ export default function PublicCenterProfile({ org, initialPosts, isFollowing, fo
                                 <div className={`p-8 flex flex-col h-full ${theme === 'dark' ? 'bg-brand-gray/20' : 'bg-white'}`}>
                                     <div className="flex-1">
                                         <h3 className={`text-2xl font-black italic uppercase mb-2 ${textContrast}`}>{selectedProduct.name}</h3>
-                                        <h4 className="text-3xl font-bold text-brand-red mb-6">€{selectedProduct.price}</h4>
+                                        <h4 className="text-3xl font-bold text-brand-red mb-6">{symbol}{selectedProduct.price}</h4>
 
                                         <div className="space-y-4 mb-8">
                                             <div>
@@ -2058,7 +2082,7 @@ export default function PublicCenterProfile({ org, initialPosts, isFollowing, fo
                             <p className="text-xs text-gray-500 mb-4">{selectedMembership.description || "Plan de membresía para el centro."}</p>
 
                             <div className="flex items-baseline gap-1 mb-4">
-                                <span className="text-3xl font-black text-white italic">{selectedMembership.price}€</span>
+                                <span className="text-3xl font-black text-white italic">{symbol}{selectedMembership.price}</span>
                                 <span className="text-xs text-gray-500 font-bold uppercase tracking-widest">/ {selectedMembership.duration_months === 1 ? "mes" : `${selectedMembership.duration_months} meses`}</span>
                             </div>
 
@@ -2138,6 +2162,34 @@ export default function PublicCenterProfile({ org, initialPosts, isFollowing, fo
                         setCurrentMemberStatus((prev: any) => prev ? { ...prev, cancellation_requested_at: new Date().toISOString() } : null);
                     }}
                 />
+            )}
+
+            {/* Sticky bottom CTA — only for non-members and non-owners */}
+            {!isMember && !isTrial && !isOwner && (
+                <div className={`fixed bottom-0 left-0 right-0 z-50 border-t backdrop-blur-xl px-4 py-3 flex items-center justify-between gap-3 ${theme === 'dark' ? 'bg-black/90 border-white/10' : 'bg-white/95 border-gray-200 shadow-xl'}`}>
+                    <div className="min-w-0">
+                        <p className={`text-xs font-black uppercase tracking-widest truncate ${textContrast}`}>{org.name}</p>
+                        <p className={`text-[9px] font-bold uppercase tracking-widest ${textMuted}`}>
+                            {hasUsedTrial ? "Únete como miembro" : "Prueba gratis disponible"}
+                        </p>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                        {!hasUsedTrial && (
+                            <button
+                                onClick={() => { setShowTrialModal(true); }}
+                                className={`px-4 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest border transition-all ${theme === 'dark' ? 'border-white/10 text-white hover:bg-white/10' : 'border-gray-300 text-gray-700 hover:bg-gray-100'}`}
+                            >
+                                1ª Clase Gratis
+                            </button>
+                        )}
+                        <button
+                            onClick={() => setActiveTab('memberships')}
+                            className="px-5 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest bg-brand-red text-white hover:bg-red-600 transition-all shadow-lg shadow-red-900/30"
+                        >
+                            Ver Planes
+                        </button>
+                    </div>
+                </div>
             )}
         </div>
     );

@@ -1,54 +1,62 @@
 'use client';
+import { useState } from 'react';
 
-import { useState, useEffect, useCallback } from 'react';
+// ISO 3166-1 alpha-2 codes of European countries → EUR
+const EUROPEAN_COUNTRIES = new Set([
+    'AL','AD','AT','BY','BE','BA','BG','HR','CY','CZ','DK','EE','FI','FR',
+    'DE','GR','HU','IS','IE','IT','XK','LV','LI','LT','LU','MK','MT','MD',
+    'MC','ME','NL','NO','PL','PT','RO','SM','RS','SK','SI','ES','SE','CH',
+    'UA','GB','VA',
+]);
 
-export type CurrencyCode = 'EUR' | 'USD';
+// Country names (Spanish/English) → EUR
+const EUROPEAN_COUNTRY_NAMES = new Set([
+    'spain','españa','france','francia','germany','alemania','italy','italia',
+    'portugal','netherlands','holanda','países bajos','belgium','bélgica',
+    'switzerland','suiza','austria','sweden','suecia','norway','noruega',
+    'denmark','dinamarca','finland','finlandia','poland','polonia','greece','grecia',
+    'ireland','irlanda','czech republic','república checa','romania','rumanía',
+    'hungary','hungría','slovakia','eslovaquia','croatia','croacia',
+    'united kingdom','reino unido','uk',
+]);
 
-const STORAGE_KEY = 'rival_currency';
-
-export function detectRegionCurrency(): CurrencyCode {
-  if (typeof window === 'undefined') return 'USD';
-  try {
-    const saved = localStorage.getItem(STORAGE_KEY);
-    if (saved === 'EUR' || saved === 'USD') return saved;
-  } catch {}
-
-  try {
-    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
-    if (
-      tz.startsWith('Europe/') ||
-      tz === 'Atlantic/Canary' ||
-      tz === 'Atlantic/Madeira' ||
-      tz === 'Atlantic/Azores'
-    ) {
-      return 'EUR';
-    }
-  } catch {}
-
-  return 'USD';
+/** Derive currency code ('usd' | 'eur') from a country name or ISO code */
+export function currencyFromCountry(country: string | null | undefined): string {
+    if (!country) return 'usd';
+    const upper = country.trim().toUpperCase();
+    if (EUROPEAN_COUNTRIES.has(upper)) return 'eur';
+    const lower = country.trim().toLowerCase();
+    if (EUROPEAN_COUNTRY_NAMES.has(lower)) return 'eur';
+    return 'usd';
 }
 
-export function useRegionCurrency() {
-  const [currency, setCurrencyState] = useState<CurrencyCode>('USD');
+/** Returns the stored currency of a center org, or derives it from the country field */
+export function orgCurrency(org: { currency?: string | null; country?: string | null } | null | undefined): string {
+    if (org?.currency) return org.currency;
+    return currencyFromCountry(org?.country);
+}
 
-  useEffect(() => {
-    setCurrencyState(detectRegionCurrency());
-  }, []);
+/** Human-readable symbol for a currency code */
+export function currencySymbol(currency: string): string {
+    return currency === 'eur' ? '€' : '$';
+}
 
-  const setCurrency = useCallback((next: CurrencyCode) => {
-    setCurrencyState(next);
-    try {
-      localStorage.setItem(STORAGE_KEY, next);
-    } catch {}
-  }, []);
-
-  const symbol = currency === 'EUR' ? '€' : '$';
-  const isEurope = currency === 'EUR';
-
-  const formatPrice = useCallback(
-    (amount: number) => `${symbol}${amount}`,
-    [symbol]
-  );
-
-  return { currency, symbol, isEurope, setCurrency, formatPrice };
+/**
+ * Client-side hook: auto-detects currency from the browser timezone,
+ * and lets the user toggle it manually (for pricing pages).
+ */
+export function useRegionCurrency(defaultCurrency?: string) {
+    const detected = (() => {
+        if (defaultCurrency) return defaultCurrency;
+        try {
+            const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+            return tz.startsWith('Europe/') ? 'EUR' : 'USD';
+        } catch {
+            return 'USD';
+        }
+    })();
+    const [currency, setCurrency] = useState<string>(detected);
+    const isEurope = currency === 'EUR';
+    const symbol = isEurope ? '€' : '$';
+    return { currency, symbol, isEurope, setCurrency };
 }

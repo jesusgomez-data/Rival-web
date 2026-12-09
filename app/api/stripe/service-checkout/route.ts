@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { stripe } from '@/utils/stripe/config'
 import { createClient } from '@/utils/supabase/server'
 import { createAdminClient } from '@/utils/supabase/admin'
+import { orgCurrency } from '@/lib/currency'
 
 const APP_URL = (process.env.NEXT_PUBLIC_APP_URL || 'https://rivalfit.app').replace(/\/$/, '')
 
@@ -22,7 +23,7 @@ export async function POST(req: Request) {
             id, status, client_id, service_name, service_price, duration_minutes,
             platform_fee_amount, professional_payout_amount,
             organization:professional_id (
-                id, name, stripe_account_id, stripe_onboarding_complete
+                id, name, stripe_account_id, stripe_onboarding_complete, currency
             )
         `)
         .eq('id', bookingId)
@@ -49,39 +50,46 @@ export async function POST(req: Request) {
         return NextResponse.json({ error: 'El profesional aún no tiene configurado su cuenta de pagos' }, { status: 400 })
     }
 
+    const currency = orgCurrency(org)
     const amountCents = Math.round(Number(booking.service_price) * 100)
-    const feeCents = Math.round(Number(booking.platform_fee_amount) * 100)
+    // Guard: ensure feeCents is at least 1 to avoid Stripe rejecting a 0-fee Connect charge
+    const feeCents = Math.max(1, Math.round(Number(booking.platform_fee_amount || 0) * 100))
 
     // Create Stripe Checkout in payment mode with destination charge
-    const session = await stripe.checkout.sessions.create({
-        payment_method_types: ['card'],
-        mode: 'payment',
-        line_items: [{
-            quantity: 1,
-            price_data: {
-                currency: 'eur',
-                unit_amount: amountCents,
-                product_data: {
-                    name: booking.service_name,
-                    description: `Duración: ${booking.duration_minutes} min · ${org.name}`,
+    try {
+        const session = await stripe.checkout.sessions.create({
+            payment_method_types: ['card'],
+            mode: 'payment',
+            line_items: [{
+                quantity: 1,
+                price_data: {
+                    currency,
+                    unit_amount: amountCents,
+                    product_data: {
+                        name: booking.service_name,
+                        description: `Duración: ${booking.duration_minutes} min · ${org.name}`,
+                    },
+                },
+            }],
+            payment_intent_data: {
+                application_fee_amount: feeCents,
+                transfer_data: {
+                    destination: org.stripe_account_id,
                 },
             },
-        }],
-        payment_intent_data: {
-            application_fee_amount: feeCents,
-            transfer_data: {
-                destination: org.stripe_account_id,
+            metadata: {
+                type: 'service_booking',
+                bookingId: booking.id,
+                clientId: user.id,
+                organizationId: org.id,
             },
-        },
-        metadata: {
-            type: 'service_booking',
-            bookingId: booking.id,
-            clientId: user.id,
-            organizationId: org.id,
-        },
-        success_url: `${APP_URL}/dashboard/my-bookings?payment=success&booking=${booking.id}`,
-        cancel_url: `${APP_URL}/dashboard/my-bookings?payment=cancelled`,
-    })
+            success_url: `${APP_URL}/dashboard/my-bookings?payment=success&booking=${booking.id}`,
+            cancel_url: `${APP_URL}/dashboard/my-bookings?payment=cancelled`,
+        })
 
-    return NextResponse.json({ url: session.url })
+        return NextResponse.json({ url: session.url })
+    } catch (err: any) {
+        console.error('[service-checkout] Stripe error:', err)
+        return NextResponse.json({ error: err.message || 'Error al crear la sesión de pago' }, { status: 500 })
+    }
 }

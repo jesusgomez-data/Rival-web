@@ -4,15 +4,19 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
   CheckCircle2,
-  Circle,
   Copy,
   Check,
   Tv,
   ScanLine,
-  Sparkles,
   X,
   ArrowRight,
   ExternalLink,
+  Palette,
+  CalendarPlus,
+  Users,
+  Briefcase,
+  CreditCard,
+  Flame,
 } from 'lucide-react';
 import clsx from 'clsx';
 import {
@@ -23,6 +27,9 @@ import {
 interface Props extends Omit<CenterOnboardingInput, 'now'> {
   centerName?: string;
 }
+
+const STEP_ICONS_GYM = [Palette, CalendarPlus, Users];
+const STEP_ICONS_PRO = [Palette, Briefcase, CreditCard];
 
 export default function CenterOnboardingChecklist(props: Props) {
   const storageKey = `rival_onboarding_dismissed_${props.id}`;
@@ -39,17 +46,10 @@ export default function CenterOnboardingChecklist(props: Props) {
 
   const status = computeCenterOnboardingStatus(props);
 
-  // Ocultar si el usuario ya completó los 3 pasos o descartó el asistente manualmente
-  if (dismissed === null || dismissed || status.isComplete) {
-    return null;
-  }
+  if (dismissed === null || dismissed || status.isComplete) return null;
 
   const handleDismiss = () => {
-    try {
-      localStorage.setItem(storageKey, '1');
-    } catch {
-      // ignore storage quota errors
-    }
+    try { localStorage.setItem(storageKey, '1'); } catch { /* ignore */ }
     setDismissed(true);
   };
 
@@ -60,121 +60,184 @@ export default function CenterOnboardingChecklist(props: Props) {
       await navigator.clipboard.writeText(`${origin}${publicPath}`);
       setCopied(true);
       setTimeout(() => setCopied(false), 2500);
-    } catch {
-      // fallback silencioso
-    }
+    } catch { /* ignore */ }
   };
 
+  const stepIcons = props.isProfessional ? STEP_ICONS_PRO : STEP_ICONS_GYM;
+
+  // Index of the first incomplete step (the "active" one)
+  const activeIndex = status.steps.findIndex(s => !s.completed);
+
   return (
-    <section className="relative overflow-hidden rounded-3xl border border-brand-red/30 bg-gradient-to-br from-brand-red/10 via-card to-card p-5 sm:p-7 shadow-xl">
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 border-b border-border/60">
-        <div className="space-y-1.5">
+    <section className="relative overflow-hidden rounded-3xl border border-white/8 bg-card shadow-2xl">
+
+      {/* ── Accent strip top ── */}
+      <div className="h-[3px] w-full bg-gradient-to-r from-brand-red via-orange-500 to-brand-red/0" />
+
+      {/* ── Header ── */}
+      <div className="flex items-start justify-between gap-6 px-6 pt-6 pb-5">
+        <div className="space-y-2">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-md bg-brand-red/10 border border-brand-red/25 px-2.5 py-0.5 text-[10px] font-mono font-bold uppercase tracking-widest text-brand-red">
-              Activación rápida
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-red px-3 py-0.5 text-[10px] font-black uppercase tracking-widest text-white shadow-sm">
+              Activación
             </span>
             {status.trialDaysRemaining !== null && status.trialDaysRemaining > 0 && (
-              <span className="inline-flex items-center gap-1 rounded-md bg-muted border border-border border-l-2 border-l-amber-500 px-2.5 py-0.5 text-[10px] font-mono font-bold uppercase tracking-wider text-foreground/85">
-                Prueba Pro · {status.trialDaysRemaining}d restantes
+              <span className="inline-flex items-center overflow-hidden rounded-full border border-amber-500/20 text-[10px] font-black uppercase tracking-wider">
+                <span className="flex items-center gap-1 bg-amber-500/15 px-2.5 py-0.5 text-amber-400">
+                  <Flame className="w-2.5 h-2.5" />
+                  Prueba Pro
+                </span>
+                <span className="bg-amber-500 px-2.5 py-0.5 text-black tabular-nums">
+                  {status.trialDaysRemaining}d
+                </span>
               </span>
             )}
           </div>
-          <h2 className="text-lg sm:text-xl font-heading font-black italic uppercase tracking-tight text-foreground">
-            Pon {props.centerName ? `"${props.centerName}"` : 'tu centro'} en marcha en 3 minutos
+          <h2 className="text-xl sm:text-2xl font-heading font-black italic uppercase tracking-tight text-foreground leading-none">
+            Pon{' '}
+            <span className="text-brand-red">
+              {props.centerName ? `"${props.centerName}"` : 'tu centro'}
+            </span>{' '}
+            en marcha
           </h2>
-          <p className="text-xs text-muted-foreground max-w-2xl">
-            Completa estos 3 pasos esenciales para empezar a recibir reservas, proyectar entrenos en sala y activar el ranking de tu comunidad.
+          <p className="text-xs text-muted-foreground max-w-lg">
+            {status.completedCount} de {status.totalCount} pasos completados — sigue la guía para activar reservas, proyectar WODs y rankear a tu comunidad.
           </p>
         </div>
 
-        <div className="flex items-center gap-4 shrink-0">
-          <div className="min-w-[140px]">
-            <div className="flex items-center justify-between text-[10px] font-black uppercase tracking-widest mb-1.5">
-              <span className="text-muted-foreground">Progreso</span>
-              <span className="text-brand-red">
-                {status.completedCount}/{status.totalCount} ({status.progressPercent}%)
-              </span>
-            </div>
-            <div className="h-2 w-full rounded-full bg-muted overflow-hidden">
+        {/* Step counter + dismiss */}
+        <div className="flex items-center gap-4 shrink-0 pt-1">
+          <div className="flex items-center gap-1.5">
+            {status.steps.map((step, i) => (
               <div
-                className="h-full bg-brand-red transition-all duration-500 rounded-full"
-                style={{ width: `${Math.max(8, status.progressPercent)}%` }}
-              />
-            </div>
+                key={step.id}
+                className={clsx(
+                  'rounded-full transition-all duration-300',
+                  step.completed
+                    ? 'w-6 h-6 bg-green-500 flex items-center justify-center'
+                    : i === activeIndex
+                    ? 'w-6 h-6 ring-2 ring-brand-red bg-brand-red/15 flex items-center justify-center'
+                    : 'w-2 h-2 bg-white/15'
+                )}
+              >
+                {step.completed && <Check className="w-3 h-3 text-white" strokeWidth={3} />}
+                {!step.completed && i === activeIndex && (
+                  <span className="text-[9px] font-black text-brand-red">{i + 1}</span>
+                )}
+              </div>
+            ))}
           </div>
-
           <button
             type="button"
             onClick={handleDismiss}
             title="Ocultar guía de inicio"
-            className="p-2 rounded-xl text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors"
+            className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-white/5 transition-colors"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
       </div>
 
-      {/* 3 Steps Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-5">
-        {status.steps.map((step, index) => (
-          <div
-            key={step.id}
-            className={clsx(
-              'rounded-2xl border p-4 flex flex-col justify-between gap-4 transition-all',
-              step.completed
-                ? 'bg-green-500/5 border-green-500/25'
-                : 'bg-background/60 border-border hover:border-brand-red/40'
-            )}
-          >
-            <div className="space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="text-[10px] font-mono font-black uppercase tracking-widest text-muted-foreground">
-                  Paso 0{index + 1}
-                </span>
-                {step.completed ? (
-                  <span className="inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-wider text-green-500">
-                    <CheckCircle2 className="w-4 h-4" /> Completado
-                  </span>
-                ) : (
-                  <Circle className="w-4 h-4 text-muted-foreground/40" />
-                )}
-              </div>
-              <h3 className="text-sm font-bold text-foreground leading-snug">{step.title}</h3>
-              <p className="text-xs text-muted-foreground leading-relaxed">{step.description}</p>
-            </div>
+      {/* ── Steps ── */}
+      <div className="px-6 pb-5 space-y-2">
+        {status.steps.map((step, index) => {
+          const StepIcon = stepIcons[index];
+          const isActive = index === activeIndex;
+          const isFuture = !step.completed && index > activeIndex;
 
-            <Link
-              href={step.href}
+          return (
+            <div
+              key={step.id}
               className={clsx(
-                'inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-[11px] font-black uppercase tracking-wider transition-all',
+                'relative flex items-center gap-5 rounded-2xl border px-5 py-4 transition-all duration-200',
                 step.completed
-                  ? 'bg-muted/60 text-muted-foreground hover:text-foreground'
-                  : 'bg-brand-red text-white hover:bg-red-600 shadow-sm'
+                  ? 'bg-green-500/5 border-green-500/15'
+                  : isActive
+                  ? 'bg-gradient-to-r from-brand-red/8 to-transparent border-brand-red/30 shadow-sm'
+                  : 'bg-white/[0.02] border-white/6 opacity-50'
               )}
             >
-              {step.completed ? 'Revisar' : step.ctaLabel}
-              <ArrowRight className="w-3.5 h-3.5" />
-            </Link>
-          </div>
-        ))}
+              {/* Big decorative number */}
+              <div className="shrink-0 w-14 text-center select-none">
+                <span
+                  className={clsx(
+                    'block font-heading font-black italic leading-none',
+                    step.completed ? 'text-5xl text-green-500/20' : isActive ? 'text-5xl text-brand-red/20' : 'text-5xl text-white/8'
+                  )}
+                >
+                  {String(index + 1).padStart(2, '0')}
+                </span>
+              </div>
+
+              {/* Icon */}
+              <div
+                className={clsx(
+                  'shrink-0 flex items-center justify-center w-10 h-10 rounded-xl',
+                  step.completed
+                    ? 'bg-green-500/15 text-green-500'
+                    : isActive
+                    ? 'bg-brand-red/15 text-brand-red'
+                    : 'bg-white/5 text-muted-foreground'
+                )}
+              >
+                {step.completed ? (
+                  <CheckCircle2 className="w-5 h-5" />
+                ) : (
+                  <StepIcon className="w-5 h-5" />
+                )}
+              </div>
+
+              {/* Content */}
+              <div className="flex-1 min-w-0">
+                <h3
+                  className={clsx(
+                    'text-sm font-black uppercase italic leading-tight',
+                    step.completed ? 'text-green-400' : isActive ? 'text-foreground' : 'text-foreground/50'
+                  )}
+                >
+                  {step.title}
+                </h3>
+                <p className="text-xs text-muted-foreground mt-0.5 leading-relaxed line-clamp-1">
+                  {step.description}
+                </p>
+              </div>
+
+              {/* CTA */}
+              {!isFuture && (
+                <Link
+                  href={step.href}
+                  className={clsx(
+                    'shrink-0 inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-[11px] font-black uppercase tracking-wider transition-all',
+                    step.completed
+                      ? 'text-muted-foreground hover:text-foreground hover:bg-white/5'
+                      : 'bg-brand-red text-white hover:bg-red-600 shadow-md shadow-brand-red/25'
+                  )}
+                >
+                  {step.completed ? 'Ver' : step.ctaLabel}
+                  <ArrowRight className="w-3 h-3" />
+                </Link>
+              )}
+            </div>
+          );
+        })}
       </div>
 
-      {/* Quick Value Bar: Share Link + Box TV + QR Check-in */}
-      <div className="mt-5 pt-4 border-t border-border/60 flex flex-wrap items-center justify-between gap-3">
+      {/* ── Bottom action bar ── */}
+      <div className="px-6 pb-6 pt-1 flex flex-wrap items-center justify-between gap-3 border-t border-white/5">
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={handleCopyInviteLink}
-            className="inline-flex items-center gap-2 rounded-xl bg-muted hover:bg-muted/80 border border-border px-3.5 py-2 text-[11px] font-bold text-foreground transition-all"
+            className="inline-flex items-center gap-2 rounded-xl bg-white/5 hover:bg-white/8 border border-white/8 px-3.5 py-2 text-[11px] font-bold text-foreground transition-all"
           >
             {copied ? (
               <>
                 <Check className="w-3.5 h-3.5 text-green-500" />
-                <span className="text-green-500">¡Enlace público copiado!</span>
+                <span className="text-green-400">¡Copiado!</span>
               </>
             ) : (
               <>
-                <Copy className="w-3.5 h-3.5 text-brand-red" />
+                <Copy className="w-3.5 h-3.5 text-muted-foreground" />
                 <span>Copiar enlace de invitación</span>
               </>
             )}
@@ -183,25 +246,38 @@ export default function CenterOnboardingChecklist(props: Props) {
           <Link
             href={props.isProfessional ? `/trainer/${props.id}` : `/gym/${props.id}`}
             target="_blank"
-            className="inline-flex items-center gap-1.5 rounded-xl bg-muted/50 hover:bg-muted border border-border px-3.5 py-2 text-[11px] font-bold text-muted-foreground hover:text-foreground transition-all"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-white/5 hover:bg-white/8 border border-white/8 px-3.5 py-2 text-[11px] font-bold text-muted-foreground hover:text-foreground transition-all"
           >
             Ver página pública <ExternalLink className="w-3 h-3" />
           </Link>
         </div>
 
         {!props.isProfessional && (
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-2">
             <Link
               href={`/dashboard/gyms/${props.id}/checkin`}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-brand-red/10 hover:bg-brand-red/20 border border-brand-red/25 px-3.5 py-2 text-[11px] font-black uppercase tracking-wider text-brand-red transition-all"
+              className="group flex items-center gap-3 rounded-xl bg-white/[0.03] hover:bg-brand-red/10 border border-white/8 hover:border-brand-red/30 px-4 py-2.5 transition-all"
             >
-              <ScanLine className="w-3.5 h-3.5" /> Cartel Check-in QR
+              <div className="w-8 h-8 rounded-lg bg-brand-red/15 group-hover:bg-brand-red/25 flex items-center justify-center transition-colors shrink-0">
+                <ScanLine className="w-4 h-4 text-brand-red" />
+              </div>
+              <div>
+                <p className="text-[10px] font-black uppercase tracking-widest text-foreground leading-none">Check-in QR</p>
+                <p className="text-[9px] text-muted-foreground font-medium mt-0.5 leading-none">Cartel de acceso</p>
+              </div>
             </Link>
             <Link
               href={`/dashboard/gyms/${props.id}/tv`}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-purple-500/10 hover:bg-purple-500/20 border border-purple-500/25 px-3.5 py-2 text-[11px] font-black uppercase tracking-wider text-purple-400 transition-all"
+              className="group flex items-center gap-3 rounded-xl bg-white/[0.03] hover:bg-purple-500/10 border border-white/8 hover:border-purple-500/30 px-4 py-2.5 transition-all"
             >
-              <Tv className="w-3.5 h-3.5" /> Abrir Box TV Arena
+              <div className="w-8 h-8 rounded-lg bg-purple-500/15 group-hover:bg-purple-500/25 flex items-center justify-center transition-colors shrink-0 relative">
+                <Tv className="w-4 h-4 text-purple-400" />
+                <span className="absolute -top-1 -right-1 w-2 h-2 bg-purple-500 rounded-full animate-pulse" />
+              </div>
+              <div>
+                <p className="text-[10px] font-black uppercase tracking-widest text-foreground leading-none">Box TV Arena</p>
+                <p className="text-[9px] text-muted-foreground font-medium mt-0.5 leading-none">Pantalla en sala</p>
+              </div>
             </Link>
           </div>
         )}

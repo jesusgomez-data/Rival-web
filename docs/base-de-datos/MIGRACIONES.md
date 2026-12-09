@@ -49,11 +49,13 @@ Aplicadas y verificadas en orden ascendente en producción (incluyendo las tres 
 | `20260919000000_nuevo_lead_rival_fit_trigger.sql` | 2026-09-19 | Trigger: nuevo lead → notificación |
 | `20260919000001_incrementar_visitas_rpc.sql` | 2026-09-19 | RPC para incrementar contador de visitas |
 | `20260919000002_create_proyectos_and_triggers.sql` | 2026-09-19 | Tabla proyectos + triggers |
-| `20261022000000_protect_privileged_columns.sql` | 2026-10-22 | ⚠ Protege columnas privilegiadas |
-| `20261022000100_stripe_webhook_events.sql` | 2026-10-22 | ⚠ Tabla idempotencia Stripe webhooks |
-| `20261022000200_profiles_private_columns_and_rpcs.sql` | 2026-10-22 | ⚠ Bloquea email/phone/birth_date en búsqueda pública + RPC get_my_private_profile |
+| `20261022000000_protect_privileged_columns.sql` | 2026-10-22 | Protege columnas privilegiadas |
+| `20261022000100_stripe_webhook_events.sql` | 2026-10-22 | Tabla idempotencia Stripe webhooks |
+| `20261022000200_profiles_private_columns_and_rpcs.sql` | 2026-10-22 | Bloquea email/phone/birth_date en búsqueda pública + RPC get_my_private_profile |
+| `20261209000000_add_currency_to_organizations.sql` | 2026-12-09 | ⏳ **PENDIENTE** — Columna `currency` (usd/eur) en organizations; backfill automático para centros europeos |
 
 > ✅ Las tres migraciones `20261022*` fueron verificadas en vivo contra producción el `2026-11-28` (`npm run verify:db` → `0 fallos`).
+> ⚠ La migración `20261209*` aún no se ha aplicado en producción — ver sección de acción pendiente.
 
 ---
 
@@ -88,27 +90,42 @@ Ejemplos: `fix_rls_organizations.sql`, `fix_gym_rls_final.sql`, `add_stripe_colu
 
 ---
 
-## ⚠ Acción pendiente crítica
+## ⚠ Acción pendiente
 
-**Archivo**: `supabase/APLICAR_EN_SUPABASE_2026-10-22.sql`
+**Archivo**: `supabase/migrations/20261209000000_add_currency_to_organizations.sql`
 
-Contiene las tres migraciones de seguridad de la auditoría de octubre 2026. Si no están aplicadas en producción, hay exposición de datos privados en la BD.
+Añade la columna `currency` (varchar 3, default `'usd'`) a `organizations` y hace backfill automático a `'eur'` para centros europeos según su campo `country`.
 
-**Cómo aplicar**:
-1. Supabase Dashboard → SQL Editor
-2. Pegar y ejecutar el archivo completo
-3. Verificar: `node scripts/verify-security.mjs`
-
-**Cómo verificar si ya están aplicadas**:
+**Cómo aplicar** (Supabase Dashboard → SQL Editor):
 ```sql
--- En Supabase SQL Editor:
-SELECT column_name, is_nullable
-FROM information_schema.columns
-WHERE table_name = 'profiles'
-  AND column_name IN ('email', 'phone', 'birth_date');
--- Si tienen RLS restrictivo, las migraciones están aplicadas.
+ALTER TABLE organizations ADD COLUMN IF NOT EXISTS currency varchar(3) NOT NULL DEFAULT 'usd';
 
-SELECT table_name FROM information_schema.tables
-WHERE table_name = 'stripe_webhook_events';
--- Si existe, la migración 20261022000100 está aplicada.
+UPDATE organizations SET currency = 'eur'
+WHERE currency = 'usd'
+  AND lower(country) IN (
+    'spain','españa','france','francia','germany','alemania','italy','italia',
+    'portugal','netherlands','holanda','países bajos','paises bajos','belgium','bélgica','belgica',
+    'switzerland','suiza','austria','sweden','suecia','norway','noruega',
+    'denmark','dinamarca','finland','finlandia','poland','polonia','greece','grecia',
+    'ireland','irlanda','czech republic','república checa','republica checa','romania','rumanía','rumania',
+    'hungary','hungría','hungria','slovakia','eslovaquia','croatia','croacia',
+    'united kingdom','reino unido','uk'
+  );
+
+COMMENT ON COLUMN organizations.currency IS 'ISO 4217 currency code for payments: usd (Americas) or eur (Europe)';
 ```
+
+**Verificar**:
+```sql
+SELECT column_name, data_type, column_default
+FROM information_schema.columns
+WHERE table_name = 'organizations' AND column_name = 'currency';
+-- Debe devolver: currency | character varying | 'usd'
+```
+
+---
+
+## ✅ Migraciones de seguridad Oct-22 (ya aplicadas)
+
+`supabase/APLICAR_EN_SUPABASE_2026-10-22.sql` → movido a `legacy-applied/APLICAR_EN_SUPABASE_2026-10-22_APPLIED.sql`.
+Verificado en producción el 2026-11-28: `npm run verify:db` → 0 fallos.

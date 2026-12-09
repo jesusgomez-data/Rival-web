@@ -142,16 +142,23 @@ export default function ScheduleManager({ centerId, initialClasses, coaches, use
     const hours = Array.from({ length: 17 }, (_, i) => i + 6);
 
     const isToday = (d: Date) => d.toDateString() === new Date().toDateString();
-    const isTuesday = (d: Date) => d.getDay() === 2;
+    const { start: weekStart } = getWeekRange(currentDate);
+    const weekEnd = new Date(weekStart); weekEnd.setDate(weekEnd.getDate() + 6);
 
     return (
         <div className="space-y-4">
             {/* TOOLBAR */}
             <div className="flex flex-col md:flex-row justify-between items-center gap-4 bg-card p-4 rounded-2xl border border-border">
-                <div className="flex items-center gap-3">
-                    <h2 className="text-xl font-bold text-foreground hidden md:block">
-                        {organizationDetails?.center_type === 'personal_trainer' ? 'Citas' : 'SCHEDULE'} ({classes.length})
-                    </h2>
+                <div className="flex items-center gap-3 flex-wrap">
+                    <div className="hidden md:flex flex-col">
+                        <h2 className="text-xl font-heading font-black italic uppercase tracking-tighter text-foreground leading-none">
+                            {organizationDetails?.center_type === 'personal_trainer' ? 'Citas' : 'Horario'}
+                        </h2>
+                        <span className="inline-flex items-center overflow-hidden rounded-full border border-brand-red/20 text-[9px] font-black uppercase tracking-wider w-fit mt-1">
+                            <span className="bg-brand-red/10 px-2 py-0.5 text-brand-red">Esta semana</span>
+                            <span className="bg-brand-red px-2 py-0.5 text-white">{classes.length} clases</span>
+                        </span>
+                    </div>
                     <div className="flex bg-background rounded-lg p-1 border border-border">
                         <button
                             onClick={() => setViewMode('list')}
@@ -170,9 +177,9 @@ export default function ScheduleManager({ centerId, initialClasses, coaches, use
                         <button onClick={handlePrev} className="p-2 hover:bg-foreground/10 rounded-full transition-colors text-foreground">
                             <ChevronLeft className="w-4 h-4" />
                         </button>
-                        <span className="font-bold text-foreground text-sm w-24 text-center">
+                        <span className="font-black text-foreground text-sm text-center min-w-[110px]">
                             {viewMode === 'week'
-                                ? `${start.getDate()} ${start.toLocaleDateString('es-ES', { month: 'short' })}`
+                                ? `${weekStart.getDate()} — ${weekEnd.getDate()} ${weekEnd.toLocaleDateString('es-ES', { month: 'short' })}`
                                 : 'Próximas'}
                         </span>
                         <button onClick={handleNext} className="p-2 hover:bg-foreground/10 rounded-full transition-colors text-foreground">
@@ -233,7 +240,7 @@ export default function ScheduleManager({ centerId, initialClasses, coaches, use
                         return (
                             <div
                                 key={cls.id}
-                                className="bg-card border border-border p-4 rounded-xl flex items-center justify-between group hover:border-white/20 transition-all"
+                                className="bg-card border border-border p-4 rounded-xl flex items-center justify-between group hover:border-foreground/20 transition-all"
                                 style={{ borderLeft: `4px solid ${color}` }}
                             >
                                 <div className="flex items-center gap-4">
@@ -257,7 +264,15 @@ export default function ScheduleManager({ centerId, initialClasses, coaches, use
                             </div>
                         );
                     })}
-                    {classes.length === 0 && <div className="text-center py-10 text-muted-foreground">No hay clases programadas.</div>}
+                    {classes.length === 0 && (
+                        <div className="flex flex-col items-center gap-3 py-20 text-center">
+                            <div className="w-14 h-14 rounded-2xl bg-muted flex items-center justify-center">
+                                <CalIcon className="w-7 h-7 text-muted-foreground" />
+                            </div>
+                            <p className="font-heading font-black italic uppercase text-foreground text-sm tracking-tight">Sin clases programadas</p>
+                            <p className="text-muted-foreground/60 text-[10px] uppercase tracking-wider max-w-xs">Pulsa «Nueva Clase» para añadir la primera sesión a tu horario.</p>
+                        </div>
+                    )}
                 </div>
             ) : (
                 /* WEEK GRID */
@@ -361,9 +376,9 @@ export default function ScheduleManager({ centerId, initialClasses, coaches, use
                                                                 <div className="absolute top-1 right-1 flex gap-0.5 opacity-0 group-hover/card:opacity-100 transition-opacity">
                                                                     <button
                                                                         onClick={(e) => { e.stopPropagation(); handleDelete(c.id); }}
-                                                                        className="p-0.5 rounded bg-black/20 hover:bg-red-500/40 transition-colors"
+                                                                        className="p-0.5 rounded bg-background/70 hover:bg-red-500/30 transition-colors"
                                                                     >
-                                                                        <Trash2 className="w-2.5 h-2.5 text-white/70" />
+                                                                        <Trash2 className="w-2.5 h-2.5 text-muted-foreground hover:text-red-500" />
                                                                     </button>
                                                                 </div>
                                                             )}
@@ -411,26 +426,29 @@ export default function ScheduleManager({ centerId, initialClasses, coaches, use
                                             type="button"
                                             onClick={() => setFormData({ ...formData, color: col.value })}
                                             title={col.label}
-                                            className="w-7 h-7 rounded-full transition-all border-2"
+                                            className="w-7 h-7 rounded-full transition-all"
                                             style={{
                                                 background: col.value,
-                                                borderColor: formData.color === col.value ? 'white' : 'transparent',
-                                                transform: formData.color === col.value ? 'scale(1.2)' : 'scale(1)',
-                                                boxShadow: formData.color === col.value ? `0 0 0 2px ${col.value}` : 'none',
+                                                transform: formData.color === col.value ? 'scale(1.25)' : 'scale(1)',
+                                                boxShadow: formData.color === col.value ? `0 0 0 2px var(--background), 0 0 0 4px ${col.value}` : 'none',
                                             }}
                                         />
                                     ))}
                                 </div>
                                 {/* Preview */}
                                 <div
-                                    className="mt-2 rounded-lg p-2 text-[11px] font-black"
-                                    style={{
-                                        background: hexToRgba(formData.color, 0.18),
-                                        borderLeft: `3px solid ${formData.color}`,
-                                        color: formData.color,
-                                    }}
+                                    className="mt-3 rounded-lg p-2.5 cursor-default"
+                                    style={{ background: hexToRgba(formData.color, 0.15), borderLeft: `3px solid ${formData.color}` }}
                                 >
-                                    {formData.name || 'Vista previa de la clase'}
+                                    <div className="text-[9px] font-bold mb-0.5" style={{ color: formData.color }}>
+                                        {formData.time} — {`${(parseInt(formData.time) + 1).toString().padStart(2,'0')}:00`}
+                                    </div>
+                                    <div className="text-[11px] font-black text-foreground leading-tight">
+                                        {formData.name || 'Nombre de la clase'}
+                                    </div>
+                                    <div className="text-[9px] text-muted-foreground mt-0.5">
+                                        {coaches.find((c: any) => (c.user?.id || c.id) === formData.coach_id)?.user?.full_name || 'Entrenador'}
+                                    </div>
                                 </div>
                             </div>
 
@@ -500,7 +518,7 @@ export default function ScheduleManager({ centerId, initialClasses, coaches, use
                                 <button
                                     type="submit"
                                     disabled={isSaving}
-                                    className="flex-1 bg-foreground text-background p-3 rounded-xl text-xs font-black uppercase tracking-widest hover:bg-brand-red hover:text-white transition-all shadow-lg"
+                                    className="flex-1 bg-brand-red text-white p-3 rounded-xl text-xs font-black uppercase tracking-widest hover:bg-red-600 transition-all shadow-lg shadow-brand-red/20 disabled:opacity-50"
                                 >
                                     {isSaving ? 'Guardando...' : (organizationDetails?.center_type === 'personal_trainer' ? 'Agendar Cita' : 'Crear Clase')}
                                 </button>
@@ -511,8 +529,8 @@ export default function ScheduleManager({ centerId, initialClasses, coaches, use
             )}
 
             <style jsx>{`
-                .label { font-size: 10px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted-foreground, #6b7280); margin-left: 4px; display: block; margin-bottom: 4px; }
-                .input { width: 100%; background: var(--input, rgba(0,0,0,0.4)); border: 1px solid var(--border, rgba(255,255,255,0.1)); border-radius: 0.75rem; padding: 0.75rem; color: var(--foreground, white); outline: none; font-size: 0.875rem; }
+                .label { font-size: 10px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted-foreground); margin-left: 4px; display: block; margin-bottom: 4px; }
+                .input { width: 100%; background: var(--background); border: 1px solid var(--border); border-radius: 0.75rem; padding: 0.75rem; color: var(--foreground); outline: none; font-size: 0.875rem; transition: border-color 0.15s; }
                 .input:focus { border-color: #dc2626; }
             `}</style>
         </div>

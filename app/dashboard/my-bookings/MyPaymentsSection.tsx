@@ -38,7 +38,7 @@ export default function MyPaymentsSection({ initialPayments }: { initialPayments
                             </p>
                         </div>
                         <span className="font-black italic text-foreground text-sm shrink-0">
-                            {Number(p.amount).toFixed(2)} {(p.currency || 'eur').toUpperCase() === 'EUR' ? '€' : (p.currency || '').toUpperCase()}
+                            {(p.currency || 'usd').toUpperCase() === 'EUR' ? '€' : '$'}{Number(p.amount).toFixed(2)}
                         </span>
                         <div className="flex gap-1.5 shrink-0">
                             {p.invoice_pdf && (

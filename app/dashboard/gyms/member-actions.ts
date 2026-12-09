@@ -219,7 +219,7 @@ export async function requestMemberPayment(centerId: string, planId: string, use
     const { stripe } = await import("@/utils/stripe/config");
 
     try {
-        // 1. Get plan details
+        // 1. Get plan details + org currency
         const { data: plan } = await supabase.from('membership_plans').select('*').eq('id', planId).single();
         if (!plan) return { error: "Plan no encontrado" };
 
@@ -259,9 +259,11 @@ export async function requestMemberPayment(centerId: string, planId: string, use
         // 3. Check if center has Stripe Connect configured to receive funds
         const { data: centerOrg } = await admin
             .from('organizations')
-            .select('stripe_account_id, stripe_onboarding_complete')
+            .select('stripe_account_id, stripe_onboarding_complete, currency')
             .eq('id', centerId)
             .single();
+
+        const currency = centerOrg?.currency || 'usd';
 
         const amountCents = Math.round(plan.price * 100);
         const platformFeeCents = Math.round(amountCents * PLATFORM_FEE_PERCENT / 100);
@@ -287,7 +289,7 @@ export async function requestMemberPayment(centerId: string, planId: string, use
             payment_method_types: ['card'],
             line_items: [{
                 price_data: {
-                    currency: 'eur',
+                    currency,
                     product_data: {
                         name: `Membresía: ${plan.name}`,
                         description: isRecurring

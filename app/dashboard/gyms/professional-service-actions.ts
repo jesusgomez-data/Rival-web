@@ -443,7 +443,7 @@ export async function confirmServiceCompletedByClient(bookingId: string) {
         try {
             const { data: org } = await admin
                 .from('organizations')
-                .select('stripe_account_id, stripe_onboarding_complete, owner_id')
+                .select('stripe_account_id, stripe_onboarding_complete, owner_id, currency')
                 .eq('id', booking.professional_id)
                 .single()
 
@@ -457,7 +457,7 @@ export async function confirmServiceCompletedByClient(bookingId: string) {
                 if (chargeId) {
                     await stripe.transfers.create({
                         amount: payoutAmountCents,
-                        currency: 'eur',
+                        currency: (org as any).currency || 'usd',
                         destination: org.stripe_account_id,
                         source_transaction: chargeId,
                         metadata: { bookingId, type: 'service_payout' },
