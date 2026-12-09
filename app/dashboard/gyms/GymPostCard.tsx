@@ -13,6 +13,12 @@ import WODTrackerModal from "@/components/WODTrackerModal";
 import { fetchWodCompletion } from "@/lib/wod-completion-cache";
 import { fetchWodCompletionsCount } from "@/lib/wod-leaderboard-count-cache";
 
+function isVideoUrl(url?: string | null): boolean {
+    if (!url) return false;
+    const path = url.split('?')[0];
+    return /\.(mp4|webm|ogg|mov)$/i.test(path);
+}
+
 export default function GymPostCard({ post, centerId, isAdmin = false, currentUserId, isMember = false }: any) {
     const [likes, setLikes] = useState(post.likes_count || 0);
     const [isLiked, setIsLiked] = useState(post.is_liked || false);
@@ -31,6 +37,7 @@ export default function GymPostCard({ post, centerId, isAdmin = false, currentUs
     const postRef = useRef<HTMLDivElement>(null);
     const videoRef = useRef<HTMLVideoElement>(null);
 
+    const [videoError, setVideoError] = useState(false);
     const [showWODTracker, setShowWODTracker] = useState(false);
     const [hasCompletedWod, setHasCompletedWod] = useState(false);
     const [wodCompletionsCount, setWodCompletionsCount] = useState(0);
@@ -285,42 +292,54 @@ export default function GymPostCard({ post, centerId, isAdmin = false, currentUs
                         className="rounded-xl overflow-hidden border border-border bg-muted/50 cursor-pointer group relative shadow-lg"
                         onClick={() => setIsLightboxOpen(true)}
                     >
-                        {/\.(mp4|webm|ogg|mov)$/i.test(post.image_urls[0]) ? (
+                        {isVideoUrl(post.image_urls[0]) ? (
                             <div className="relative w-full h-full">
-                                <video
-                                    ref={videoRef}
-                                    src={post.image_urls[0]}
-                                    className="w-full max-h-[600px] object-contain bg-black"
-                                    autoPlay
-                                    muted={isMuted || !isVisible || (typeof document !== 'undefined' && document.hidden)}
-                                    loop
-                                    playsInline
-                                    preload="auto"
-                                />
-                                <div className="absolute inset-0 flex items-center justify-center bg-black/10 group-hover:bg-transparent transition-colors pointer-events-none">
-                                    <div className="w-12 h-12 rounded-full bg-white/20 backdrop-blur-sm flex items-center justify-center shadow-glow keep-all">
-                                        <Play className="w-5 h-5 text-white fill-white ml-1 opacity-50 keep-white" />
+                                {videoError ? (
+                                    <div className="w-full h-48 bg-muted flex flex-col items-center justify-center gap-2 rounded-xl">
+                                        <Play className="w-8 h-8 text-muted-foreground/40" />
+                                        <p className="text-xs text-muted-foreground">Video no disponible</p>
                                     </div>
-                                </div>
-                                <button
-                                    type="button"
-                                    onClick={(e) => {
-                                        e.stopPropagation();
-                                        setIsMuted(!isMuted);
-                                        if (videoRef.current) {
-                                            videoRef.current.muted = !isMuted;
-                                        }
-                                    }}
-                                    className="absolute bottom-3 right-3 p-2 rounded-full bg-black/70 hover:bg-black/90 text-white border border-white/10 backdrop-blur-md transition-all active:scale-95 shadow-lg z-10"
-                                    title={isMuted ? "Activar sonido" : "Silenciar"}
-                                >
-                                    {isMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4 text-brand-red" />}
-                                </button>
+                                ) : (
+                                    <video
+                                        ref={videoRef}
+                                        src={post.image_urls[0]}
+                                        className="w-full max-h-[600px] object-contain bg-black"
+                                        autoPlay
+                                        muted={isMuted || !isVisible || (typeof document !== 'undefined' && document.hidden)}
+                                        loop
+                                        playsInline
+                                        preload="metadata"
+                                        onError={() => setVideoError(true)}
+                                    />
+                                )}
+                                {!videoError && (
+                                    <>
+                                        <div className="absolute inset-0 flex items-center justify-center bg-black/10 group-hover:bg-transparent transition-colors pointer-events-none">
+                                            <div className="w-12 h-12 rounded-full bg-white/20 backdrop-blur-sm flex items-center justify-center shadow-glow keep-all">
+                                                <Play className="w-5 h-5 text-white fill-white ml-1 opacity-50 keep-white" />
+                                            </div>
+                                        </div>
+                                        <button
+                                            type="button"
+                                            onClick={(e) => {
+                                                e.stopPropagation();
+                                                setIsMuted(!isMuted);
+                                                if (videoRef.current) {
+                                                    videoRef.current.muted = !isMuted;
+                                                }
+                                            }}
+                                            className="absolute bottom-3 right-3 p-2 rounded-full bg-black/70 hover:bg-black/90 text-white border border-white/10 backdrop-blur-md transition-all active:scale-95 shadow-lg z-10"
+                                            title={isMuted ? "Activar sonido" : "Silenciar"}
+                                        >
+                                            {isMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4 text-brand-red" />}
+                                        </button>
+                                    </>
+                                )}
                             </div>
                         ) : (
                             <img
                                 src={post.image_urls[0]}
-                                alt="Post Media"
+                                alt="Imagen del post"
                                 className="w-full max-h-[600px] object-contain bg-black/5 group-hover:scale-[1.02] transition-transform duration-500"
                             />
                         )}
@@ -471,7 +490,7 @@ export default function GymPostCard({ post, centerId, isAdmin = false, currentUs
                         <X className="w-8 h-8 md:w-10 md:h-10" />
                     </button>
                     <div className="relative w-full max-w-5xl max-h-[90vh] flex items-center justify-center" onClick={(e) => e.stopPropagation()}>
-                        {/\.(mp4|webm|ogg|mov)$/i.test(post.image_urls?.[0]) ? (
+                        {isVideoUrl(post.image_urls?.[0]) ? (
                             <video
                                 src={post.image_urls?.[0]}
                                 controls

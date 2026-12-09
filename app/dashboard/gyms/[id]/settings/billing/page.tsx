@@ -174,12 +174,12 @@ function ConnectSection({ organizationId }: { organizationId: string }) {
                     <BanknoteIcon className={clsx("w-7 h-7", isConnected ? "text-green-400" : "text-brand-red")} />
                 </div>
                 <div className="flex-1 min-w-0">
-                    <h3 className="text-white font-bold text-lg italic uppercase tracking-tight">
+                    <h3 className="text-foreground font-bold text-lg italic uppercase tracking-tight">
                         Cobros a Alumnos
                     </h3>
-                    <p className="text-gray-400 text-xs mt-1 leading-relaxed">
+                    <p className="text-muted-foreground text-xs mt-1 leading-relaxed">
                         Cobra membresías directamente desde la app. El dinero va a tu cuenta bancaria automáticamente.
-                        Rival retiene un <span className="text-white font-bold">{PLATFORM_FEE_PERCENT}%</span> de cada cobro.
+                        Rival retiene un <span className="text-foreground font-bold">{PLATFORM_FEE_PERCENT}%</span> de cada cobro.
                     </p>
                 </div>
                 {/* Status badge and toggle */}
@@ -189,7 +189,7 @@ function ConnectSection({ organizationId }: { organizationId: string }) {
                             "flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest",
                             isConnected ? "bg-green-500/15 text-green-400" :
                                 isPending ? "bg-yellow-500/15 text-yellow-400" :
-                                    "bg-white/5 text-gray-500"
+                                    "bg-muted/50 text-muted-foreground"
                         )}>
                             {isConnected ? <CheckCircle2 className="w-3.5 h-3.5" /> :
                                 isPending ? <AlertCircle className="w-3.5 h-3.5" /> :
@@ -198,9 +198,9 @@ function ConnectSection({ organizationId }: { organizationId: string }) {
                         </div>
                         <button
                             onClick={() => setIsExpanded(!isExpanded)}
-                            className="p-1 hover:bg-white/10 rounded-lg transition-colors"
+                            className="p-1 hover:bg-muted/40 rounded-lg transition-colors"
                         >
-                            {isExpanded ? <ChevronUp className="w-5 h-5 text-gray-400" /> : <ChevronDown className="w-5 h-5 text-gray-400" />}
+                            {isExpanded ? <ChevronUp className="w-5 h-5 text-muted-foreground" /> : <ChevronDown className="w-5 h-5 text-muted-foreground" />}
                         </button>
                     </div>
                 )}
@@ -211,7 +211,7 @@ function ConnectSection({ organizationId }: { organizationId: string }) {
 
 
             {loading ? (
-                <div className="flex items-center gap-2 text-gray-500 text-xs">
+                <div className="flex items-center gap-2 text-muted-foreground text-xs">
                     <Loader2 className="w-4 h-4 animate-spin" />
                     Verificando estado...
                 </div>
@@ -226,10 +226,10 @@ function ConnectSection({ organizationId }: { organizationId: string }) {
                                     { icon: BanknoteIcon, label: 'Pago automático', desc: 'Stripe transfiere a tu banco semanalmente' },
                                     { icon: Shield, label: 'Verificación Stripe', desc: 'KYC seguro gestionado por Stripe' },
                                 ].map(({ icon: Icon, label, desc }) => (
-                                    <div key={label} className="bg-white/3 border border-white/5 rounded-2xl p-4 space-y-1">
+                                    <div key={label} className="bg-muted/30 border border-border rounded-2xl p-4 space-y-1">
                                         <Icon className="w-5 h-5 text-brand-red mb-2" />
-                                        <p className="text-white text-xs font-bold">{label}</p>
-                                        <p className="text-gray-500 text-[10px]">{desc}</p>
+                                        <p className="text-foreground text-xs font-bold">{label}</p>
+                                        <p className="text-muted-foreground text-[10px]">{desc}</p>
                                     </div>
                                 ))}
                             </div>
@@ -241,7 +241,7 @@ function ConnectSection({ organizationId }: { organizationId: string }) {
                                 {actionLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <BanknoteIcon className="w-4 h-4" />}
                                 Activar cobros — Conectar Stripe
                             </button>
-                            <p className="text-[10px] text-gray-600">
+                            <p className="text-[10px] text-muted-foreground">
                                 Serás redirigido a Stripe para introducir los datos de tu empresa y cuenta bancaria. Proceso guiado, ~5 minutos.
                             </p>
                         </div>
@@ -254,7 +254,7 @@ function ConnectSection({ organizationId }: { organizationId: string }) {
                                 <AlertCircle className="w-5 h-5 text-yellow-400 shrink-0 mt-0.5" />
                                 <div>
                                     <p className="text-yellow-400 text-xs font-bold">Registro incompleto</p>
-                                    <p className="text-gray-400 text-[10px] mt-0.5">
+                                    <p className="text-muted-foreground text-[10px] mt-0.5">
                                         Debes completar el registro en Stripe para empezar a recibir pagos. Puede que falten datos de empresa o bancarios.
                                     </p>
                                 </div>
@@ -277,27 +277,27 @@ function ConnectSection({ organizationId }: { organizationId: string }) {
                                 <CheckCircle2 className="w-5 h-5 text-green-400 shrink-0 mt-0.5" />
                                 <div className="space-y-0.5">
                                     <p className="text-green-400 text-xs font-bold">Cobros activos</p>
-                                    <p className="text-gray-400 text-[10px]">
+                                    <p className="text-muted-foreground text-[10px]">
                                         Cuando envíes una solicitud de pago a un alumno, el dinero irá directamente a tu cuenta bancaria tras deducir el {PLATFORM_FEE_PERCENT}% de comisión.
                                     </p>
                                 </div>
                             </div>
 
                             {/* Fee breakdown example */}
-                            <div className="bg-black/20 border border-white/5 rounded-2xl p-4 space-y-2">
-                                <p className="text-[10px] text-gray-500 font-bold uppercase tracking-widest">Ejemplo — Membresía de $50 USD</p>
+                            <div className="bg-muted/30 border border-border rounded-2xl p-4 space-y-2">
+                                <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest">Ejemplo — Membresía de $50 USD</p>
                                 <div className="space-y-1 text-xs">
-                                    <div className="flex justify-between text-gray-300"><span>Alumno paga</span><span className="font-bold text-white">$50.00 USD</span></div>
-                                    <div className="flex justify-between text-gray-500"><span>Comisión Rival ({PLATFORM_FEE_PERCENT}%)</span><span>- $2.50 USD</span></div>
-                                    <div className="flex justify-between text-gray-500"><span>Comisión Stripe (~2,9% + $0.30)</span><span>- $1.75 USD</span></div>
-                                    <div className="border-t border-white/5 pt-1 flex justify-between text-green-400 font-bold"><span>Recibes tú</span><span>$45.75 USD</span></div>
+                                    <div className="flex justify-between text-foreground/80"><span>Alumno paga</span><span className="font-bold text-foreground">$50.00 USD</span></div>
+                                    <div className="flex justify-between text-muted-foreground"><span>Comisión Rival ({PLATFORM_FEE_PERCENT}%)</span><span>- $2.50 USD</span></div>
+                                    <div className="flex justify-between text-muted-foreground"><span>Comisión Stripe (~2,9% + $0.30)</span><span>- $1.75 USD</span></div>
+                                    <div className="border-t border-border pt-1 flex justify-between text-green-400 font-bold"><span>Recibes tú</span><span>$45.75 USD</span></div>
                                 </div>
                             </div>
 
                             <button
                                 onClick={handleDashboard}
                                 disabled={actionLoading}
-                                className="flex items-center gap-2 bg-white/5 border border-white/10 text-white px-6 py-3 rounded-xl font-black text-xs uppercase tracking-widest hover:bg-white/10 transition-all disabled:opacity-50"
+                                className="flex items-center gap-2 bg-card border border-border text-foreground px-6 py-3 rounded-xl font-black text-xs uppercase tracking-widest hover:bg-muted/40 transition-all disabled:opacity-50"
                             >
                                 {actionLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <ExternalLink className="w-4 h-4" />}
                                 Ver Dashboard Stripe Express
@@ -329,7 +329,7 @@ function ConnectSection({ organizationId }: { organizationId: string }) {
 export default function GymBillingPage({ params }: { params: Promise<{ id: string }> }) {
     const { id } = use(params);
     return (
-        <Suspense fallback={<div className="p-8 text-center text-gray-500 font-black uppercase tracking-widest animate-pulse">Cargando Protocolos...</div>}>
+        <Suspense fallback={<div className="p-8 text-center text-muted-foreground font-black uppercase tracking-widest animate-pulse">Cargando Protocolos...</div>}>
             <BillingContent organizationId={id} />
         </Suspense>
     );
@@ -384,7 +384,7 @@ function BillingContent({ organizationId }: { organizationId: string }) {
         }
     };
 
-    if (loading) return <div className="p-8 text-center text-gray-500 font-black uppercase tracking-widest animate-pulse">Cargando Datos del Centro...</div>;
+    if (loading) return <div className="p-8 text-center text-muted-foreground font-black uppercase tracking-widest animate-pulse">Cargando Datos del Centro...</div>;
 
     return (
         <div className="max-w-6xl mx-auto space-y-12">
@@ -462,10 +462,10 @@ function BillingContent({ organizationId }: { organizationId: string }) {
                                 key={plan.id}
                                 whileHover={{ y: -5 }}
                                 className={clsx(
-                                    "relative flex flex-col p-8 rounded-[2.5rem] border bg-black/40 backdrop-blur-xl transition-all",
+                                    "relative flex flex-col p-8 rounded-[2.5rem] border bg-card backdrop-blur-xl transition-all",
                                     plan.highlight
                                         ? "border-brand-red/50 shadow-[0_0_40px_rgba(220,38,38,0.1)] ring-1 ring-brand-red/20"
-                                        : "border-white/5 hover:border-white/10"
+                                        : "border-border hover:border-foreground/10"
                                 )}
                             >
                                 {plan.highlight && (
@@ -475,13 +475,13 @@ function BillingContent({ organizationId }: { organizationId: string }) {
                                 )}
 
                                 <div className="mb-8">
-                                    <h3 className="text-2xl font-bold text-white italic uppercase tracking-tight mb-2">{plan.name}</h3>
-                                    <p className="text-xs text-gray-400">{plan.description}</p>
+                                    <h3 className="text-2xl font-bold text-foreground italic uppercase tracking-tight mb-2">{plan.name}</h3>
+                                    <p className="text-xs text-muted-foreground">{plan.description}</p>
                                 </div>
 
                                 <div className="mb-8 flex items-baseline gap-1">
-                                    <span className="text-5xl font-heading font-black text-white">{plan.price}</span>
-                                    {'period' in plan && <span className="text-gray-500 font-bold text-xs uppercase">{(plan as any).period}</span>}
+                                    <span className="text-5xl font-heading font-black text-foreground">{plan.price}</span>
+                                    {'period' in plan && <span className="text-muted-foreground font-bold text-xs uppercase">{(plan as any).period}</span>}
                                 </div>
 
                                 <ul className="space-y-4 mb-10 flex-1">
@@ -493,7 +493,7 @@ function BillingContent({ organizationId }: { organizationId: string }) {
                                             )}>
                                                 <Check className="w-3 h-3" />
                                             </div>
-                                            <span className="text-xs text-gray-300 font-medium">{feature}</span>
+                                            <span className="text-xs text-foreground/80 font-medium">{feature}</span>
                                         </li>
                                     ))}
                                 </ul>
@@ -504,10 +504,10 @@ function BillingContent({ organizationId }: { organizationId: string }) {
                                     className={clsx(
                                         "w-full py-4 rounded-2xl font-black text-[10px] uppercase tracking-[0.2em] transition-all transform active:scale-95",
                                         isCurrent
-                                            ? "bg-white/5 border border-white/10 text-gray-500 cursor-default"
+                                            ? "bg-muted/50 border border-border text-muted-foreground cursor-default"
                                             : plan.highlight
                                                 ? "bg-brand-red text-white shadow-[0_10px_20px_rgba(220,38,38,0.3)] hover:bg-red-600"
-                                                : "bg-white text-black hover:bg-gray-200"
+                                                : "bg-foreground text-background hover:bg-foreground/90"
                                     )}
                                 >
                                     {updating === plan.id ? "Procesando..." : isCurrent ? "Plan Actual" : plan.cta}
@@ -542,14 +542,14 @@ function BillingContent({ organizationId }: { organizationId: string }) {
                 </div>
             </section>
 
-            <section className="bg-brand-gray/30 border border-white/5 p-10 rounded-[3rem]">
+            <section className="bg-card border border-border p-10 rounded-[3rem]">
                 <div className="flex flex-col md:flex-row gap-10 items-center">
                     <div className="h-20 w-20 rounded-3xl bg-brand-red/10 flex items-center justify-center shrink-0">
                         <Shield className="w-10 h-10 text-brand-red" />
                     </div>
                     <div className="flex-1 space-y-4">
-                        <h4 className="text-xl font-bold text-white italic uppercase">Facturación Segura</h4>
-                        <p className="text-xs text-gray-400 leading-relaxed max-w-2xl">
+                        <h4 className="text-xl font-bold text-foreground italic uppercase">Facturación Segura</h4>
+                        <p className="text-xs text-muted-foreground leading-relaxed max-w-2xl">
                             Tus pagos están protegidos por Stripe (Europa en EUR y tarjetas internacionales como Zinli/Wally en USD).
                             Puedes solicitar facturas detalladas para deducir impuestos escribiendo a facturacion@rivalfit.app.
                         </p>

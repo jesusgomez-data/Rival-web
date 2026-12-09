@@ -116,6 +116,7 @@ export default function WodManager({ centerId, initialPosts, center, userRole }:
     const [expandedPosts, setExpandedPosts] = useState<Record<string, boolean>>({});
     const [expandedBlocks, setExpandedBlocks] = useState<Record<string, Record<string, boolean>>>({});
     const [showBenchmarks, setShowBenchmarks] = useState(false);
+    const [mobileFormOpen, setMobileFormOpen] = useState(false);
 
     // File State: Map blockId -> File[]
     const [blockFiles, setBlockFiles] = useState<Record<string, File[]>>({});
@@ -229,7 +230,8 @@ export default function WodManager({ centerId, initialPosts, center, userRole }:
         setTime(localTime);
         setPostAsCenter(post.post_as_center || false);
 
-        // Scroll to top
+        // On mobile open the bottom sheet; on desktop scroll to top
+        setMobileFormOpen(true);
         window.scrollTo({ top: 0, behavior: 'smooth' });
     };
 
@@ -287,6 +289,7 @@ export default function WodManager({ centerId, initialPosts, center, userRole }:
             alert(res.error);
         } else {
             resetForm();
+            setMobileFormOpen(false);
             window.location.reload();
         }
     };
@@ -613,18 +616,28 @@ export default function WodManager({ centerId, initialPosts, center, userRole }:
     }
 
     return (
-        <div className="grid lg:grid-cols-3 gap-4 sm:gap-8">
-            {/* Create/Edit Form */}
-            <div className="lg:col-span-1">
-                <div className="bg-card border border-border rounded-2xl p-4 sm:p-6 sticky top-8">
+        <>
+        <div className="lg:grid lg:grid-cols-3 gap-4 sm:gap-8">
+            {/* Create/Edit Form — hidden on mobile, shown as bottom sheet */}
+            <div className={`lg:col-span-1 lg:block ${mobileFormOpen ? 'fixed inset-x-0 bottom-0 z-[200] max-h-[90vh] overflow-y-auto rounded-t-3xl shadow-2xl' : 'hidden'}`}>
+                <div className="bg-card border border-border rounded-2xl lg:rounded-2xl rounded-t-3xl p-4 sm:p-6 lg:sticky lg:top-8">
+                    {/* Mobile drag handle + close */}
+                    <div className="flex lg:hidden justify-center mb-3">
+                        <div className="w-10 h-1 bg-border rounded-full" />
+                    </div>
                     <div className="flex items-center justify-between mb-4">
                         <div>
                             <h3 className="text-lg font-black text-foreground italic uppercase">{editingId ? 'Editar Entrenamiento' : 'Nuevo Entrenamiento'}</h3>
                             {!editingId && <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest mt-0.5">Publica el WOD del día</p>}
                         </div>
-                        {editingId && (
-                            <button onClick={resetForm} className="text-xs text-brand-red font-bold uppercase hover:underline">Cancelar</button>
-                        )}
+                        <div className="flex items-center gap-3">
+                            {editingId && (
+                                <button onClick={resetForm} className="text-xs text-brand-red font-bold uppercase hover:underline">Cancelar</button>
+                            )}
+                            <button type="button" onClick={() => setMobileFormOpen(false)} className="lg:hidden p-1.5 rounded-full bg-muted text-muted-foreground hover:text-foreground transition-colors">
+                                <X className="w-4 h-4" />
+                            </button>
+                        </div>
                     </div>
 
                     <form onSubmit={handleSubmit} className="space-y-6">
@@ -1273,7 +1286,7 @@ export default function WodManager({ centerId, initialPosts, center, userRole }:
             </div>
 
             {/* WOD Feed Display */}
-            <div className="lg:col-span-2 space-y-6">
+            <div className="lg:col-span-2 space-y-6 pb-24 lg:pb-0">
                 {
                     posts.map((post: any) => {
                         // Try parsing content if it's JSON
@@ -1539,5 +1552,23 @@ export default function WodManager({ centerId, initialPosts, center, userRole }:
                 }
             </div >
         </div >
+
+        {/* Mobile backdrop */}
+        {mobileFormOpen && (
+            <div className="fixed inset-0 z-[190] bg-black/60 lg:hidden" onClick={() => setMobileFormOpen(false)} />
+        )}
+
+        {/* Mobile FAB — create new WOD */}
+        {!mobileFormOpen && (
+            <button
+                type="button"
+                onClick={() => { setMobileFormOpen(true); if (editingId) resetForm(); }}
+                className="fixed bottom-24 right-4 z-[100] lg:hidden w-14 h-14 bg-brand-red text-white rounded-full shadow-lg shadow-brand-red/40 flex items-center justify-center hover:bg-red-600 transition-colors"
+                aria-label="Crear entrenamiento"
+            >
+                <Plus className="w-6 h-6" />
+            </button>
+        )}
+        </>
     )
 }

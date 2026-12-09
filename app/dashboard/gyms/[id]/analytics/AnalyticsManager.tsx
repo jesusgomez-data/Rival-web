@@ -22,7 +22,7 @@ function KpiCard({ icon: Icon, label, value, sub, trend, color = 'red' }: any) {
         blue: 'bg-blue-500/10 text-blue-400 border-blue-500/20',
     };
     return (
-        <div className="bg-brand-gray border border-white/5 rounded-2xl p-5 flex flex-col gap-3 hover:border-white/10 transition-all">
+        <div className="bg-card border border-border rounded-2xl p-5 flex flex-col gap-3 hover:border-foreground/10 transition-all">
             <div className="flex justify-between items-start">
                 <div className={`p-2.5 rounded-xl border ${colorMap[color] || colorMap.red}`}>
                     <Icon className="w-5 h-5" />
@@ -35,9 +35,9 @@ function KpiCard({ icon: Icon, label, value, sub, trend, color = 'red' }: any) {
                 )}
             </div>
             <div>
-                <p className="text-xs font-bold text-gray-500 uppercase tracking-widest mb-1">{label}</p>
-                <p className="text-3xl font-black text-white italic">{value}</p>
-                {sub && <p className="text-xs text-gray-500 mt-1">{sub}</p>}
+                <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest mb-1">{label}</p>
+                <p className="text-3xl font-black text-foreground italic">{value}</p>
+                {sub && <p className="text-xs text-muted-foreground mt-1">{sub}</p>}
             </div>
         </div>
     );
@@ -45,7 +45,7 @@ function KpiCard({ icon: Icon, label, value, sub, trend, color = 'red' }: any) {
 
 function SectionTitle({ children }: { children: React.ReactNode }) {
     return (
-        <h2 className="text-sm font-black text-white uppercase tracking-widest flex items-center gap-2 mb-4">
+        <h2 className="text-sm font-black text-foreground uppercase tracking-widest flex items-center gap-2 mb-4">
             <span className="w-1 h-4 bg-brand-red rounded-full inline-block" />
             {children}
         </h2>
@@ -55,8 +55,8 @@ function SectionTitle({ children }: { children: React.ReactNode }) {
 const CustomTooltip = ({ active, payload, label }: any) => {
     if (!active || !payload?.length) return null;
     return (
-        <div className="bg-[#1a1a1a] border border-white/10 rounded-xl p-3 text-xs shadow-xl">
-            <p className="font-bold text-white mb-2">{label}</p>
+        <div className="bg-card border border-border rounded-xl p-3 text-xs shadow-xl">
+            <p className="font-bold text-foreground mb-2">{label}</p>
             {payload.map((p: any, i: number) => (
                 <p key={i} style={{ color: p.color }} className="font-semibold">
                     {p.name}: {typeof p.value === 'number' && p.name?.toLowerCase().includes('ingreso') ? `€${p.value.toLocaleString()}` : p.value}
@@ -160,7 +160,7 @@ export default function AnalyticsManager({ centerId, analytics, metrics, centerN
                     </div>
 
                     {/* Revenue + Members 12-month chart */}
-                    <div className="bg-brand-gray border border-white/5 rounded-2xl p-5">
+                    <div className="bg-card border border-border rounded-2xl p-5">
                         <SectionTitle>Evolución 12 Meses</SectionTitle>
                         <ResponsiveContainer width="100%" height={260}>
                             <AreaChart data={analytics.monthlyRevenue}>
@@ -187,7 +187,7 @@ export default function AnalyticsManager({ centerId, analytics, metrics, centerN
 
                     {/* Status + Attendance Heatmap */}
                     <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                        <div className="bg-brand-gray border border-white/5 rounded-2xl p-5">
+                        <div className="bg-card border border-border rounded-2xl p-5">
                             <SectionTitle>Estado de Membresías</SectionTitle>
                             <div className="flex items-center gap-4">
                                 <ResponsiveContainer width="50%" height={160}>
@@ -197,7 +197,7 @@ export default function AnalyticsManager({ centerId, analytics, metrics, centerN
                                                 <Cell key={i} fill={entry.color} />
                                             ))}
                                         </Pie>
-                                        <Tooltip formatter={(v: any) => [v, '']} contentStyle={{ background: '#1a1a1a', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 10, fontSize: 12 }} />
+                                        <Tooltip content={<CustomTooltip />} />
                                     </PieChart>
                                 </ResponsiveContainer>
                                 <div className="flex flex-col gap-3 flex-1">
@@ -205,16 +205,16 @@ export default function AnalyticsManager({ centerId, analytics, metrics, centerN
                                         <div key={s.name} className="flex items-center justify-between">
                                             <div className="flex items-center gap-2">
                                                 <span className="w-2.5 h-2.5 rounded-full" style={{ background: s.color }} />
-                                                <span className="text-xs text-gray-400 font-semibold">{s.name}</span>
+                                                <span className="text-xs text-muted-foreground font-semibold">{s.name}</span>
                                             </div>
-                                            <span className="text-sm font-black text-white">{s.value}</span>
+                                            <span className="text-sm font-black text-foreground">{s.value}</span>
                                         </div>
                                     ))}
                                 </div>
                             </div>
                         </div>
 
-                        <div className="bg-brand-gray border border-white/5 rounded-2xl p-5">
+                        <div className="bg-card border border-border rounded-2xl p-5">
                             <SectionTitle>Asistencia por Día</SectionTitle>
                             <ResponsiveContainer width="100%" height={160}>
                                 <BarChart data={analytics.attendanceHeatmap} barSize={20}>
@@ -241,7 +241,7 @@ export default function AnalyticsManager({ centerId, analytics, metrics, centerN
                     </div>
 
                     {/* Member growth bar chart */}
-                    <div className="bg-brand-gray border border-white/5 rounded-2xl p-5">
+                    <div className="bg-card border border-border rounded-2xl p-5">
                         <SectionTitle>Altas vs Bajas por Mes</SectionTitle>
                         <ResponsiveContainer width="100%" height={260}>
                             <BarChart data={analytics.monthlyRevenue}>
@@ -257,7 +257,7 @@ export default function AnalyticsManager({ centerId, analytics, metrics, centerN
                     </div>
 
                     {/* Plan distribution */}
-                    <div className="bg-brand-gray border border-white/5 rounded-2xl p-5">
+                    <div className="bg-card border border-border rounded-2xl p-5">
                         <SectionTitle>Distribución por Plan</SectionTitle>
                         <div className="flex flex-col lg:flex-row items-center gap-6">
                             <ResponsiveContainer width={200} height={200}>
@@ -267,7 +267,7 @@ export default function AnalyticsManager({ centerId, analytics, metrics, centerN
                                             <Cell key={i} fill={COLORS[i % COLORS.length]} />
                                         ))}
                                     </Pie>
-                                    <Tooltip contentStyle={{ background: '#1a1a1a', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 10, fontSize: 12 }} />
+                                    <Tooltip content={<CustomTooltip />} />
                                 </PieChart>
                             </ResponsiveContainer>
                             <div className="flex flex-col gap-2 flex-1 w-full">
@@ -275,13 +275,13 @@ export default function AnalyticsManager({ centerId, analytics, metrics, centerN
                                     <div key={p.name} className="flex items-center justify-between gap-3">
                                         <div className="flex items-center gap-2 min-w-0">
                                             <span className="w-3 h-3 rounded-full shrink-0" style={{ background: COLORS[i % COLORS.length] }} />
-                                            <span className="text-xs text-gray-300 font-semibold truncate">{p.name}</span>
+                                            <span className="text-xs text-foreground/80 font-semibold truncate">{p.name}</span>
                                         </div>
                                         <div className="flex items-center gap-2">
-                                            <div className="w-24 bg-white/5 rounded-full h-1.5">
+                                            <div className="w-24 bg-muted/40 rounded-full h-1.5">
                                                 <div className="h-1.5 rounded-full" style={{ width: `${Math.round((p.value / analytics.totalMembers) * 100)}%`, background: COLORS[i % COLORS.length] }} />
                                             </div>
-                                            <span className="text-xs font-black text-white w-6 text-right">{p.value}</span>
+                                            <span className="text-xs font-black text-foreground w-6 text-right">{p.value}</span>
                                         </div>
                                     </div>
                                 ))}
@@ -295,9 +295,9 @@ export default function AnalyticsManager({ centerId, analytics, metrics, centerN
                             <Target className="w-8 h-8 text-blue-400" />
                         </div>
                         <div>
-                            <p className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-1">Tasa de Retención a 3 Meses</p>
-                            <p className="text-5xl font-black text-white italic">{analytics.retentionRate}<span className="text-2xl text-gray-400">%</span></p>
-                            <p className="text-xs text-gray-500 mt-1">Porcentaje de miembros que siguen activos después de 3 meses desde su alta.</p>
+                            <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest mb-1">Tasa de Retención a 3 Meses</p>
+                            <p className="text-5xl font-black text-foreground italic">{analytics.retentionRate}<span className="text-2xl text-muted-foreground">%</span></p>
+                            <p className="text-xs text-muted-foreground mt-1">Porcentaje de miembros que siguen activos después de 3 meses desde su alta.</p>
                         </div>
                     </div>
                 </div>
@@ -312,7 +312,7 @@ export default function AnalyticsManager({ centerId, analytics, metrics, centerN
                         <KpiCard icon={Users} label="Miembros Activos" value={analytics.activeMembers} sub="generando MRR" color="blue" />
                     </div>
 
-                    <div className="bg-brand-gray border border-white/5 rounded-2xl p-5">
+                    <div className="bg-card border border-border rounded-2xl p-5">
                         <SectionTitle>Ingresos por Mes (12 meses)</SectionTitle>
                         <ResponsiveContainer width="100%" height={300}>
                             <AreaChart data={analytics.monthlyRevenue}>
@@ -332,7 +332,7 @@ export default function AnalyticsManager({ centerId, analytics, metrics, centerN
                     </div>
 
                     {/* Revenue per plan estimate */}
-                    <div className="bg-brand-gray border border-white/5 rounded-2xl p-5">
+                    <div className="bg-card border border-border rounded-2xl p-5">
                         <SectionTitle>Distribución de Planes</SectionTitle>
                         <ResponsiveContainer width="100%" height={200}>
                             <BarChart data={analytics.planDistribution} layout="vertical">
@@ -361,19 +361,19 @@ export default function AnalyticsManager({ centerId, analytics, metrics, centerN
                     </div>
 
                     {/* Class popularity */}
-                    <div className="bg-brand-gray border border-white/5 rounded-2xl p-5">
+                    <div className="bg-card border border-border rounded-2xl p-5">
                         <SectionTitle>Clases más Populares</SectionTitle>
                         {analytics.classPopularity?.length > 0 ? (
                             <div className="space-y-3 mt-2">
                                 {analytics.classPopularity.map((cls: any, i: number) => (
                                     <div key={cls.name} className="flex items-center gap-3">
-                                        <span className="text-xs font-black text-gray-600 w-5 text-right">{i + 1}</span>
+                                        <span className="text-xs font-black text-muted-foreground w-5 text-right">{i + 1}</span>
                                         <div className="flex-1">
                                             <div className="flex justify-between mb-1">
-                                                <span className="text-sm font-bold text-white truncate">{cls.name}</span>
+                                                <span className="text-sm font-bold text-foreground truncate">{cls.name}</span>
                                                 <span className="text-xs font-black text-brand-red ml-2">{cls.attendance}</span>
                                             </div>
-                                            <div className="w-full bg-white/5 rounded-full h-1.5">
+                                            <div className="w-full bg-muted/40 rounded-full h-1.5">
                                                 <div
                                                     className="h-1.5 rounded-full bg-brand-red transition-all"
                                                     style={{ width: `${Math.round((cls.attendance / (analytics.classPopularity[0]?.attendance || 1)) * 100)}%` }}
@@ -384,12 +384,12 @@ export default function AnalyticsManager({ centerId, analytics, metrics, centerN
                                 ))}
                             </div>
                         ) : (
-                            <p className="text-gray-500 text-sm text-center py-8">Sin datos de asistencia registrados aún.</p>
+                            <p className="text-muted-foreground text-sm text-center py-8">Sin datos de asistencia registrados aún.</p>
                         )}
                     </div>
 
                     {/* Attendance by day of week */}
-                    <div className="bg-brand-gray border border-white/5 rounded-2xl p-5">
+                    <div className="bg-card border border-border rounded-2xl p-5">
                         <SectionTitle>Asistencia por Día de la Semana</SectionTitle>
                         <ResponsiveContainer width="100%" height={220}>
                             <BarChart data={analytics.attendanceHeatmap} barSize={32}>

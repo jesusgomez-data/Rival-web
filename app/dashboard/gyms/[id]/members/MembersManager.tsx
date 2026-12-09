@@ -619,13 +619,10 @@ export default function MembersManager({ centerId, initialMembers, plans = [], c
                     getCenterMembers(centerId).then(d => setMembers(d));
                 }}
             />
-            <div className="flex justify-between items-end mb-2 sm:mb-4">
+            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-end gap-3 mb-2 sm:mb-4">
                 <div className="flex flex-col">
                     <h2 className="text-xl sm:text-2xl italic font-black text-foreground uppercase tracking-tighter">Gestión de {isPro ? 'Alumnos' : 'Atletas'}</h2>
-                    <div className="flex items-center gap-2">
-                        <p className="text-[9px] sm:text-[10px] text-muted-foreground font-bold uppercase tracking-widest">
-                            Registrados: {members.length} | Filtrados: {filteredMembers.length}
-                        </p>
+                    <div className="flex items-center gap-2 flex-wrap mt-1">
                         {isMultiCenter && (
                             <div className="relative">
                                 <button
@@ -656,6 +653,28 @@ export default function MembersManager({ centerId, initialMembers, plans = [], c
                             </div>
                         )}
                     </div>
+                </div>
+                <div className="flex items-center gap-2 flex-wrap">
+                    <span className="inline-flex items-center overflow-hidden rounded-full border border-zinc-500/20 text-[10px] font-black uppercase tracking-wider">
+                        <span className="bg-zinc-500/10 px-2.5 py-1 text-zinc-500">Total</span>
+                        <span className="bg-zinc-500 px-2.5 py-1 text-white">{members.length}</span>
+                    </span>
+                    <span className="inline-flex items-center overflow-hidden rounded-full border border-emerald-500/20 text-[10px] font-black uppercase tracking-wider">
+                        <span className="bg-emerald-500/10 px-2.5 py-1 text-emerald-600 dark:text-emerald-400">Activos</span>
+                        <span className="bg-emerald-500 px-2.5 py-1 text-white">{members.filter((m: any) => m.status === 'active').length}</span>
+                    </span>
+                    {members.filter((m: any) => ['trial', 'pending'].includes(m.status)).length > 0 && (
+                        <span className="inline-flex items-center overflow-hidden rounded-full border border-purple-500/20 text-[10px] font-black uppercase tracking-wider">
+                            <span className="bg-purple-500/10 px-2.5 py-1 text-purple-600 dark:text-purple-400">Prueba</span>
+                            <span className="bg-purple-500 px-2.5 py-1 text-white">{members.filter((m: any) => ['trial', 'pending'].includes(m.status)).length}</span>
+                        </span>
+                    )}
+                    {members.filter((m: any) => !['active', 'pending', 'trial', 'paused'].includes(m.status)).length > 0 && (
+                        <span className="inline-flex items-center overflow-hidden rounded-full border border-red-500/20 text-[10px] font-black uppercase tracking-wider">
+                            <span className="bg-red-500/10 px-2.5 py-1 text-red-500">Baja</span>
+                            <span className="bg-red-500 px-2.5 py-1 text-white">{members.filter((m: any) => !['active', 'pending', 'trial', 'paused'].includes(m.status)).length}</span>
+                        </span>
+                    )}
                 </div>
             </div>
             <div className="flex flex-col md:flex-row items-center justify-between gap-4 bg-muted/20 p-4 rounded-2xl border border-border backdrop-blur-sm">
@@ -770,7 +789,7 @@ export default function MembersManager({ centerId, initialMembers, plans = [], c
                                     <td className="px-4 sm:px-6 py-3 sm:py-4">
                                         <div className="flex items-center gap-3">
                                             <div className="relative">
-                                                <div className={`w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-muted overflow-hidden shadow-lg shrink-0 ${m.story_status === 'unseen' ? 'ring-2 ring-brand-red ring-offset-2 ring-offset-[#111]' : m.story_status === 'seen' ? 'ring-2 ring-gray-500 ring-offset-2 ring-offset-[#111]' : 'border border-border'}`}>
+                                                <div className={`w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-muted overflow-hidden shadow-lg shrink-0 ${m.story_status === 'unseen' ? 'ring-2 ring-brand-red ring-offset-2 ring-offset-background' : m.story_status === 'seen' ? 'ring-2 ring-gray-500 ring-offset-2 ring-offset-background' : 'border border-border'}`}>
                                                     {m.user?.avatar_url || m.avatar_url ? (
                                                         <img src={m.user?.avatar_url || m.avatar_url} className="w-full h-full object-cover" />
                                                     ) : (
@@ -856,10 +875,16 @@ export default function MembersManager({ centerId, initialMembers, plans = [], c
                         ) : (
                             <tr>
                                 <td colSpan={4} className="px-6 py-20 text-center">
-                                    <div className="flex flex-col items-center gap-2">
-                                        <User className="w-8 h-8 text-muted-foreground mb-2" />
-                                        <p className="text-muted-foreground font-bold uppercase tracking-widest text-xs">No se han encontrado {orgDetails?.center_type === 'personal_trainer' ? 'alumnos' : 'atletas'}</p>
-                                        <p className="text-muted-foreground/60 text-[10px] uppercase tracking-tighter">Prueba con otro nombre o asegúrate de que el centro tiene miembros activos.</p>
+                                    <div className="flex flex-col items-center gap-3">
+                                        <div className="w-14 h-14 rounded-2xl bg-muted flex items-center justify-center mb-1">
+                                            <User className="w-7 h-7 text-muted-foreground" />
+                                        </div>
+                                        <p className="font-heading font-black italic uppercase text-foreground text-sm tracking-tight">
+                                            Sin {orgDetails?.center_type === 'personal_trainer' ? 'alumnos' : 'atletas'} aquí
+                                        </p>
+                                        <p className="text-muted-foreground/60 text-[10px] uppercase tracking-wider max-w-xs">
+                                            {searchQuery || statusFilter !== 'all' ? 'Ningún resultado para ese filtro. Prueba con otro nombre o estado.' : 'Añade tu primer atleta con el botón de arriba.'}
+                                        </p>
                                     </div>
                                 </td>
                             </tr>
@@ -933,13 +958,13 @@ export default function MembersManager({ centerId, initialMembers, plans = [], c
 
             {/* Ficha de Miembro (View / Edit) */}
             {viewingMember && (
-                <div className="fixed inset-0 bg-black/80 backdrop-blur-lg z-50 flex items-center justify-center p-2 sm:p-4">
-                    <div className="bg-card border border-border rounded-2xl sm:rounded-3xl w-full max-w-md animate-in fade-in zoom-in duration-300 shadow-2xl flex flex-col max-h-[92vh]">
+                <div className="fixed inset-0 bg-black/80 backdrop-blur-lg z-50 flex items-center justify-center p-2 sm:p-4" onClick={() => setViewingMember(null)}>
+                    <div className="bg-card border border-border rounded-2xl sm:rounded-3xl w-full max-w-md animate-in fade-in zoom-in duration-300 shadow-2xl flex flex-col max-h-[92vh]" onClick={e => e.stopPropagation()}>
                         {/* Header - Fixed */}
                         <div className="flex justify-between items-start p-3 sm:p-5 border-b border-border bg-muted/30 rounded-t-2xl sm:rounded-t-3xl">
                             <div className="flex items-center gap-4">
                                 <div className="relative">
-                                    <div className={`w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-muted overflow-hidden shadow-xl shrink-0 ${viewingMember.story_status === 'unseen' ? 'ring-2 ring-brand-red ring-offset-2 ring-offset-[#111]' : viewingMember.story_status === 'seen' ? 'ring-2 ring-gray-500 ring-offset-2 ring-offset-[#111]' : 'border border-border'}`}>
+                                    <div className={`w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-muted overflow-hidden shadow-xl shrink-0 ${viewingMember.story_status === 'unseen' ? 'ring-2 ring-brand-red ring-offset-2 ring-offset-background' : viewingMember.story_status === 'seen' ? 'ring-2 ring-gray-500 ring-offset-2 ring-offset-background' : 'border border-border'}`}>
                                         {viewingMember.user?.avatar_url ? <img src={viewingMember.user.avatar_url} className="w-full h-full object-cover" /> : <User className="p-2 sm:p-3 w-full h-full text-muted-foreground" />}
                                     </div>
                                     {isBirthday(viewingMember.birth_date) && (
@@ -949,7 +974,9 @@ export default function MembersManager({ centerId, initialMembers, plans = [], c
                                     )}
                                 </div>
                                 <div className="min-w-0">
-                                    {viewingMember.user?.full_name || viewingMember.full_name || username || (isPro ? 'Ficha de Alumno' : 'Ficha de Atleta')}
+                                    <p className="font-black italic uppercase text-foreground text-sm sm:text-base tracking-tight leading-none truncate">
+                                        {viewingMember.user?.full_name || viewingMember.full_name || username || (isPro ? 'Ficha de Alumno' : 'Ficha de Atleta')}
+                                    </p>
                                     <div className="flex items-center gap-2 mt-1">
                                         <div className="flex items-center gap-1.5 flex-wrap">
                                             <p className="text-muted-foreground text-[10px] font-bold uppercase tracking-widest truncate">
@@ -1118,7 +1145,7 @@ export default function MembersManager({ centerId, initialMembers, plans = [], c
                                                         {viewingMember.is_request ? 'Solicitud de Prueba' : 'Atleta en Prueba'}
                                                     </span>
                                                 </div>
-                                                <p className="text-[11px] text-gray-400 leading-relaxed font-medium">
+                                                <p className="text-[11px] text-muted-foreground leading-relaxed font-medium">
                                                     {viewingMember.is_request
                                                         ? 'Este usuario ha solicitado una prueba. ¿Quieres aprobarlo y convertirlo en miembro?'
                                                         : 'Este atleta está actualmente en periodo de prueba. ¿Quieres inscribirlo oficialmente?'}
@@ -1237,7 +1264,7 @@ export default function MembersManager({ centerId, initialMembers, plans = [], c
                                             <LinkIcon className="w-4 h-4" />
                                             <span className="text-xs font-black uppercase tracking-widest">Afiliar a Perfil Rival</span>
                                         </div>
-                                        <p className="text-[11px] text-gray-400 leading-relaxed font-medium">Este atleta aún no tiene su cuenta de Rival vinculada. Vincúlala ahora para que pueda reservar clases y ver sus WODs desde la App.</p>
+                                        <p className="text-[11px] text-muted-foreground leading-relaxed font-medium">Este atleta aún no tiene su cuenta de Rival vinculada. Vincúlala ahora para que pueda reservar clases y ver sus WODs desde la App.</p>
                                         <div className="relative">
                                             <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" />
                                             <input
@@ -1261,7 +1288,7 @@ export default function MembersManager({ centerId, initialMembers, plans = [], c
                                                         className="flex items-center justify-between p-3 rounded-xl bg-muted hover:bg-brand-red/10 cursor-pointer transition-all border border-border hover:border-brand-red/30"
                                                     >
                                                         <div className="flex items-center gap-3">
-                                                            <img src={p.avatar_url || `https://ui-avatars.com/api/?name=${p.full_name}`} className="w-8 h-8 rounded-full border border-white/10" />
+                                                            <img src={p.avatar_url || `https://ui-avatars.com/api/?name=${p.full_name}`} className="w-8 h-8 rounded-full border border-border" />
                                                             <div>
                                                                 <p className="text-xs font-bold text-foreground">{p.full_name}</p>
                                                                 <p className="text-[10px] text-muted-foreground">@{p.username}</p>
@@ -1514,7 +1541,7 @@ export default function MembersManager({ centerId, initialMembers, plans = [], c
                                                 </div>
                                             </>
                                         ) : (
-                                            <button type="button" onClick={() => setViewingMember(null)} className="w-full bg-white text-black py-3 px-6 rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-gray-200 transition-all shadow-lg">Cerrar</button>
+                                            <button type="button" onClick={() => setViewingMember(null)} className="w-full bg-foreground text-background py-3 px-6 rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-foreground/90 transition-all shadow-lg">Cerrar</button>
                                         )}
                                     </div>
                                 </div>
@@ -1553,47 +1580,12 @@ export default function MembersManager({ centerId, initialMembers, plans = [], c
                                                     className="w-full bg-background border border-border rounded-xl py-2.5 sm:py-3 pl-12 pr-4 text-foreground outline-none focus:border-brand-red text-xs sm:text-xs"
                                                 />
                                                 {isSearching && <Loader2 className="w-4 h-4 absolute right-4 top-1/2 -translate-y-1/2 text-brand-red animate-spin" />}
-
-                                                {!selectedProfile && (
-                                                    <button
-                                                        type="button"
-                                                        disabled={isSendingEmail}
-                                                        onClick={async () => {
-                                                            if (!email) {
-                                                                alert("Por favor, introduce el correo electrónico en el campo de abajo primero.");
-                                                                return;
-                                                            }
-                                                            setIsSendingEmail(true);
-                                                            try {
-                                                                const result = await sendRegistrationEmail(email, username || "Atleta", orgDetails?.name || "Tu Centro Fitness");
-                                                                if (result.success) {
-                                                                    alert("¡Enlace enviado con éxito!");
-                                                                } else {
-                                                                    alert("Error: " + (result.error || "No se pudo enviar el correo. Verifica tu configuración."));
-                                                                }
-                                                            } catch (error) {
-                                                                console.error(error);
-                                                                alert("Error de conexión al enviar el correo.");
-                                                            } finally {
-                                                                setIsSendingEmail(false);
-                                                            }
-                                                        }}
-                                                        className="absolute right-0 -bottom-6 text-[9px] text-brand-red font-bold hover:underline flex items-center gap-1 opacity-80 hover:opacity-100 transition-opacity disabled:opacity-50"
-                                                    >
-                                                        {isSendingEmail ? (
-                                                            <Loader2 className="w-3 h-3 animate-spin" />
-                                                        ) : (
-                                                            <Mail className="w-3 h-3" />
-                                                        )}
-                                                        {isSendingEmail ? "Enviando..." : "¿No tiene cuenta? Enviar link de registro al correo"}
-                                                    </button>
-                                                )}
                                             </div>
 
                                             {isSearching && profileSearchQuery.length >= 2 ? (
-                                                <div className="p-4 bg-black/20 rounded-xl border border-white/5 text-center mt-2">
+                                                <div className="p-4 bg-muted rounded-xl border border-border text-center mt-2">
                                                     <Loader2 className="w-5 h-5 text-brand-red animate-spin mx-auto" />
-                                                    <p className="text-[10px] text-gray-500 font-bold uppercase tracking-widest mt-2">Buscando atletas...</p>
+                                                    <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest mt-2">Buscando atletas...</p>
                                                 </div>
                                             ) : searchResults.length > 0 ? (
                                                 <div className="space-y-2 mt-2 max-h-40 overflow-y-auto pr-2 custom-scrollbar">
@@ -1612,7 +1604,7 @@ export default function MembersManager({ centerId, initialMembers, plans = [], c
                                                             className="flex items-center justify-between p-3 rounded-xl bg-muted hover:bg-brand-red/10 cursor-pointer transition-all border border-border hover:border-brand-red/30"
                                                         >
                                                             <div className="flex items-center gap-3">
-                                                                <img src={p.avatar_url || `https://ui-avatars.com/api/?name=${p.full_name}`} className="w-8 h-8 rounded-full border border-white/10" />
+                                                                <img src={p.avatar_url || `https://ui-avatars.com/api/?name=${p.full_name}`} className="w-8 h-8 rounded-full border border-border" />
                                                                 <div>
                                                                     <p className="text-xs font-bold text-foreground">{p.full_name}</p>
                                                                     <p className="text-[10px] text-muted-foreground">@{p.username}</p>
@@ -1623,8 +1615,44 @@ export default function MembersManager({ centerId, initialMembers, plans = [], c
                                                     ))}
                                                 </div>
                                             ) : profileSearchQuery.length >= 2 && !isSearching && (
-                                                <div className="p-4 bg-muted rounded-xl border border-border text-center mt-2">
-                                                    <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest">No se encontraron atletas</p>
+                                                <div className="mt-2 p-4 bg-muted rounded-xl border border-border space-y-3">
+                                                    <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest text-center">No se encontró ningún atleta Rival</p>
+                                                    <div className="border-t border-border pt-3">
+                                                        <p className="text-[10px] text-muted-foreground mb-2 leading-relaxed">
+                                                            {profileSearchQuery.includes('@')
+                                                                ? `¿El atleta aún no tiene cuenta Rival? Envíale el link de registro a ${profileSearchQuery}.`
+                                                                : '¿El atleta aún no tiene cuenta? Rellena su correo en el campo de abajo y envíale el link de registro.'}
+                                                        </p>
+                                                        <button
+                                                            type="button"
+                                                            disabled={isSendingEmail}
+                                                            onClick={async () => {
+                                                                const emailToUse = email || (profileSearchQuery.includes('@') ? profileSearchQuery : '');
+                                                                if (!emailToUse) {
+                                                                    alert("Rellena el campo 'Correo Electrónico' en el formulario de abajo para poder enviar la invitación.");
+                                                                    return;
+                                                                }
+                                                                setIsSendingEmail(true);
+                                                                try {
+                                                                    const result = await sendRegistrationEmail(emailToUse, username || "Atleta", orgDetails?.name || "Tu Centro Fitness");
+                                                                    if (result.success) {
+                                                                        alert("¡Invitación enviada con éxito!");
+                                                                    } else {
+                                                                        alert("Error: " + (result.error || "No se pudo enviar. Verifica tu configuración de correo."));
+                                                                    }
+                                                                } catch (error) {
+                                                                    console.error(error);
+                                                                    alert("Error de conexión al enviar el correo.");
+                                                                } finally {
+                                                                    setIsSendingEmail(false);
+                                                                }
+                                                            }}
+                                                            className="w-full flex items-center justify-center gap-2 bg-background border border-border hover:border-brand-red/40 text-muted-foreground hover:text-brand-red py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all disabled:opacity-50"
+                                                        >
+                                                            {isSendingEmail ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Mail className="w-3.5 h-3.5" />}
+                                                            {isSendingEmail ? "Enviando invitación..." : "Enviar link de registro por correo"}
+                                                        </button>
+                                                    </div>
                                                 </div>
                                             )}
 
@@ -1637,7 +1665,7 @@ export default function MembersManager({ centerId, initialMembers, plans = [], c
                                                             <p className="text-[10px] text-muted-foreground">@{selectedProfile.username}</p>
                                                         </div>
                                                     </div>
-                                                    <button type="button" onClick={() => setSelectedProfile(null)} className="text-gray-500 hover:text-white"><X className="w-4 h-4" /></button>
+                                                    <button type="button" onClick={() => setSelectedProfile(null)} className="text-muted-foreground hover:text-foreground transition-colors"><X className="w-4 h-4" /></button>
                                                 </div>
                                             )}
 
