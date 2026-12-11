@@ -31,9 +31,9 @@ function CenterToast() {
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{ opacity: 0, y: 24 }}
                     transition={{ type: 'spring', stiffness: 500, damping: 35 }}
-                    className={`fixed bottom-8 left-1/2 -translate-x-1/2 z-[9999] flex items-center gap-3 px-5 py-3.5 rounded-2xl shadow-2xl font-bold text-sm max-w-xs text-center keep-white ${toast.type === 'error' ? 'bg-red-500 text-white'
+                    className={`fixed bottom-8 left-1/2 -translate-x-1/2 z-[9999] flex items-center gap-3 px-5 py-3.5 rounded-2xl shadow-2xl font-bold text-sm max-w-xs text-center ${toast.type === 'error' ? 'bg-red-500 text-white'
                         : toast.type === 'success' ? 'bg-green-600 text-white'
-                            : 'bg-zinc-800 text-white border border-white/10 dark-section'
+                            : 'bg-foreground text-background border border-border'
                         }`}
                 >
                     {toast.type === 'error' ? <AlertCircle className="w-4 h-4 shrink-0" />
@@ -57,7 +57,7 @@ interface GymLayoutClientProps {
 }
 
 export default function GymLayoutClient({
-    org, isAdmin, roleLabel, userRole, profile, pendingTrials = 0, children
+    org, isAdmin, roleLabel, profile, pendingTrials = 0, children
 }: GymLayoutClientProps) {
     const [sidebarOpen, setSidebarOpen] = useState(true);
 
@@ -156,7 +156,7 @@ export default function GymLayoutClient({
                             }
                             <div className="min-w-0">
                                 <h1 className="font-black text-sm italic text-foreground truncate leading-tight">{org.name}</h1>
-                                <p className="text-[9px] font-bold text-brand-red uppercase tracking-widest leading-none">{userRole === 'owner' ? 'Propietario' : 'Coach'}</p>
+                                <p className="text-[9px] font-bold text-brand-red uppercase tracking-widest leading-none">{roleLabel}</p>
                             </div>
                         </div>
                         <div className="flex items-center gap-1.5 shrink-0">

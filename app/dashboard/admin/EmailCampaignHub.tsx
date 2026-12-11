@@ -79,6 +79,34 @@ const OFFICIAL_TEMPLATES: EmailTemplate[] = [
         ctaLabel: 'Registrar mi entrenamiento',
         ctaUrl: 'https://rivalfit.app/dashboard/hyrox',
     },
+    {
+        id: 'founding-boxes',
+        label: '🏆 Founding Boxes — Captación Centros Piloto',
+        recommendedSegment: 'custom',
+        subject: 'Seleccionamos solo 5 boxes fundadores para RivalFit — ¿es el tuyo?',
+        eyebrow: 'PROGRAMA EXCLUSIVO · FOUNDING BOXES',
+        headline: 'Hola {{nombre}}, te seleccionamos para los 5 centros fundadores de RivalFit',
+        bodyText: `Estamos seleccionando solo 5 centros fundadores para lanzar RivalFit: la plataforma todo-en-uno que tus atletas llevan en el bolsillo.
+
+¿Qué te ofrecemos como centro fundador?
+
+• Acceso Pro completo gratis durante 2 meses (valor real: 118 €).
+• Configuración hecha por nosotros en 15 minutos: horarios, check-in QR para recepción y la pantalla Box TV Arena para proyectar el WOD y el ranking en vivo durante las clases.
+• Soporte directo por WhatsApp durante todo el piloto.
+• Precio bloqueado de por vida al plan Starter si decides quedarte (29 $/mes), sin subidas futuras.
+
+Solo te pedimos feedback real por WhatsApp durante 3 semanas — qué funciona, qué mejorarías — para perfeccionar la plataforma antes de abrirla al mercado general.
+
+Lo que verás en tu box desde el día 1:
+✅ Tus atletas reservan clase desde el móvil en 10 segundos.
+✅ Check-in con QR en la puerta — sin papel, sin errores.
+✅ El WOD del día y el ranking en tiempo real en la TV del box.
+✅ Métricas de asistencia, retención y actividad en un panel limpio.
+
+Solo quedan 5 plazas y ya estamos hablando con otros boxes de la zona. Si te interesa, responde a este correo o escríbeme directamente.`,
+        ctaLabel: 'Quiero ser centro fundador',
+        ctaUrl: 'https://rivalfit.app/center-signup',
+    },
 ];
 
 const SEGMENT_META: Array<{
