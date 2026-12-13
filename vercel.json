@@ -15,6 +15,10 @@
     {
       "path": "/api/cron/owner-followup",
       "schedule": "0 10 * * *"
+    },
+    {
+      "path": "/api/cron/fetch-feed",
+      "schedule": "0 */6 * * *"
     }
   ]
 }
