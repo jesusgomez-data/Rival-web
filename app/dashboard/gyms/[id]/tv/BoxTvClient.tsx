@@ -19,6 +19,12 @@ import {
   Dumbbell,
   Sun,
   Moon,
+  Wifi,
+  Copy,
+  Check,
+  X,
+  Monitor,
+  Chrome,
 } from "lucide-react";
 import Link from "next/link";
 import Image from "next/image";
@@ -143,6 +149,27 @@ export default function BoxTvClient({
     if (timerFinished) { setTimerSeconds(0); setTimerFinished(false); }
     if (timerSeconds === 0 && prepEnabled) { playBeep(660, 120); setPrepSeconds(10); }
     else { playBeep(1320, 260); setTimerRunning(true); }
+  };
+
+  const [castOpen, setCastOpen] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const tvPublicUrl = `https://rivalfit.app/tv/${org.id}`;
+
+  const handleCopy = () => {
+    navigator.clipboard.writeText(tvPublicUrl).catch(() => {});
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
+
+  const handleChromecast = async () => {
+    if (typeof window !== 'undefined' && 'PresentationRequest' in window) {
+      try {
+        const req = new (window as any).PresentationRequest([tvPublicUrl]);
+        await req.start();
+      } catch {}
+    } else {
+      window.open(tvPublicUrl, '_blank');
+    }
   };
 
   const tvContainerRef = useRef<HTMLDivElement>(null);
@@ -403,6 +430,16 @@ export default function BoxTvClient({
           </button>
 
           <button
+            type="button"
+            onClick={() => setCastOpen(true)}
+            className={`flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-brand-red/10 hover:bg-brand-red border border-brand-red/40 hover:border-brand-red text-brand-red hover:text-white text-[11px] font-mono font-black uppercase tracking-wider transition-all active:scale-95 cursor-pointer`}
+            title="Transmitir a TV"
+          >
+            <Wifi className="w-4 h-4" />
+            <span className="hidden sm:inline">Transmitir</span>
+          </button>
+
+          <button
             onClick={toggleFullscreen}
             className={`flex items-center gap-2 px-3.5 py-2.5 rounded-xl ${th.fullscreenBtn} border text-[11px] font-mono font-black uppercase tracking-wider transition-all active:scale-95 cursor-pointer`}
             title={isFullscreen ? "Salir de Pantalla Completa" : "Pantalla Completa"}
@@ -412,6 +449,90 @@ export default function BoxTvClient({
           </button>
         </div>
       </header>
+
+      {/* ── CAST PANEL OVERLAY ── */}
+      {castOpen && (
+        <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md">
+          <div className="relative w-full max-w-md mx-4 bg-[#0d0e14] border border-white/10 rounded-3xl shadow-2xl overflow-hidden">
+            {/* Header */}
+            <div className="flex items-center justify-between px-6 py-5 border-b border-white/10">
+              <div className="flex items-center gap-3">
+                <Wifi className="w-5 h-5 text-brand-red" />
+                <h2 className="text-base font-heading font-black italic uppercase tracking-wide text-white">Transmitir a TV</h2>
+              </div>
+              <button type="button" onClick={() => setCastOpen(false)} className="p-1.5 rounded-lg hover:bg-white/10 text-zinc-400 hover:text-white transition-colors cursor-pointer">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-6 space-y-4">
+
+              {/* Option 1: URL */}
+              <div className="bg-white/[0.04] border border-white/10 rounded-2xl p-5">
+                <div className="flex items-center gap-2.5 mb-3">
+                  <Tv className="w-4 h-4 text-brand-red shrink-0" />
+                  <p className="text-xs font-mono font-black uppercase tracking-widest text-white">Desde el navegador de la TV</p>
+                </div>
+                <p className="text-xs text-zinc-400 mb-3">Abre el navegador de tu TV o Smart TV y escribe esta dirección:</p>
+                <div className="flex items-center gap-2 bg-black/60 border border-white/15 rounded-xl px-4 py-3 mb-3">
+                  <span className="flex-1 text-sm font-mono text-brand-red font-bold break-all">{tvPublicUrl}</span>
+                  <button
+                    type="button"
+                    onClick={handleCopy}
+                    className="shrink-0 p-1.5 rounded-lg hover:bg-white/10 text-zinc-400 hover:text-white transition-colors cursor-pointer"
+                    title="Copiar URL"
+                  >
+                    {copied ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4" />}
+                  </button>
+                </div>
+                {/* QR Code */}
+                <div className="flex justify-center">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={`https://api.qrserver.com/v1/create-qr-code/?data=${encodeURIComponent(tvPublicUrl)}&size=140x140&margin=8&bgcolor=0d0e14&color=ffffff`}
+                    alt="QR para TV"
+                    width={140}
+                    height={140}
+                    className="rounded-xl border border-white/10"
+                  />
+                </div>
+                <p className="text-[10px] text-zinc-500 text-center mt-2">Escanea el código con tu móvil o cámara de TV</p>
+              </div>
+
+              {/* Option 2: HDMI fullscreen */}
+              <button
+                type="button"
+                onClick={() => { setCastOpen(false); toggleFullscreen(); }}
+                className="w-full flex items-center gap-4 bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 rounded-2xl p-5 text-left transition-colors cursor-pointer group"
+              >
+                <div className="w-10 h-10 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center shrink-0 group-hover:bg-brand-red/20 group-hover:border-brand-red/40 transition-colors">
+                  <Monitor className="w-5 h-5 text-zinc-400 group-hover:text-brand-red transition-colors" />
+                </div>
+                <div>
+                  <p className="text-sm font-bold text-white">Pantalla completa + HDMI</p>
+                  <p className="text-xs text-zinc-500">Conecta un cable HDMI y activa pantalla completa</p>
+                </div>
+              </button>
+
+              {/* Option 3: Chromecast */}
+              <button
+                type="button"
+                onClick={handleChromecast}
+                className="w-full flex items-center gap-4 bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 rounded-2xl p-5 text-left transition-colors cursor-pointer group"
+              >
+                <div className="w-10 h-10 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center shrink-0 group-hover:bg-brand-red/20 group-hover:border-brand-red/40 transition-colors">
+                  <Chrome className="w-5 h-5 text-zinc-400 group-hover:text-brand-red transition-colors" />
+                </div>
+                <div>
+                  <p className="text-sm font-bold text-white">Chromecast / AirPlay</p>
+                  <p className="text-xs text-zinc-500">Solo en Chrome — ícono de Cast en la barra del navegador</p>
+                </div>
+              </button>
+
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* ── MAIN ARENA STAGE ── */}
       <main
