@@ -12,7 +12,7 @@ import {
   Sun, Moon
 } from "lucide-react";
 import ThemeToggle from "@/components/ThemeToggle";
-import { useRegionCurrency } from "@/lib/currency";
+import { useRegionCurrency } from "@/lib/use-region-currency";
 
 const fadeInUp = {
   initial: { opacity: 0, y: 20 },

@@ -1,5 +1,4 @@
-'use client';
-import { useState } from 'react';
+// Isomorphic currency utilities — safe to import from BOTH Server Components / Server Actions and Client Components.
 
 // ISO 3166-1 alpha-2 codes of European countries → EUR
 const EUROPEAN_COUNTRIES = new Set([
@@ -39,24 +38,4 @@ export function orgCurrency(org: { currency?: string | null; country?: string | 
 /** Human-readable symbol for a currency code */
 export function currencySymbol(currency: string): string {
     return currency === 'eur' ? '€' : '$';
-}
-
-/**
- * Client-side hook: auto-detects currency from the browser timezone,
- * and lets the user toggle it manually (for pricing pages).
- */
-export function useRegionCurrency(defaultCurrency?: string) {
-    const detected = (() => {
-        if (defaultCurrency) return defaultCurrency;
-        try {
-            const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
-            return tz.startsWith('Europe/') ? 'EUR' : 'USD';
-        } catch {
-            return 'USD';
-        }
-    })();
-    const [currency, setCurrency] = useState<string>(detected);
-    const isEurope = currency === 'EUR';
-    const symbol = isEurope ? '€' : '$';
-    return { currency, symbol, isEurope, setCurrency };
 }

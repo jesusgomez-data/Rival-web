@@ -6,7 +6,7 @@ import Link from 'next/link'
 import Image from 'next/image'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/utils/supabase/client'
-import { useRegionCurrency } from '@/lib/currency'
+import { useRegionCurrency } from '@/lib/use-region-currency'
 
 const centerTypes = [
   { id: 'cross_training', label: 'Cross Training Box', emoji: '🏋️' },
