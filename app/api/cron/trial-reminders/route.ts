@@ -45,6 +45,9 @@ export async function GET(request: Request) {
     let notificationsSent = 0;
     let emailsSent = 0;
 
+    // Collect milestones fired this run to send one admin summary notification
+    const adminAlerts: Array<{ name: string; daysLeft: number }> = [];
+
     for (const org of trialOrgs || []) {
       const milestone = classifyTrialMilestone(org.trial_ends_at, org.subscription_status, now);
       if (!milestone || !org.owner_id) continue;
@@ -86,6 +89,9 @@ export async function GET(request: Request) {
       });
       notificationsSent++;
 
+      const daysLeft = milestone === '14d' ? 14 : milestone === '5d' ? 5 : 1;
+      adminAlerts.push({ name: org.name || 'Centro sin nombre', daysLeft });
+
       const recipientEmail = org.email || ownerProfile?.email;
       if (resend && recipientEmail) {
         const { error: mailErr } = await resend.emails.send({
@@ -99,6 +105,34 @@ export async function GET(request: Request) {
         } else {
           emailsSent++;
         }
+      }
+    }
+
+    // Notify all admins with a consolidated summary of trials expiring today
+    if (adminAlerts.length > 0) {
+      const { data: adminProfiles } = await admin
+        .from('profiles')
+        .select('id')
+        .eq('is_admin', true);
+
+      if (adminProfiles && adminProfiles.length > 0) {
+        const urgent = adminAlerts.filter(a => a.daysLeft <= 5);
+        const title = urgent.length > 0
+          ? `⚠️ ${urgent.length} centro${urgent.length > 1 ? 's' : ''} vence${urgent.length === 1 ? '' : 'n'} en ≤5 días`
+          : `${adminAlerts.length} centro${adminAlerts.length > 1 ? 's' : ''} en prueba con aviso hoy`;
+        const content = adminAlerts.map(a => `${a.name} — ${a.daysLeft}d restantes`).join(' · ');
+
+        await Promise.all(
+          adminProfiles.map(ap =>
+            createNotification({
+              userId: ap.id,
+              type: 'trial_expiring',
+              title,
+              content,
+              link: '/dashboard/admin',
+            })
+          )
+        );
       }
     }
 

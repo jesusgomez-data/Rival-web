@@ -111,12 +111,12 @@ Solo quedan 5 plazas y ya estamos hablando con otros boxes de la zona. Si te int
         id: 'invite-boxes-venezuela',
         label: '🇻🇪 Invitación Boxes Venezuela — 2 meses gratis',
         recommendedSegment: 'custom',
-        subject: '2 meses gratis en RivalFit para {{nombre}} — sin costo, sin tarjeta',
+        subject: 'Tu box, 2 meses gratis en RivalFit — sin costo, sin tarjeta',
         eyebrow: 'RIVALFIT · VENEZUELA 2026',
         headline: 'La plataforma que tu box necesitaba ya existe — 2 meses gratis',
         bodyText: `Somos el equipo de RivalFit, la app todo-en-uno para boxes y gimnasios funcionales en Venezuela.
 
-Estamos lanzando y seleccionamos a {{nombre}} para ser uno de los primeros centros en activarla — sin costo y sin compromiso.
+Estamos lanzando y seleccionamos 10 centros de Venezuela para ser de los primeros en activarla — sin costo y sin compromiso.
 
 Lo que tiene tu box desde el primer día:
 

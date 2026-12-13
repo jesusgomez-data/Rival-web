@@ -745,6 +745,7 @@ export default function AdminDashboard() {
                                                             plan={center.plan || 'free'}
                                                             type="center"
                                                             subscriptionStatus={center.subscription_status}
+                                                            trialEndsAt={center.trial_ends_at}
                                                         />
                                                     </td>
                                                     <td className="py-3.5 px-4 hidden sm:table-cell">
@@ -1606,14 +1607,23 @@ function PlanBadge({
     plan,
     type,
     subscriptionStatus,
+    trialEndsAt,
 }: {
     plan: string;
     type: 'center' | 'user';
     subscriptionStatus?: string;
+    trialEndsAt?: string | null;
 }) {
     const normalized = (plan || 'free').toLowerCase();
     const isTrial = type === 'center' && subscriptionStatus === 'trial';
     const isActive = type === 'center' && subscriptionStatus === 'active';
+
+    const trialStats = isTrial && trialEndsAt ? (() => {
+        const msPerDay = 24 * 60 * 60 * 1000;
+        const daysLeft = Math.max(0, Math.round((new Date(trialEndsAt).getTime() - Date.now()) / msPerDay));
+        const daysOn = Math.max(0, 60 - daysLeft);
+        return { daysLeft, daysOn };
+    })() : null;
 
     return (
         <div className="flex flex-col items-start gap-1">
@@ -1631,9 +1641,14 @@ function PlanBadge({
             >
                 {normalized}
             </span>
-            {isTrial && (
+            {isTrial && trialStats && (
                 <span className="text-[9px] font-mono font-bold uppercase text-amber-600 dark:text-amber-400">
-                    En prueba (sin cobro)
+                    Día {trialStats.daysOn} · vence en {trialStats.daysLeft}d
+                </span>
+            )}
+            {isTrial && !trialStats && (
+                <span className="text-[9px] font-mono font-bold uppercase text-amber-600 dark:text-amber-400">
+                    En prueba
                 </span>
             )}
             {isActive && normalized !== 'free' && (
