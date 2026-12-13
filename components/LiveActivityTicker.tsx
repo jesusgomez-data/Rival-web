@@ -321,16 +321,15 @@ export default function LiveActivityTicker() {
                 </AnimatePresence>
             </div>
 
-            {/* Manual Next Item Button */}
-            <button
-                type="button"
-                onClick={() => setTickerIndex((prev) => (prev + 1) % events.length)}
-                aria-label="Siguiente noticia"
-                title="Siguiente"
+            {/* Open Feed */}
+            <Link
+                href="/dashboard/feed"
+                aria-label="Ver feed completo"
+                title="Ver todo el feed"
                 className="shrink-0 p-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
             >
                 <ChevronRight className="w-3.5 h-3.5" />
-            </button>
+            </Link>
         </div>
     );
 }
