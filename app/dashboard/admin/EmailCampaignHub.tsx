@@ -111,34 +111,32 @@ Solo quedan 5 plazas y ya estamos hablando con otros boxes de la zona. Si te int
         id: 'invite-boxes-venezuela',
         label: '🇻🇪 Invitación Boxes Venezuela — 2 meses gratis',
         recommendedSegment: 'custom',
-        subject: '{{nombre}}, te regalamos 2 meses completos en RivalFit — sin costo, sin compromiso',
-        eyebrow: 'RIVALFIT · LANZAMIENTO VENEZUELA',
-        headline: 'La app que tu box necesitaba ya existe — y la pruebas gratis',
-        bodyText: `Hola {{nombre}},
+        subject: '2 meses gratis en RivalFit para {{nombre}} — sin costo, sin tarjeta',
+        eyebrow: 'RIVALFIT · VENEZUELA 2026',
+        headline: 'La plataforma que tu box necesitaba ya existe — 2 meses gratis',
+        bodyText: `Somos el equipo de RivalFit, la app todo-en-uno para boxes y gimnasios funcionales en Venezuela.
 
-Somos el equipo de RivalFit y te escribimos porque estamos lanzando la plataforma en Venezuela y tu box fue de los primeros en llamarnos la atención.
+Estamos lanzando y seleccionamos a {{nombre}} para ser uno de los primeros centros en activarla — sin costo y sin compromiso.
 
-RivalFit es la app todo-en-uno para boxes y gimnasios funcionales: tus atletas la llevan en el bolsillo, tú la gestionas todo desde el panel.
+Lo que tiene tu box desde el primer día:
 
-Lo que activa desde el primer día:
+🖥️ Box TV Arena — proyecta el WOD del día y el ranking en tiempo real en la pantalla de tu box. Tus atletas compiten en vivo durante cada clase. Se acabaron las pizarras y las listas en papel.
 
-🖥️ Box TV Arena — proyecta el WOD del día y el ranking en tiempo real en la TV de tu box. Nada de pizarras, nada de listas en papel. Tus atletas compiten en vivo durante cada clase.
+📱 App para tus atletas — reservan clase, registran sus marcas personales y ven su progreso desde el móvil. Tú ves quién asiste, quién falta y quién está mejorando semana a semana.
 
-📱 App para tus atletas — reservan clase, registran sus marcas y siguen su progreso desde el móvil. Tú ves quién viene, quién falta y quién está mejorando.
+✅ Check-in con QR — un código en la puerta del box. Tus socios escanean al entrar. Sin papel, sin errores, sin demoras.
 
-✅ Check-in con QR — un código en la puerta. Tus socios escanean al entrar. Fin del papel y los errores.
-
-📊 Panel de gestión — asistencia diaria, membresías activas, ingresos y retención en una sola pantalla.
+📊 Panel de gestión — asistencia, membresías, ingresos y retención en una sola pantalla limpia.
 
 🤖 Programación mensual con IA — genera el programa completo del mes para tu box en segundos, con periodización real y 3 niveles de atleta.
 
 ¿Qué te ofrecemos?
 
-2 meses de acceso Pro completo sin costo y sin tarjeta. Solo te pedimos que lo uses con tus atletas y nos cuentes cómo va.
+2 meses de acceso Pro completo, sin costo y sin tarjeta. Solo te pedimos que lo uses con tus atletas y nos cuentes cómo va — tu feedback nos ayuda a perfeccionar la plataforma antes del lanzamiento oficial.
 
-No hay letra pequeña. Si al final de los 2 meses decides quedarte, hablamos de un precio especial. Si no, no pasa nada — te quedas con todo lo que configuramos.
+Si al final de los 2 meses decides quedarte, te ofrecemos un precio especial para centros fundadores. Si no, no pasa nada.
 
-¿Te interesa? Responde a este correo o escríbenos directamente y lo activamos esta semana.`,
+¿Te interesa? Responde este correo o escríbenos por WhatsApp y lo activamos esta semana.`,
         ctaLabel: 'Activar mi box gratis',
         ctaUrl: 'https://rivalfit.app/center-signup',
     },
