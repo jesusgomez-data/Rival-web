@@ -61,15 +61,15 @@ export default function DailyCheckinWidget({ existingCheckin, onComplete }: Prop
         const score = existingCheckin.recovery_score || recoveryScore;
         const sc = score >= 75 ? 'text-green-400' : score >= 50 ? 'text-yellow-400' : 'text-red-400';
         return (
-            <div className="bg-black/40 border border-white/5 rounded-[1.5rem] p-5 flex items-center gap-4">
-                <div className={clsx("text-3xl font-heading font-black w-16 h-16 rounded-2xl bg-white/5 flex items-center justify-center", sc)}>
+            <div className="bg-black/40 border border-white/5 rounded-2xl p-3 flex items-center gap-3">
+                <div className={clsx("text-xl font-heading font-black w-10 h-10 rounded-xl bg-white/5 flex items-center justify-center shrink-0", sc)}>
                     {score}
                 </div>
-                <div>
-                    <p className="text-[10px] text-gray-500 font-black uppercase tracking-widest">Recovery Score de Hoy</p>
-                    <p className={clsx("font-bold text-sm", sc)}>{score >= 75 ? '🔥 Listo para destruir' : score >= 50 ? '✅ Entrena moderado' : '⚠️ Considera descansar'}</p>
+                <div className="min-w-0">
+                    <p className="text-[9px] text-gray-500 font-black uppercase tracking-widest leading-none mb-0.5">Recovery Score de Hoy</p>
+                    <p className={clsx("font-bold text-xs leading-tight", sc)}>{score >= 75 ? '🔥 Listo para destruir' : score >= 50 ? '✅ Entrena moderado' : '⚠️ Considera descansar'}</p>
                 </div>
-                <div className="ml-auto text-gray-600 text-[10px] font-bold uppercase">Registrado ✓</div>
+                <div className="ml-auto text-gray-600 text-[9px] font-bold uppercase shrink-0">Registrado ✓</div>
             </div>
         );
     }
@@ -77,15 +77,15 @@ export default function DailyCheckinWidget({ existingCheckin, onComplete }: Prop
     if (!isOpen) {
         return (
             <button onClick={() => setIsOpen(true)}
-                className="w-full bg-black/40 border border-white/5 rounded-[1.5rem] p-5 flex items-center gap-4 hover:border-brand-red/30 transition-all group">
-                <div className="w-12 h-12 rounded-2xl bg-brand-red/10 border border-brand-red/20 flex items-center justify-center text-brand-red group-hover:bg-brand-red/20 transition-all">
-                    <Heart className="w-5 h-5" />
+                className="w-full bg-black/40 border border-white/5 rounded-2xl p-3 flex items-center gap-3 hover:border-brand-red/30 transition-all group">
+                <div className="w-8 h-8 rounded-xl bg-brand-red/10 border border-brand-red/20 flex items-center justify-center text-brand-red group-hover:bg-brand-red/20 transition-all shrink-0">
+                    <Heart className="w-4 h-4" />
                 </div>
-                <div className="text-left">
-                    <p className="font-bold text-white text-sm">Check-in Diario</p>
-                    <p className="text-[10px] text-gray-500">¿Cómo está tu cuerpo hoy? · 1 min</p>
+                <div className="text-left min-w-0">
+                    <p className="font-bold text-white text-xs">Check-in Diario</p>
+                    <p className="text-[9px] text-gray-500 leading-tight">¿Cómo está tu cuerpo hoy? · 1 min</p>
                 </div>
-                <ChevronRight className="w-4 h-4 text-gray-600 ml-auto" />
+                <ChevronRight className="w-3.5 h-3.5 text-gray-600 ml-auto shrink-0" />
             </button>
         );
     }
