@@ -54,20 +54,20 @@ function detectCountryFromTZ(): string {
 }
 
 const COUNTRY_LABELS: Record<string, string> = {
-  VE: '🇻🇪 Venezuela', ES: '🇪🇸 España', MX: '🇲🇽 México',
-  CO: '🇨🇴 Colombia', AR: '🇦🇷 Argentina', PE: '🇵🇪 Perú',
-  CL: '🇨🇱 Chile', EC: '🇪🇨 Ecuador', US: '🌎 Global', GB: '🇬🇧 UK',
+  VE: 'Venezuela', ES: 'España', MX: 'México',
+  CO: 'Colombia', AR: 'Argentina', PE: 'Perú',
+  CL: 'Chile', EC: 'Ecuador', US: 'Global', GB: 'Reino Unido',
 };
 
-// ── Category meta ─────────────────────────────────────────────────────────────
+// ── Category meta (RivalFit Editorial Monochrome — zero rainbow pills) ────────
 const CATEGORY_META: Record<Exclude<FeedCategory, 'all'>, {
-  label: string; icon: React.ElementType; border: string; badge: string; badgeBg: string;
+  label: string; icon: React.ElementType; border: string; labelColor: string; iconColor: string;
 }> = {
-  pr:      { label: 'PRs',     icon: Trophy,   border: 'border-l-brand-red',    badge: 'text-brand-red',    badgeBg: 'bg-brand-red/10' },
-  wod:     { label: 'WODs',    icon: Dumbbell, border: 'border-l-brand-orange', badge: 'text-brand-orange', badgeBg: 'bg-brand-orange/10' },
-  evento:  { label: 'Eventos', icon: Calendar, border: 'border-l-violet-500',   badge: 'text-violet-400',   badgeBg: 'bg-violet-500/10' },
-  deporte: { label: 'Deporte', icon: Globe,    border: 'border-l-blue-500',     badge: 'text-blue-400',     badgeBg: 'bg-blue-500/10' },
-  salud:   { label: 'Salud',   icon: Heart,    border: 'border-l-emerald-500',  badge: 'text-emerald-400',  badgeBg: 'bg-emerald-500/10' },
+  pr:      { label: 'PRs',     icon: Trophy,   border: 'border-l-2 border-l-brand-red', labelColor: 'text-brand-red',        iconColor: 'text-brand-red' },
+  wod:     { label: 'WODs',    icon: Dumbbell, border: '',                              labelColor: 'text-foreground',       iconColor: 'text-foreground' },
+  evento:  { label: 'Eventos', icon: Calendar, border: '',                              labelColor: 'text-muted-foreground', iconColor: 'text-muted-foreground' },
+  deporte: { label: 'Deporte', icon: Globe,    border: '',                              labelColor: 'text-muted-foreground', iconColor: 'text-muted-foreground' },
+  salud:   { label: 'Salud',   icon: Heart,    border: '',                              labelColor: 'text-muted-foreground', iconColor: 'text-muted-foreground' },
 };
 
 const FILTERS: Array<{ id: FeedCategory; label: string; icon?: React.ElementType }> = [
@@ -252,19 +252,18 @@ export default function FeedClient({ initialPRs, initialWods }: Props) {
       <div className="flex items-center justify-between">
         <div>
           <div className="flex items-center gap-2.5">
-            <Zap className="w-5 h-5 text-brand-red" />
-            <h1 className="text-2xl font-heading font-black italic uppercase tracking-wide text-foreground">
+            <h1 className="text-2xl font-heading font-black italic uppercase tracking-tight text-foreground">
               Rival Feed
             </h1>
-            <span className="inline-flex items-center gap-1 text-[9px] font-mono font-black uppercase tracking-widest bg-brand-red text-white px-2 py-0.5 rounded-md">
-              <span className="w-1 h-1 rounded-full bg-white animate-ping" />
+            <span className="inline-flex items-center gap-1.5 text-[10px] font-mono font-bold uppercase tracking-[0.14em] text-muted-foreground">
+              <span className="w-1.5 h-1.5 rounded-full bg-brand-red" />
               EN VIVO
             </span>
           </div>
           <div className="flex items-center gap-1.5 mt-0.5">
             <MapPin className="w-3 h-3 text-muted-foreground" />
             <p className="text-xs text-muted-foreground">
-              {COUNTRY_LABELS[countryCode] ?? '🌎 Global'} · PRs, eventos y noticias del rendimiento
+              {COUNTRY_LABELS[countryCode] ?? 'Global'} · PRs, eventos y noticias deportivas
             </p>
           </div>
         </div>
@@ -289,10 +288,10 @@ export default function FeedClient({ initialPRs, initialWods }: Props) {
               type="button"
               onClick={() => setFilter(f.id)}
               className={cn(
-                'flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-mono font-black uppercase tracking-wider whitespace-nowrap transition-all shrink-0',
+                'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-mono font-bold uppercase tracking-wider whitespace-nowrap transition-colors shrink-0 border cursor-pointer',
                 active
-                  ? 'bg-brand-red text-white shadow-[0_0_12px_rgba(239,68,68,0.35)]'
-                  : 'bg-muted/50 text-muted-foreground hover:text-foreground hover:bg-muted border border-border'
+                  ? 'bg-brand-red text-white border-brand-red'
+                  : 'bg-card text-muted-foreground hover:text-foreground hover:bg-muted/60 border-border'
               )}
             >
               {f.icon && <f.icon className="w-3 h-3" />}
@@ -343,36 +342,42 @@ export default function FeedClient({ initialPRs, initialWods }: Props) {
             const isExternal = item.href?.startsWith('http');
             const CardInner = (
               <div className={cn(
-                'group relative bg-card border border-border border-l-4 rounded-2xl p-4 transition-all hover:border-border/80 hover:bg-muted/30',
+                'group relative bg-card border border-border rounded-xl p-4 transition-colors hover:border-foreground/25 hover:bg-muted/20',
                 catMeta.border
               )}>
                 <div className="flex items-start gap-3">
                   <div className="shrink-0 mt-0.5">
                     {item.avatarUrl ? (
-                      <div className="w-9 h-9 rounded-xl overflow-hidden border border-border">
+                      <div className="w-9 h-9 rounded-lg overflow-hidden border border-border">
                         <Image src={item.avatarUrl} alt={item.authorName || ''} width={36} height={36} className="object-cover w-full h-full" />
                       </div>
                     ) : (
-                      <div className={cn('w-9 h-9 rounded-xl flex items-center justify-center border border-border', catMeta.badgeBg)}>
-                        <catMeta.icon className={cn('w-4 h-4', catMeta.badge)} />
+                      <div className="w-9 h-9 rounded-lg flex items-center justify-center border border-border bg-muted/40">
+                        <catMeta.icon className={cn('w-4 h-4', catMeta.iconColor)} />
                       </div>
                     )}
                   </div>
 
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap mb-1">
-                      <span className={cn('text-[9px] font-mono font-black uppercase tracking-widest px-1.5 py-0.5 rounded-md border', catMeta.badge, catMeta.badgeBg)}>
+                      <span className={cn('text-[10px] font-mono font-bold uppercase tracking-[0.14em]', catMeta.labelColor)}>
                         {item.badge}
                       </span>
                       {(item.authorName || item.sourceName) && (
-                        <span className="text-xs font-semibold text-foreground truncate">
-                          {item.authorName || item.sourceName}
-                        </span>
+                        <>
+                          <span className="text-muted-foreground/40 text-[10px]">·</span>
+                          <span className="text-xs font-semibold text-foreground truncate">
+                            {item.authorName || item.sourceName}
+                          </span>
+                        </>
                       )}
                       {item.meta && item.meta !== item.sourceName && (
-                        <span className="text-[10px] font-mono text-muted-foreground">{item.meta}</span>
+                        <>
+                          <span className="text-muted-foreground/40 text-[10px]">·</span>
+                          <span className="text-[10px] font-mono text-muted-foreground">{item.meta}</span>
+                        </>
                       )}
-                      <span className="text-[10px] font-mono text-muted-foreground ml-auto">{relativeTime(item.timestamp)}</span>
+                      <span className="text-[10px] font-mono text-muted-foreground ml-auto tabular-nums">{relativeTime(item.timestamp)}</span>
                     </div>
                     <p className="text-sm font-bold text-foreground leading-snug mb-1">{item.title}</p>
                     {item.content && item.content !== item.title && (
