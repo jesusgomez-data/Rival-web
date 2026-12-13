@@ -178,7 +178,7 @@ export async function signup(prevState: any, formData: FormData) {
             // If trigger worked, this might fail or be redundant, which is fine with upsert.
         }
 
-        await notifyOfficialAccountOfSignup(`${firstName} ${lastName}`, username)
+        await notifyOfficialAccountOfSignup(`${firstName} ${lastName}`, username, email, 'email')
     }
 
     if (data.session) {

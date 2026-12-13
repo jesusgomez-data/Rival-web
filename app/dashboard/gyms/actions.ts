@@ -9,6 +9,7 @@ import { isProfessional } from "@/lib/professional-types";
 import { resolveInitialCenterPlan } from "@/lib/plan-permissions";
 import { currencyFromCountry } from "@/lib/currency";
 import { sendGymOwnerWelcomeEmail } from "@/app/dashboard/gyms/email-actions";
+import { notifyCEOOfNewCenter } from "@/lib/signup-notify";
 
 export type Role = 'owner' | 'head_coach' | 'coach' | 'athlete';
 
@@ -199,6 +200,17 @@ export async function createOrganization(formData: FormData) {
                 const admin = createAdminClient();
                 const { data: profile } = await admin.from('profiles').select('full_name').eq('id', user.id).single();
                 await sendGymOwnerWelcomeEmail(ownerEmail, profile?.full_name || ownerEmail, name, orgId, isProType);
+                await notifyCEOOfNewCenter({
+                    centerName: name,
+                    centerType: type,
+                    ownerName: profile?.full_name || ownerEmail,
+                    email: ownerEmail,
+                    city,
+                    country,
+                    plan: resolvedPlan,
+                    organizationId: orgId,
+                    isProfessional: isProType,
+                });
             } catch (err) {
                 console.error('[createOrganization] Welcome email failed:', err);
             }

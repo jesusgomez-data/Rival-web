@@ -3,6 +3,7 @@
 import { createClient } from '@supabase/supabase-js'
 import { isProfessional } from '@/lib/professional-types'
 import { resolveInitialCenterPlan } from '@/lib/plan-permissions'
+import { notifyCEOOfNewCenter } from '@/lib/signup-notify'
 
 export async function createCenterAction(formData: any, accessToken: string) {
     // 1. Initialize Supabase with Anon Key (assuming Service Role is missing/unavailable)
@@ -81,6 +82,19 @@ export async function createCenterAction(formData: any, accessToken: string) {
     if (roleError) {
         console.error('Role Create Error:', roleError)
     }
+
+    // 6. Alert CEO (in-app notification + push + Resend email)
+    await notifyCEOOfNewCenter({
+        centerName,
+        centerType,
+        ownerName: fullName,
+        email: email || user.email,
+        city,
+        country,
+        plan: org.plan,
+        organizationId: org.id,
+        isProfessional: isProfessional(centerType),
+    })
 
     return { success: true, organizationId: org.id }
 }

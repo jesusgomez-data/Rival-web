@@ -46,7 +46,7 @@ export async function GET(request: Request) {
                     // signup por email/contraseña (login/actions.ts), nunca
                     // a este flujo OAuth, así que cualquiera que se
                     // registrara con Google nunca generaba la notificación.
-                    notifyOfficialAccountOfSignup(fullName, username).catch(() => {})
+                    notifyOfficialAccountOfSignup(fullName, username, user.email, 'google').catch(() => {})
 
                     redirectPath = '/onboarding'
                 }

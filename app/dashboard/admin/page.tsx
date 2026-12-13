@@ -96,6 +96,7 @@ export default function AdminDashboard() {
 
     // Navigation & Filters
     const [activeTab, setActiveTab] = useState<AdminTab>('radar');
+    const [signupFilter, setSignupFilter] = useState<'all' | 'athlete' | 'center'>('all');
     const [systemSubTab, setSystemSubTab] = useState<'terminal' | 'audit' | 'finance'>('terminal');
     const [analyticsSubTab, setAnalyticsSubTab] = useState<'intelligence' | 'views'>('intelligence');
     const [searchQuery, setSearchQuery] = useState('');
@@ -197,14 +198,36 @@ export default function AdminDashboard() {
 
                 await refreshData(false);
                 logVisit('/admin', navigator.userAgent).catch(() => {});
+
+                // Escucha en tiempo real de nuevas altas (atletas y centros) mientras Rival Command está abierto
+                const channel = supabase
+                    .channel(`notifications-live-${user.id}`)
+                    .on('broadcast', { event: 'new_notification' }, (payload: any) => {
+                        const row = payload?.payload;
+                        if (row?.type === 'new_signup' || row?.type === 'new_center') {
+                            showToast(row.content || row.title || 'Nueva alta registrada en RivalFit');
+                            refreshData(false);
+                        }
+                    })
+                    .subscribe();
+
+                return () => {
+                    supabase.removeChannel(channel);
+                };
             } catch (e) {
                 console.error('Error loading admin data', e);
             } finally {
                 setLoading(false);
             }
         }
-        loadData();
-    }, [refreshData]);
+        let cleanup: (() => void) | undefined;
+        loadData().then((fn) => {
+            if (typeof fn === 'function') cleanup = fn;
+        });
+        return () => {
+            if (cleanup) cleanup();
+        };
+    }, [refreshData, showToast]);
 
     const handleExportCSV = async (type: 'users' | 'centers' | 'workouts') => {
         setShowExportMenu(false);
@@ -556,8 +579,157 @@ export default function AdminDashboard() {
                     {/* LEFT MAIN COLUMN (8/12) */}
                     <div className="xl:col-span-8 space-y-6 min-w-0">
                         {/* TAB 1: RADAR CEO & JUNTA IA */}
-                        {activeTab === 'radar' && (
+                        {activeTab === 'radar' && (() => {
+                            const nowMs = Date.now();
+                            const dayMs = 24 * 60 * 60 * 1000;
+                            const combinedSignups = [
+                                ...users.map((u: any) => ({
+                                    id: `u-${u.id}`,
+                                    kind: 'athlete' as const,
+                                    name: u.full_name || u.username || 'Atleta',
+                                    subtitle: [u.username ? `@${u.username}` : null, u.email || null].filter(Boolean).join(' · '),
+                                    meta: u.main_sport || 'Atleta',
+                                    createdAt: u.created_at || '',
+                                    href: u.username ? `/dashboard/profile/${u.username}` : null,
+                                })),
+                                ...centers.map((c: any) => ({
+                                    id: `c-${c.id}`,
+                                    kind: 'center' as const,
+                                    name: c.name || 'Centro',
+                                    subtitle: [[c.city, c.country].filter(Boolean).join(', ') || null, c.email || null].filter(Boolean).join(' · '),
+                                    meta: `Plan ${(c.plan || 'free').toUpperCase()}`,
+                                    createdAt: c.created_at || '',
+                                    href: `/dashboard/gyms/${c.id}`,
+                                })),
+                            ]
+                                .filter((item) => Boolean(item.createdAt))
+                                .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+
+                            const last24hCount = combinedSignups.filter((i) => nowMs - new Date(i.createdAt).getTime() <= dayMs).length;
+                            const last7dCount = combinedSignups.filter((i) => nowMs - new Date(i.createdAt).getTime() <= 7 * dayMs).length;
+                            const visibleSignups = combinedSignups
+                                .filter((i) => signupFilter === 'all' || i.kind === signupFilter)
+                                .slice(0, 10);
+
+                            return (
                             <>
+                                {/* Altas Recientes en Tiempo Real (Atletas y Centros) */}
+                                <section className="bg-card border border-border rounded-2xl p-5 space-y-4">
+                                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                        <div>
+                                            <h2 className="text-xs font-heading font-black uppercase tracking-wider text-foreground flex items-center gap-2">
+                                                <Users className="w-4 h-4 text-brand-red" />
+                                                Altas Recientes (En Vivo)
+                                            </h2>
+                                            <p className="text-xs text-muted-foreground mt-0.5">
+                                                {last24hCount} en las últimas 24h · {last7dCount} en los últimos 7 días · Alertas activas por email y campana.
+                                            </p>
+                                        </div>
+
+                                        <div className="flex items-center gap-1">
+                                            {([
+                                                { id: 'all', label: 'Todos' },
+                                                { id: 'athlete', label: 'Atletas' },
+                                                { id: 'center', label: 'Centros' },
+                                            ] as const).map((f) => (
+                                                <button
+                                                    key={f.id}
+                                                    type="button"
+                                                    onClick={() => setSignupFilter(f.id)}
+                                                    className={cn(
+                                                        'px-2.5 py-1 rounded-md text-[10px] font-mono font-bold uppercase tracking-wider border transition-colors cursor-pointer',
+                                                        signupFilter === f.id
+                                                            ? 'bg-brand-red text-white border-brand-red'
+                                                            : 'bg-muted/40 text-muted-foreground border-border hover:text-foreground'
+                                                    )}
+                                                >
+                                                    {f.label}
+                                                </button>
+                                            ))}
+                                        </div>
+                                    </div>
+
+                                    {visibleSignups.length === 0 ? (
+                                        <p className="text-xs text-muted-foreground py-6 text-center border border-dashed border-border rounded-xl">
+                                            No hay altas registradas en esta categoría todavía.
+                                        </p>
+                                    ) : (
+                                        <div className="divide-y divide-border border border-border rounded-xl overflow-hidden">
+                                            {visibleSignups.map((item) => {
+                                                const isNew24h = nowMs - new Date(item.createdAt).getTime() <= dayMs;
+                                                const dateLabel = new Date(item.createdAt).toLocaleString('es-ES', {
+                                                    day: '2-digit',
+                                                    month: 'short',
+                                                    hour: '2-digit',
+                                                    minute: '2-digit',
+                                                });
+                                                return (
+                                                    <div
+                                                        key={item.id}
+                                                        className={cn(
+                                                            'px-4 py-3 bg-card hover:bg-muted/30 transition-colors flex items-center justify-between gap-3',
+                                                            item.kind === 'center' && 'border-l-2 border-l-brand-red'
+                                                        )}
+                                                    >
+                                                        <div className="min-w-0 flex items-center gap-3">
+                                                            <div className="w-8 h-8 rounded-lg bg-muted border border-border flex items-center justify-center shrink-0">
+                                                                {item.kind === 'center' ? (
+                                                                    <Building2 className="w-4 h-4 text-brand-red" />
+                                                                ) : (
+                                                                    <Users className="w-4 h-4 text-muted-foreground" />
+                                                                )}
+                                                            </div>
+                                                            <div className="min-w-0">
+                                                                <div className="flex items-center gap-2 flex-wrap">
+                                                                    <span className="text-sm font-bold text-foreground truncate">
+                                                                        {item.name}
+                                                                    </span>
+                                                                    <span className={cn(
+                                                                        'text-[9px] font-mono font-bold uppercase tracking-wider px-1.5 py-0.5 rounded border',
+                                                                        item.kind === 'center'
+                                                                            ? 'border-brand-red/40 text-brand-red bg-brand-red/5'
+                                                                            : 'border-border text-muted-foreground bg-muted/40'
+                                                                    )}>
+                                                                        {item.kind === 'center' ? 'CENTRO' : 'ATLETA'}
+                                                                    </span>
+                                                                    {isNew24h && (
+                                                                        <span className="text-[9px] font-mono font-bold uppercase tracking-wider text-brand-red">
+                                                                            NUEVO
+                                                                        </span>
+                                                                    )}
+                                                                </div>
+                                                                <p className="text-[11px] text-muted-foreground truncate mt-0.5">
+                                                                    {item.subtitle || item.meta}
+                                                                </p>
+                                                            </div>
+                                                        </div>
+
+                                                        <div className="flex items-center gap-3 shrink-0">
+                                                            <div className="text-right hidden sm:block">
+                                                                <div className="text-[10px] font-mono font-bold text-foreground">
+                                                                    {item.meta}
+                                                                </div>
+                                                                <div className="text-[10px] font-mono text-muted-foreground">
+                                                                    {dateLabel}
+                                                                </div>
+                                                            </div>
+                                                            {item.href && (
+                                                                <Link
+                                                                    href={item.href}
+                                                                    className="p-2 rounded-lg border border-border bg-muted/30 hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
+                                                                    title="Abrir ficha"
+                                                                >
+                                                                    <ExternalLink className="w-3.5 h-3.5" />
+                                                                </Link>
+                                                            )}
+                                                        </div>
+                                                    </div>
+                                                );
+                                            })}
+                                        </div>
+                                    )}
+                                </section>
+
                                 {/* Real-Time Growth & Revenue Opportunities */}
                                 <section className="bg-card border border-border rounded-2xl p-5 space-y-4">
                                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
@@ -702,7 +874,8 @@ export default function AdminDashboard() {
                                     />
                                 </section>
                             </>
-                        )}
+                            );
+                        })()}
 
                         {/* TAB: CORREOS / EMAIL CAMPAIGNS */}
                         {activeTab === 'emails' && (
