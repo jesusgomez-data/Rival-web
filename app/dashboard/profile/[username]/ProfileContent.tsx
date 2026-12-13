@@ -66,10 +66,17 @@ export default function ProfileContent({
 }: ProfileContentProps) {
     const router = useRouter();
     const [following, setFollowing] = useState(isFollowingProp);
+    const [followersCount, setFollowersCount] = useState<number>(profile.followers_count ?? 0);
     const [showCancellationModal, setShowCancellationModal] = useState(false);
 
     // Sync server-side value on navigation (handles Next.js page cache)
     useEffect(() => { setFollowing(isFollowingProp); }, [isFollowingProp]);
+    useEffect(() => { setFollowersCount(profile.followers_count ?? 0); }, [profile.followers_count]);
+
+    const handleFollowToggle = (nextFollowing: boolean) => {
+        setFollowing(nextFollowing);
+        setFollowersCount((prev) => Math.max(0, prev + (nextFollowing ? 1 : -1)));
+    };
 
     const [activeTab, setActiveTab] = useState<'feed' | 'gallery' | 'prs' | 'calendar' | 'affiliations'>('feed');
     const [currentIdentity, setCurrentIdentity] = useState<any>(identityData || {
@@ -123,7 +130,7 @@ export default function ProfileContent({
     const handleSendReminder = async (workout: any) => {
         try {
             const result = await sendWorkoutReminder(profile.id, workout.title);
-            if (result.success) {
+            if ('success' in result && result.success) {
                 alert("¡Recordatorio enviado con éxito al atleta! 🚀");
             } else {
                 alert("Error al enviar recordatorio: " + ((result as any).error || ""));
@@ -152,7 +159,8 @@ export default function ProfileContent({
         wods: profile.is_official ? (posts || []).filter(p => p.media_type === 'wod').length : workouts.length,
         prs: profile.is_official ? (posts || []).length : (((posts || []).filter(p => p.media_type === 'pr').length) + (profile.featured_rms?.length || 0)),
         retos: combatStats.total,
-        followers: profile.followers_count
+        followers: followersCount,
+        following: profile.following_count ?? 0
     };
 
     const scrollToSection = (id: string, tab?: 'prs' | 'feed') => {
@@ -366,6 +374,14 @@ export default function ProfileContent({
                                     <div className="text-base sm:text-xl md:text-2xl font-black italic text-brand-red">{stats.prs}</div>
                                     <div className="text-[7.5px] sm:text-[8.5px] md:text-[9px] font-black uppercase tracking-wider text-white/40 truncate">PRs</div>
                                 </button>
+                                <button onClick={() => handleOpenModal('followers')} className="glass px-2 sm:px-3.5 md:px-6 py-1.5 sm:py-2 md:py-3 rounded-xl md:rounded-2xl border-white/5 text-center flex-1 md:flex-none min-w-0 hover:border-brand-red/30 transition-colors cursor-pointer">
+                                    <div className="text-base sm:text-xl md:text-2xl font-black italic text-white">{stats.followers}</div>
+                                    <div className="text-[7.5px] sm:text-[8.5px] md:text-[9px] font-black uppercase tracking-wider text-white/40 truncate">Seguidores</div>
+                                </button>
+                                <button onClick={() => handleOpenModal('following')} className="glass px-2 sm:px-3.5 md:px-6 py-1.5 sm:py-2 md:py-3 rounded-xl md:rounded-2xl border-white/5 text-center flex-1 md:flex-none min-w-0 hover:border-brand-red/30 transition-colors cursor-pointer">
+                                    <div className="text-base sm:text-xl md:text-2xl font-black italic text-white">{stats.following}</div>
+                                    <div className="text-[7.5px] sm:text-[8.5px] md:text-[9px] font-black uppercase tracking-wider text-white/40 truncate">Seguidos</div>
+                                </button>
                             </>
                         )}
                     </div>
@@ -378,7 +394,7 @@ export default function ProfileContent({
                             </Link>
                         ) : !profile.is_official ? (
                             <div className="flex flex-wrap w-full sm:w-auto gap-2">
-                                <FollowButton targetId={profile.id} isFollowingInitial={following} onToggle={setFollowing} />
+                                <FollowButton targetId={profile.id} isFollowingInitial={following} onToggle={handleFollowToggle} />
                                 <DuelButton targetId={profile.id} isRival={following} hasActiveDuel={hasActiveDuel} />
                                 {following && (
                                     <Link href={`/dashboard/messages?userId=${profile.id}`}

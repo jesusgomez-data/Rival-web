@@ -1108,8 +1108,24 @@ export default function ProfilePage() {
                                     </p>
                                 )}
 
-                                {/* Seguidores & Seguidos */}
-                                <div className="flex items-center gap-4 pt-1.5">
+                                {/* Métricas reales: WODs, PRs, Seguidores y Seguidos */}
+                                <div className="flex items-center flex-wrap gap-x-4 gap-y-1.5 pt-1.5">
+                                    <button
+                                        type="button"
+                                        onClick={() => setIdentityTab('activity')}
+                                        className="flex items-baseline gap-1.5 text-left hover:opacity-80 transition-opacity cursor-pointer"
+                                    >
+                                        <span className="text-sm font-heading font-black text-white tabular-nums">{workouts.length}</span>
+                                        <span className="text-[11px] font-medium text-gray-400">WODs</span>
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => setIdentityTab('prs')}
+                                        className="flex items-baseline gap-1.5 text-left hover:opacity-80 transition-opacity cursor-pointer"
+                                    >
+                                        <span className="text-sm font-heading font-black text-brand-red tabular-nums">{(identityData?.prs?.length || 0) + (featuredRms?.length || 0)}</span>
+                                        <span className="text-[11px] font-medium text-gray-400">PRs</span>
+                                    </button>
                                     <button
                                         type="button"
                                         onClick={async () => {
@@ -1154,81 +1170,91 @@ export default function ProfilePage() {
                             </div>
                         </div>
 
-                        {/* Top ID Actions & Rating (clean & unified) */}
-                        <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-stretch sm:items-center gap-2 w-full sm:w-auto justify-start sm:justify-end pt-2 sm:pt-0">
-                            {/* Overall Rating */}
-                            <div
-                                title="Valoración global del atleta (50–99) basada en potencia, resistencia, agilidad, constancia y racha"
-                                className="bg-black/60 border border-white/10 px-3 py-2 rounded-xl flex items-center justify-center gap-2 cursor-help"
-                            >
-                                <span className="text-[9px] font-mono font-bold uppercase tracking-widest text-gray-400">RATING</span>
-                                <span className="text-lg sm:text-xl font-heading font-black italic text-white leading-none tabular-nums">{overallRating}</span>
-                            </div>
-
+                        {/* Top ID Actions — Clean editorial 3-button bar (zero generic tinted pills, no confusing OVR/Rating) */}
+                        <div className="grid grid-cols-3 sm:flex sm:flex-wrap items-stretch sm:items-center gap-2 w-full sm:w-auto justify-start sm:justify-end pt-2 sm:pt-0">
                             {/* QR Pass */}
                             <button
+                                type="button"
                                 onClick={() => setShowQrModal(true)}
-                                className="flex items-center justify-center gap-1.5 bg-white/[0.06] hover:bg-white/[0.12] text-white text-[10px] font-black uppercase tracking-widest px-3 py-2 rounded-xl border border-white/10 transition-all active:scale-95 cursor-pointer"
+                                className="flex items-center justify-center gap-1.5 bg-zinc-900 hover:bg-zinc-800 text-white text-[10px] font-mono font-bold uppercase tracking-widest px-3.5 py-2.5 rounded-lg border border-white/15 hover:border-white/25 transition-colors active:scale-95 cursor-pointer"
+                                title="Mostrar mi código QR de atleta"
                             >
-                                <QrCode className="w-3.5 h-3.5 text-brand-red" /> QR Pass
+                                <QrCode className="w-3.5 h-3.5 text-brand-red shrink-0" />
+                                <span>QR Pass</span>
                             </button>
 
-                            {/* Editar ID */}
+                            {/* Editar ID (solid editorial CTA, no generic translucent red pill) */}
                             <button
+                                type="button"
                                 onClick={handleOpenEditId}
-                                className="flex items-center justify-center gap-1.5 bg-brand-red/15 hover:bg-brand-red/25 text-red-300 hover:text-white text-[10px] font-black uppercase tracking-widest px-3 py-2 rounded-xl border border-brand-red/40 transition-all active:scale-95 cursor-pointer"
+                                className="flex items-center justify-center gap-1.5 bg-brand-red hover:bg-red-700 text-white text-[10px] font-mono font-bold uppercase tracking-widest px-3.5 py-2.5 rounded-lg border border-brand-red transition-colors active:scale-95 cursor-pointer"
+                                title="Editar disciplina, nivel y modalidades"
                             >
-                                <Edit2 className="w-3 h-3 text-brand-red" /> Editar ID
+                                <Edit2 className="w-3.5 h-3.5 shrink-0" />
+                                <span>Editar ID</span>
                             </button>
 
                             {/* Ajustes */}
                             <button
+                                type="button"
                                 onClick={() => setIdentityTab(identityTab === 'settings' ? 'activity' : 'settings')}
                                 className={clsx(
-                                    "flex items-center justify-center gap-1.5 text-[10px] font-black uppercase tracking-widest px-3 py-2 rounded-xl border transition-all active:scale-95 cursor-pointer",
+                                    "flex items-center justify-center gap-1.5 text-[10px] font-mono font-bold uppercase tracking-widest px-3.5 py-2.5 rounded-lg border transition-colors active:scale-95 cursor-pointer",
                                     identityTab === 'settings'
-                                        ? "bg-brand-red border-brand-red text-white"
-                                        : "bg-white/[0.06] hover:bg-white/[0.12] text-white border-white/10"
+                                        ? "bg-white text-black border-white"
+                                        : "bg-zinc-900 hover:bg-zinc-800 text-zinc-200 hover:text-white border-white/15 hover:border-white/25"
                                 )}
                                 title="Editar perfil, privacidad y ajustes"
                             >
-                                <Settings className="w-3 h-3" /> Ajustes
+                                <Settings className="w-3.5 h-3.5 shrink-0" />
+                                <span>Ajustes</span>
                             </button>
                         </div>
                     </div>
 
-                    {/* Integrated Discipline, Home Box & Coach (Compact Single Line) */}
-                    <div className="mt-3 pt-2.5 border-t border-white/[0.06] flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar whitespace-nowrap">
-                        {/* 1 Sola Disciplina Principal */}
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[8px] sm:text-[9px] font-black uppercase tracking-wider bg-[#0d1017] text-white border border-red-500/30 hover:border-red-500/60 transition-all shadow-inner shrink-0">
-                            <Zap className="w-2.5 h-2.5 text-red-500" />
+                    {/* Integrated Discipline, Home Box & Coach — All clickable, clean monochrome editorial */}
+                    <div className="mt-3 pt-2.5 border-t border-white/[0.08] flex items-center gap-2 overflow-x-auto no-scrollbar whitespace-nowrap">
+                        {/* Disciplina Principal -> abre Editar ID */}
+                        <button
+                            type="button"
+                            onClick={handleOpenEditId}
+                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[10px] font-mono font-bold uppercase tracking-wider bg-white/[0.04] hover:bg-white/[0.09] text-zinc-200 hover:text-white border border-white/10 transition-colors shrink-0 cursor-pointer"
+                            title="Cambiar disciplina principal"
+                        >
+                            <Zap className="w-3 h-3 text-brand-red" />
                             {primaryDiscipline}
-                        </span>
+                        </button>
 
-                        {/* Home Box */}
+                        {/* Home Box -> abre Pasaporte de Gimnasios */}
                         {formData.gym_home && (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[8px] sm:text-[9px] font-black uppercase tracking-wider bg-[#0d1017] text-amber-300 border border-amber-500/30 hover:border-amber-500/50 transition-all shadow-inner shrink-0">
-                                <Building2 className="w-2.5 h-2.5 text-amber-400" />
+                            <button
+                                type="button"
+                                onClick={() => setIdentityTab('affiliations')}
+                                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[10px] font-mono font-bold uppercase tracking-wider bg-white/[0.04] hover:bg-white/[0.09] text-zinc-200 hover:text-white border border-white/10 transition-colors shrink-0 cursor-pointer"
+                                title="Ver mi pasaporte de centros y boxes"
+                            >
+                                <Building2 className="w-3 h-3 text-zinc-400" />
                                 {formData.gym_home}
-                            </span>
+                            </button>
                         )}
 
-                        {/* Coach */}
+                        {/* Coach -> abre Equipo & Coach */}
                         {activeCoach ? (
                             <button
                                 type="button"
                                 onClick={() => setIdentityTab('affiliations')}
-                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[8px] sm:text-[9px] font-black uppercase tracking-wider bg-[#0d1017] text-emerald-300 border border-emerald-500/30 hover:border-emerald-500/60 transition-all shadow-inner shrink-0 cursor-pointer"
+                                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[10px] font-mono font-bold uppercase tracking-wider bg-white/[0.04] hover:bg-white/[0.09] text-zinc-200 hover:text-white border border-white/10 transition-colors shrink-0 cursor-pointer"
                             >
-                                <HeartHandshake className="w-2.5 h-2.5 text-emerald-400" />
+                                <HeartHandshake className="w-3 h-3 text-brand-red" />
                                 COACH: {activeCoach.professional?.full_name}
                             </button>
                         ) : (
                             <button
+                                type="button"
                                 onClick={() => setIdentityTab('affiliations')}
-                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[8px] sm:text-[9px] font-black uppercase tracking-wider text-red-400 hover:text-white bg-[#14171f] hover:bg-red-600/20 border border-red-500/30 hover:border-red-500/60 transition-all cursor-pointer shadow-sm active:scale-95 shrink-0"
+                                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[10px] font-mono font-bold uppercase tracking-wider text-zinc-400 hover:text-white bg-transparent hover:bg-white/[0.06] border border-dashed border-white/15 hover:border-white/30 transition-colors cursor-pointer shrink-0"
                             >
-                                <HeartHandshake className="w-2.5 h-2.5 text-red-500" /> + COACH
+                                <HeartHandshake className="w-3 h-3 text-brand-red" /> + Vincular Coach
                             </button>
                         )}
                     </div>
@@ -1981,75 +2007,119 @@ export default function ProfilePage() {
                 </div>
             )}
 
-            {/* ── MODAL: QR ATHLETE PASS ── */}
-            {showQrModal && (
-                <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/85 backdrop-blur-md" onClick={() => setShowQrModal(false)}>
-                    <div className="bg-card border border-border rounded-3xl p-6 w-full max-w-sm shadow-2xl relative text-center" onClick={e => e.stopPropagation()}>
-                        <div className="flex items-center justify-between pb-3 border-b border-border mb-4">
-                            <span className="font-outfit font-black tracking-widest text-xs text-foreground uppercase italic">
-                                Rival<span className="text-brand-red">Fit</span> QR Pass
-                            </span>
-                            <button
-                                type="button"
-                                onClick={() => setShowQrModal(false)}
-                                className="p-1 text-muted-foreground hover:text-foreground rounded-lg"
-                            >
-                                <X className="w-4 h-4" />
-                            </button>
-                        </div>
+            {/* ── MODAL: QR ATHLETE PASS (100% Scannable High-Contrast + Copy + Download) ── */}
+            {showQrModal && (() => {
+                const profileSlug = profile?.username || profile?.id || '';
+                const publicProfileUrl = typeof window !== 'undefined'
+                    ? `${window.location.origin}/dashboard/profile/${encodeURIComponent(profileSlug)}`
+                    : `https://rivalfit.app/dashboard/profile/${encodeURIComponent(profileSlug)}`;
+                const qrImageUrl = `https://api.qrserver.com/v1/create-qr-code/?data=${encodeURIComponent(publicProfileUrl)}&size=320x320&ecc=H&margin=12&color=09090b&bgcolor=ffffff`;
 
-                        <div className="p-3 bg-zinc-950 rounded-2xl border border-white/10 shadow-2xl mx-auto inline-block relative">
-                            {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img
-                                src={`https://api.qrserver.com/v1/create-qr-code/?data=${encodeURIComponent(
-                                    typeof window !== 'undefined' ? `${window.location.origin}/dashboard/profile/${profile?.username}` : `https://rivalfit.app/dashboard/profile/${profile?.username}`
-                                )}&size=220x220&color=ffffff&bgcolor=09090b`}
-                                alt="QR Pass"
-                                className="w-48 h-48 rounded-xl"
-                            />
-                            <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                                <div className="w-8 h-8 rounded-lg bg-[#DC2626] border-2 border-black flex items-center justify-center text-white font-black text-[10px]">
-                                    RF
-                                </div>
+                const handleDownloadQr = async () => {
+                    try {
+                        const res = await fetch(qrImageUrl);
+                        const blob = await res.blob();
+                        const blobUrl = URL.createObjectURL(blob);
+                        const a = document.createElement('a');
+                        a.href = blobUrl;
+                        a.download = `rivalfit-qr-${profileSlug || 'atleta'}.png`;
+                        document.body.appendChild(a);
+                        a.click();
+                        a.remove();
+                        URL.revokeObjectURL(blobUrl);
+                        showToast('success', 'QR Pass descargado ✓');
+                    } catch {
+                        window.open(qrImageUrl, '_blank');
+                    }
+                };
+
+                const handleShareQr = async () => {
+                    try {
+                        if (navigator.share) {
+                            await navigator.share({
+                                title: `RivalFit ID · ${profile?.full_name || 'Atleta'}`,
+                                text: `Perfil oficial de atleta en RivalFit (${athleteSerial})`,
+                                url: publicProfileUrl,
+                            });
+                            return;
+                        }
+                    } catch {
+                        // Fallback to clipboard
+                    }
+                    try {
+                        await navigator.clipboard.writeText(publicProfileUrl);
+                        showToast('success', 'Enlace copiado al portapapeles ✓');
+                    } catch {
+                        showToast('info', publicProfileUrl);
+                    }
+                };
+
+                return (
+                    <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/85 backdrop-blur-md" onClick={() => setShowQrModal(false)}>
+                        <div className="bg-card border border-border rounded-2xl p-6 w-full max-w-sm shadow-2xl relative text-center" onClick={e => e.stopPropagation()}>
+                            <div className="flex items-center justify-between pb-3 border-b border-border mb-5">
+                                <span className="font-outfit font-black tracking-widest text-xs text-foreground uppercase italic">
+                                    Rival<span className="text-brand-red">Fit</span> QR Pass
+                                </span>
+                                <button
+                                    type="button"
+                                    onClick={() => setShowQrModal(false)}
+                                    className="p-1.5 text-muted-foreground hover:text-foreground hover:bg-muted rounded-lg transition-colors cursor-pointer"
+                                    aria-label="Cerrar"
+                                >
+                                    <X className="w-4 h-4" />
+                                </button>
+                            </div>
+
+                            {/* High-contrast white quiet-zone QR — scans reliably on all phones & gym check-in readers */}
+                            <div className="p-3.5 bg-white rounded-xl border border-border shadow-inner mx-auto inline-block">
+                                {/* eslint-disable-next-line @next/next/no-img-element */}
+                                <img
+                                    src={qrImageUrl}
+                                    alt={`Código QR de ${profile?.full_name || 'Atleta'}`}
+                                    className="w-52 h-52 block"
+                                />
+                            </div>
+
+                            <div className="mt-4 space-y-1.5">
+                                <button
+                                    type="button"
+                                    onClick={async () => {
+                                        try {
+                                            await navigator.clipboard.writeText(athleteSerial);
+                                            showToast('success', `ID copiado: ${athleteSerial}`);
+                                        } catch {}
+                                    }}
+                                    className="inline-flex items-center gap-2 font-mono text-xs tracking-widest text-foreground uppercase font-bold hover:text-brand-red transition-colors cursor-pointer"
+                                    title="Copiar matrícula RivalFit"
+                                >
+                                    <span>{athleteSerial}</span>
+                                </button>
+                                <p className="text-[11px] text-muted-foreground leading-relaxed">
+                                    Escanea con cualquier cámara para abrir tu perfil público o hacer check-in en tu box.
+                                </p>
+                            </div>
+
+                            <div className="grid grid-cols-2 gap-2 mt-5">
+                                <button
+                                    type="button"
+                                    onClick={handleShareQr}
+                                    className="py-2.5 bg-brand-red hover:bg-red-700 text-white rounded-lg text-[11px] font-mono font-bold uppercase tracking-wider transition-colors cursor-pointer"
+                                >
+                                    Compartir
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={handleDownloadQr}
+                                    className="py-2.5 bg-muted hover:bg-muted/80 text-foreground border border-border rounded-lg text-[11px] font-mono font-bold uppercase tracking-wider transition-colors cursor-pointer"
+                                >
+                                    Descargar PNG
+                                </button>
                             </div>
                         </div>
-
-                        <div className="mt-4 space-y-1">
-                            <p className="font-mono text-xs tracking-widest text-foreground uppercase font-bold">
-                                {athleteSerial}
-                            </p>
-                            <p className="text-[10px] text-muted-foreground">
-                                Escanear para check-in de atletas, acceso a eventos o abrir perfil público
-                            </p>
-                        </div>
-
-                        <div className="flex gap-2 mt-5">
-                            <button
-                                type="button"
-                                onClick={() => {
-                                    const url = `${window.location.origin}/dashboard/profile/${profile?.username}`;
-                                    if (navigator.share) {
-                                        navigator.share({ title: `RivalFit ID · ${profile?.full_name}`, url });
-                                    } else {
-                                        navigator.clipboard.writeText(url);
-                                        showToast('success', 'Enlace copiado al portapapeles');
-                                    }
-                                }}
-                                className="flex-1 py-2.5 bg-brand-red hover:bg-red-700 text-white rounded-xl text-xs font-black uppercase tracking-wider transition-all"
-                            >
-                                Compartir Enlace
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => setShowQrModal(false)}
-                                className="px-4 py-2.5 bg-muted/50 hover:bg-muted text-foreground rounded-xl text-xs font-black uppercase tracking-wider transition-all"
-                            >
-                                Cerrar
-                            </button>
-                        </div>
                     </div>
-                </div>
-            )}
+                );
+            })()}
             {/* Followers / Following Modal */}
             {followModal && (
                 <div
