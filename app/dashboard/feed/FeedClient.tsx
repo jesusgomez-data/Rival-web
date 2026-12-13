@@ -81,7 +81,11 @@ const FILTERS: Array<{ id: FeedCategory; label: string; icon?: React.ElementType
 
 function relativeTime(iso: string | null): string {
   if (!iso) return '';
-  const diff = Date.now() - new Date(iso).getTime();
+  const targetMs = new Date(iso).getTime();
+  const diff = Date.now() - targetMs;
+  if (diff < 0) {
+    return new Date(iso).toLocaleDateString('es-ES', { day: '2-digit', month: 'short' });
+  }
   const mins  = Math.floor(diff / 60_000);
   const hours = Math.floor(diff / 3_600_000);
   const days  = Math.floor(diff / 86_400_000);
