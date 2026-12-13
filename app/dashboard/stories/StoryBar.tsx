@@ -2876,59 +2876,100 @@ export default function StoryBar({ currentUser, hideBar = false }: { currentUser
                             )}
                         </AnimatePresence>
 
-                        {/* Viewers List Modal */}
+                        {/* Viewers List Bottom Sheet — Instagram style (tap backdrop, swipe down, or tap X) */}
                         <AnimatePresence>
                             {showViewers && (
                                 <motion.div
-                                    initial={{ y: '100%' }}
-                                    animate={{ y: 0 }}
-                                    exit={{ y: '100%' }}
-                                    transition={{ type: 'spring', damping: 25, stiffness: 200 }}
-                                    className="absolute inset-0 z-[60] bg-black/95 backdrop-blur-md flex flex-col pointer-events-auto"
+                                    initial={{ opacity: 0 }}
+                                    animate={{ opacity: 1 }}
+                                    exit={{ opacity: 0 }}
+                                    transition={{ duration: 0.18 }}
+                                    onClick={(e) => { e.stopPropagation(); setShowViewers(false); }}
+                                    onPointerDown={(e) => e.stopPropagation()}
+                                    className="absolute inset-0 z-[80] bg-black/65 backdrop-blur-sm flex flex-col justify-end pointer-events-auto"
                                 >
-                                    <div className="flex items-center justify-between p-6 border-b border-white/10 bg-black/50">
-                                        <div className="flex items-center gap-2">
-                                            <Eye className="w-5 h-5 text-brand-red" />
-                                            <h3 className="text-white font-black uppercase tracking-widest text-sm">
-                                                Vistas ({(currentStory as any).views_count})
-                                            </h3>
+                                    <motion.div
+                                        initial={{ y: '100%' }}
+                                        animate={{ y: 0 }}
+                                        exit={{ y: '100%' }}
+                                        transition={{ type: 'spring', damping: 28, stiffness: 320 }}
+                                        drag="y"
+                                        dragConstraints={{ top: 0, bottom: 0 }}
+                                        dragElastic={{ top: 0.05, bottom: 0.7 }}
+                                        onDragEnd={(_: any, info: any) => {
+                                            if (info.offset.y > 70 || info.velocity.y > 400) {
+                                                setShowViewers(false);
+                                            }
+                                        }}
+                                        onClick={(e) => e.stopPropagation()}
+                                        className="w-full max-h-[75dvh] min-h-[45dvh] bg-[#111114] border-t border-white/15 rounded-t-3xl flex flex-col overflow-hidden shadow-2xl pb-[max(1rem,env(safe-area-inset-bottom))]"
+                                    >
+                                        {/* Drag handle */}
+                                        <div className="pt-3 pb-1 flex justify-center shrink-0">
+                                            <div className="w-10 h-1 rounded-full bg-white/25" />
                                         </div>
-                                        <button
-                                            onClick={(e) => { e.stopPropagation(); setShowViewers(false); }}
-                                            className="p-2 bg-white/10 rounded-full text-white hover:bg-white/20 transition-colors"
-                                        >
-                                            <X className="w-5 h-5" />
-                                        </button>
-                                    </div>
-                                    <div className="flex-1 overflow-y-auto p-4 space-y-2 no-scrollbar">
-                                        {(currentStory as any).viewer_details?.map((viewer: any, idx: number) => (
-                                            <div key={idx} className="flex items-center gap-3 p-3 rounded-2xl bg-white/5 hover:bg-white/10 transition-colors border border-white/5">
-                                                <div className="w-10 h-10 rounded-full border border-brand-red overflow-hidden relative shrink-0">
-                                                    <Image
-                                                        src={viewer.profiles?.avatar_url || `https://ui-avatars.com/api/?name=${viewer.profiles?.full_name || 'User'}`}
-                                                        alt={viewer.profiles?.username || 'User'}
-                                                        fill
-                                                        className="object-cover"
-                                                    />
-                                                </div>
-                                                <div className="flex-1 min-w-0">
-                                                    <p className="text-white font-bold text-sm truncate">{viewer.profiles?.full_name || 'Usuario Desconocido'}</p>
-                                                    <p className="text-xs text-gray-400 truncate">@{viewer.profiles?.username || 'user'}</p>
-                                                </div>
-                                                <span className="text-[10px] text-gray-500 font-mono font-bold shrink-0">
-                                                    {viewer.created_at ? new Date(viewer.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''}
-                                                </span>
+
+                                        {/* Header — always comfortably below status bar */}
+                                        <div className="flex items-center justify-between px-5 py-3 border-b border-white/10 shrink-0">
+                                            <div className="flex items-center gap-2">
+                                                <Eye className="w-4 h-4 text-brand-red" />
+                                                <h3 className="text-white font-heading font-black uppercase tracking-wider text-sm">
+                                                    Vistas ({(currentStory as any).views_count || 0})
+                                                </h3>
                                             </div>
-                                        ))}
-                                        {(!(currentStory as any).viewer_details || (currentStory as any).viewer_details.length === 0) && (
-                                            <div className="flex flex-col items-center justify-center h-full text-center text-gray-500 pb-20">
-                                                <Eye className="w-12 h-12 mb-4 opacity-20" />
-                                                <p className="text-sm font-medium">
-                                                    {(currentStory as any).views_count > 0 ? 'Cargando vistas...' : 'Aún no hay vistas'}
-                                                </p>
-                                            </div>
-                                        )}
-                                    </div>
+                                            <button
+                                                type="button"
+                                                onClick={(e) => { e.stopPropagation(); setShowViewers(false); }}
+                                                className="w-10 h-10 flex items-center justify-center bg-white/10 hover:bg-white/20 rounded-full text-white transition-colors cursor-pointer"
+                                                aria-label="Cerrar vistas"
+                                            >
+                                                <X className="w-5 h-5" />
+                                            </button>
+                                        </div>
+
+                                        {/* Scrollable viewers list */}
+                                        <div className="flex-1 overflow-y-auto p-4 space-y-2 no-scrollbar overscroll-contain">
+                                            {(currentStory as any).viewer_details?.map((viewer: any, idx: number) => (
+                                                <button
+                                                    type="button"
+                                                    key={idx}
+                                                    onClick={() => {
+                                                        if (viewer.profiles?.username) {
+                                                            setShowViewers(false);
+                                                            setSelectedUserIndex(null);
+                                                            router.push(`/dashboard/profile/${viewer.profiles.username}`);
+                                                        }
+                                                    }}
+                                                    className="w-full text-left flex items-center gap-3 p-3 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] transition-colors border border-white/[0.06] cursor-pointer"
+                                                >
+                                                    <div className="w-10 h-10 rounded-full border border-white/15 overflow-hidden relative shrink-0">
+                                                        <Image
+                                                            src={viewer.profiles?.avatar_url || `https://ui-avatars.com/api/?name=${viewer.profiles?.full_name || 'User'}`}
+                                                            alt={viewer.profiles?.username || 'User'}
+                                                            fill
+                                                            sizes="40px"
+                                                            className="object-cover"
+                                                        />
+                                                    </div>
+                                                    <div className="flex-1 min-w-0">
+                                                        <p className="text-white font-bold text-sm truncate">{viewer.profiles?.full_name || 'Usuario'}</p>
+                                                        <p className="text-xs font-mono text-zinc-400 truncate">@{viewer.profiles?.username || 'user'}</p>
+                                                    </div>
+                                                    <span className="text-[10px] text-zinc-500 font-mono font-bold shrink-0 tabular-nums">
+                                                        {viewer.created_at ? new Date(viewer.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''}
+                                                    </span>
+                                                </button>
+                                            ))}
+                                            {(!(currentStory as any).viewer_details || (currentStory as any).viewer_details.length === 0) && (
+                                                <div className="flex flex-col items-center justify-center py-14 text-center text-zinc-500">
+                                                    <Eye className="w-10 h-10 mb-3 opacity-25" />
+                                                    <p className="text-xs font-medium">
+                                                        {(currentStory as any).views_count > 0 ? 'Cargando vistas...' : 'Aún no hay vistas'}
+                                                    </p>
+                                                </div>
+                                            )}
+                                        </div>
+                                    </motion.div>
                                 </motion.div>
                             )}
                         </AnimatePresence>
