@@ -12,6 +12,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { getCombatStats } from "../explore/duel-actions";
+import { getFollowCountsAction, getFollows } from "../explore/follows-actions";
 import { getUserOrganizations } from "../gyms/actions";
 import UserMediaGallery from "../UserMediaGallery";
 import dynamic from "next/dynamic";
@@ -369,12 +370,9 @@ export default function ProfilePage() {
             seedDemoGear(data.id).catch((e) => console.warn("Error seeding gear:", e));
             getAthleteIdentityData(data.id).then(setIdentityData).catch((e) => console.warn("Error identity data:", e));
 
-            Promise.all([
-                supabase.from('follows').select('id', { count: 'exact', head: true }).eq('following_id', data.id),
-                supabase.from('follows').select('id', { count: 'exact', head: true }).eq('follower_id', data.id),
-            ]).then(([followersRes, followingRes]) => {
-                setFollowersCount(followersRes.count || 0);
-                setFollowingCount(followingRes.count || 0);
+            getFollowCountsAction(data.id).then(({ followers, following }) => {
+                setFollowersCount(followers);
+                setFollowingCount(following);
             }).catch(() => {});
 
             const [stats, prSetsRes, workoutsRes, postsRes, orgs, badgesRes, gearRes] = await Promise.all([
@@ -1135,13 +1133,12 @@ export default function ProfilePage() {
                                             setFollowModal('followers');
                                             setLoadingFollowList(true);
                                             setFollowList([]);
-                                            const { data: rows } = await supabase
-                                                .from('follows')
-                                                .select('follower:follower_id(id, full_name, username, avatar_url)')
-                                                .eq('following_id', profile.id)
-                                                .limit(100);
-                                            setFollowList((rows || []).map((r: any) => Array.isArray(r.follower) ? r.follower[0] : r.follower).filter(Boolean));
-                                            setLoadingFollowList(false);
+                                            try {
+                                                const rows = await getFollows(profile.id, 'followers', 100);
+                                                setFollowList(rows || []);
+                                            } finally {
+                                                setLoadingFollowList(false);
+                                            }
                                         }}
                                         className="flex items-baseline gap-1.5 text-left hover:opacity-80 transition-opacity cursor-pointer"
                                     >
@@ -1155,13 +1152,12 @@ export default function ProfilePage() {
                                             setFollowModal('following');
                                             setLoadingFollowList(true);
                                             setFollowList([]);
-                                            const { data: rows } = await supabase
-                                                .from('follows')
-                                                .select('following:following_id(id, full_name, username, avatar_url)')
-                                                .eq('follower_id', profile.id)
-                                                .limit(100);
-                                            setFollowList((rows || []).map((r: any) => Array.isArray(r.following) ? r.following[0] : r.following).filter(Boolean));
-                                            setLoadingFollowList(false);
+                                            try {
+                                                const rows = await getFollows(profile.id, 'following', 100);
+                                                setFollowList(rows || []);
+                                            } finally {
+                                                setLoadingFollowList(false);
+                                            }
                                         }}
                                         className="flex items-baseline gap-1.5 text-left hover:opacity-80 transition-opacity cursor-pointer"
                                     >
