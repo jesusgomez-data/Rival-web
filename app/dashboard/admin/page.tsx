@@ -67,6 +67,7 @@ import AITeamDashboard, { type Agent } from './ai-team/AITeamDashboard';
 import EmailCampaignHub from './EmailCampaignHub';
 import { createClient } from '@/utils/supabase/client';
 import { cn } from '@/lib/utils';
+import { CENTER_PLANS, ATHLETE_PLANS } from '@/lib/pricing';
 import type { CEOCommandSnapshot, CEOOpportunity } from '@/lib/ceo-snapshot';
 
 type AdminTab = 'radar' | 'emails' | 'centers' | 'users' | 'analytics' | 'plans' | 'ads' | 'reports' | 'system';
@@ -308,7 +309,7 @@ export default function AdminDashboard() {
         { id: 'centers', label: 'Centros & Pros', count: centers.length },
         { id: 'users', label: 'Atletas', count: gr?.totalUsers ?? users.length },
         { id: 'analytics', label: 'Inteligencia' },
-        { id: 'plans', label: 'Planes', count: plans.length },
+        { id: 'plans', label: 'Planes', count: Object.keys(CENTER_PLANS).length + Object.keys(ATHLETE_PLANS).length },
         { id: 'ads', label: 'Anuncios', count: ads.length },
         { id: 'reports', label: 'Moderación', count: op?.pendingReports || undefined },
         { id: 'system', label: 'Sistema' },
@@ -562,14 +563,14 @@ export default function AdminDashboard() {
                         </div>
                     )}
 
-                    {(activeTab === 'plans' || activeTab === 'ads') && (
+                    {activeTab === 'ads' && (
                         <button
                             type="button"
-                            onClick={() => (activeTab === 'plans' ? setEditingPlan({}) : setIsCreatingAd(true))}
+                            onClick={() => setIsCreatingAd(true)}
                             className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-brand-red hover:bg-red-600 text-white text-xs font-bold transition-colors"
                         >
                             <Plus className="w-3.5 h-3.5" />
-                            <span>{activeTab === 'plans' ? 'Nuevo plan' : 'Nuevo anuncio'}</span>
+                            <span>Nuevo anuncio</span>
                         </button>
                     )}
                 </div>
@@ -1107,88 +1108,135 @@ export default function AdminDashboard() {
                             </div>
                         )}
 
-                        {/* TAB 5: PLANS */}
-                        {activeTab === 'plans' && (
-                            <div className="bg-card border border-border rounded-2xl overflow-hidden">
-                                <div className="px-5 py-3.5 border-b border-border flex items-center justify-between">
-                                    <h2 className="text-xs font-heading font-black uppercase tracking-wider text-foreground flex items-center gap-2">
-                                        <CreditCard className="w-4 h-4 text-brand-red" />
-                                        Planes de Suscripción
-                                    </h2>
-                                    <span className="text-[11px] font-mono text-muted-foreground">{plans.length} planes</span>
-                                </div>
-                                <div className="divide-y divide-border">
-                                    {plans.map(plan => {
-                                        const delKey = `plan-${plan.id}`;
-                                        return (
-                                            <div key={plan.id} className="px-5 py-4 flex items-center justify-between gap-4 hover:bg-muted/30 transition-colors">
-                                                <div className="min-w-0">
-                                                    <div className="flex items-center gap-2">
-                                                        <p className="font-bold text-foreground">{plan.name}</p>
-                                                        <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-muted border border-border text-muted-foreground">
-                                                            {plan.type === 'center' ? 'Centro' : plan.type === 'user' ? 'Atleta' : (plan.type || 'General')}
-                                                        </span>
-                                                    </div>
-                                                    <p className="text-xs text-muted-foreground mt-0.5 truncate">{plan.features || 'Sin características'}</p>
-                                                </div>
-                                                <div className="flex items-center gap-3 shrink-0">
-                                                    <span className="font-mono font-black text-foreground">
-                                                        {typeof plan.price === 'number' || (typeof plan.price === 'string' && /^\d+([.,]\d+)?$/.test(plan.price.trim()))
-                                                            ? `€${Number(String(plan.price).replace(',', '.')).toFixed(2)}`
-                                                            : (plan.price || 'Gratis')}
-                                                    </span>
-                                                    {confirmDeleteKey === delKey ? (
-                                                        <div className="flex items-center gap-1.5">
-                                                            <button
-                                                                type="button"
-                                                                onClick={async () => {
-                                                                    await deleteApplicationPlan(plan.id);
-                                                                    setConfirmDeleteKey(null);
-                                                                    await refreshData(false);
-                                                                    showToast('Plan eliminado');
-                                                                }}
-                                                                className="px-2 py-1 rounded bg-brand-red text-white text-[11px] font-bold"
-                                                            >
-                                                                Eliminar
-                                                            </button>
-                                                            <button
-                                                                type="button"
-                                                                onClick={() => setConfirmDeleteKey(null)}
-                                                                className="px-2 py-1 rounded bg-muted text-muted-foreground text-[11px] font-bold"
-                                                            >
-                                                                No
-                                                            </button>
-                                                        </div>
-                                                    ) : (
-                                                        <div className="flex items-center gap-1">
-                                                            <button
-                                                                type="button"
-                                                                onClick={() => setEditingPlan(plan)}
-                                                                aria-label="Editar plan"
-                                                                className="p-2 hover:bg-muted rounded-lg text-muted-foreground hover:text-foreground transition-colors"
-                                                            >
-                                                                <Edit2 className="w-4 h-4" />
-                                                            </button>
-                                                            <button
-                                                                type="button"
-                                                                onClick={() => setConfirmDeleteKey(delKey)}
-                                                                aria-label="Eliminar plan"
-                                                                className="p-2 hover:bg-brand-red/10 rounded-lg text-muted-foreground hover:text-brand-red transition-colors"
-                                                            >
-                                                                <Trash2 className="w-4 h-4" />
-                                                            </button>
-                                                        </div>
-                                                    )}
-                                                </div>
+                        {/* TAB 5: PLANS (Single Source of Truth — synced with lib/pricing.ts + Stripe) */}
+                        {activeTab === 'plans' && (() => {
+                            const centerCatalog = Object.values(CENTER_PLANS);
+                            const athleteCatalog = Object.values(ATHLETE_PLANS);
+                            const countCentersOnPlan = (planId: string) =>
+                                centers.filter((c: any) => {
+                                    const p = String(c.plan || 'free').toLowerCase();
+                                    if (planId === 'elite') return p === 'elite' || p === 'enterprise';
+                                    if (planId === 'pro') return p === 'pro' || p === 'pt_pro';
+                                    return p === planId;
+                                }).length;
+                            const countAthletesOnPlan = (planId: string) =>
+                                users.filter((u: any) => String(u.subscription_tier || u.plan || 'free').toLowerCase() === planId).length;
+
+                            return (
+                                <div className="space-y-5">
+                                    {/* Centros & Boxes */}
+                                    <div className="bg-card border border-border rounded-2xl overflow-hidden">
+                                        <div className="px-5 py-3.5 border-b border-border flex flex-wrap items-center justify-between gap-2">
+                                            <div>
+                                                <h2 className="text-xs font-heading font-black uppercase tracking-wider text-foreground flex items-center gap-2">
+                                                    <Building2 className="w-4 h-4 text-brand-red" />
+                                                    Planes de Centros &amp; Boxes (Stripe Live)
+                                                </h2>
+                                                <p className="text-[11px] text-muted-foreground mt-0.5">
+                                                    Sincronizados con el checkout real de Stripe y la matriz de permisos.
+                                                </p>
                                             </div>
-                                        );
-                                    })}
-                                    {plans.length === 0 && (
-                                        <p className="py-10 text-center text-xs text-muted-foreground">No hay planes configurados.</p>
-                                    )}
+                                            <a
+                                                href="https://dashboard.stripe.com/products"
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border bg-muted/40 hover:bg-muted text-[11px] font-mono font-bold text-foreground transition-colors"
+                                            >
+                                                <span>Stripe Products</span>
+                                                <ExternalLink className="w-3 h-3" />
+                                            </a>
+                                        </div>
+                                        <div className="divide-y divide-border">
+                                            {centerCatalog.map((plan) => {
+                                                const activeCount = countCentersOnPlan(plan.id);
+                                                const annualPrice = 'annualUSD' in plan ? plan.annualUSD : 0;
+                                                const priceId = plan.stripePriceId;
+                                                return (
+                                                    <div key={plan.id} className="px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-muted/30 transition-colors">
+                                                        <div className="min-w-0 space-y-1">
+                                                            <div className="flex items-center gap-2 flex-wrap">
+                                                                <p className="font-bold text-foreground">{plan.name} (Centro)</p>
+                                                                <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-muted border border-border text-muted-foreground">
+                                                                    {activeCount} {activeCount === 1 ? 'centro' : 'centros'}
+                                                                </span>
+                                                                {priceId ? (
+                                                                    <span className="text-[10px] font-mono px-2 py-0.5 rounded border border-border text-foreground bg-card">
+                                                                        Stripe: {priceId.slice(0, 14)}…
+                                                                    </span>
+                                                                ) : (
+                                                                    <span className="text-[10px] font-mono px-2 py-0.5 rounded border border-border text-muted-foreground">
+                                                                        Sin cobro
+                                                                    </span>
+                                                                )}
+                                                            </div>
+                                                            <p className="text-xs text-muted-foreground">
+                                                                {plan.features.slice(0, 4).join(' · ')}
+                                                            </p>
+                                                        </div>
+                                                        <div className="text-left sm:text-right shrink-0">
+                                                            <div className="font-mono font-black text-lg text-foreground tabular-nums">
+                                                                {plan.monthlyUSD === 0 ? 'Gratis' : `$${plan.monthlyUSD}/mes`}
+                                                            </div>
+                                                            {annualPrice > 0 && (
+                                                                <div className="text-[10px] font-mono text-muted-foreground tabular-nums">
+                                                                    Anual: ${annualPrice}/año
+                                                                </div>
+                                                            )}
+                                                        </div>
+                                                    </div>
+                                                );
+                                            })}
+                                        </div>
+                                    </div>
+
+                                    {/* Atletas Individuales */}
+                                    <div className="bg-card border border-border rounded-2xl overflow-hidden">
+                                        <div className="px-5 py-3.5 border-b border-border flex items-center justify-between">
+                                            <h2 className="text-xs font-heading font-black uppercase tracking-wider text-foreground flex items-center gap-2">
+                                                <Users className="w-4 h-4 text-brand-red" />
+                                                Planes de Atletas (Stripe Live)
+                                            </h2>
+                                            <span className="text-[11px] font-mono text-muted-foreground">{athleteCatalog.length} niveles</span>
+                                        </div>
+                                        <div className="divide-y divide-border">
+                                            {athleteCatalog.map((plan) => {
+                                                const activeCount = countAthletesOnPlan(plan.id);
+                                                const priceId = plan.stripePriceId;
+                                                return (
+                                                    <div key={plan.id} className="px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-muted/30 transition-colors">
+                                                        <div className="min-w-0 space-y-1">
+                                                            <div className="flex items-center gap-2 flex-wrap">
+                                                                <p className="font-bold text-foreground">{plan.name} (Atleta)</p>
+                                                                <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-muted border border-border text-muted-foreground">
+                                                                    {activeCount} {activeCount === 1 ? 'atleta' : 'atletas'}
+                                                                </span>
+                                                                {priceId ? (
+                                                                    <span className="text-[10px] font-mono px-2 py-0.5 rounded border border-border text-foreground bg-card">
+                                                                        Stripe: {priceId.slice(0, 14)}…
+                                                                    </span>
+                                                                ) : (
+                                                                    <span className="text-[10px] font-mono px-2 py-0.5 rounded border border-border text-muted-foreground">
+                                                                        Sin cobro
+                                                                    </span>
+                                                                )}
+                                                            </div>
+                                                            <p className="text-xs text-muted-foreground">
+                                                                {plan.features.slice(0, 4).join(' · ')}
+                                                            </p>
+                                                        </div>
+                                                        <div className="text-left sm:text-right shrink-0">
+                                                            <div className="font-mono font-black text-lg text-foreground tabular-nums">
+                                                                {plan.monthlyUSD === 0 ? 'Gratis' : `$${plan.monthlyUSD.toFixed(2)}/mes`}
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                );
+                                            })}
+                                        </div>
+                                    </div>
                                 </div>
-                            </div>
-                        )}
+                            );
+                        })()}
 
                         {/* TAB 6: ADS */}
                         {activeTab === 'ads' && (
