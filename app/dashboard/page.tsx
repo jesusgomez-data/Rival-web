@@ -151,19 +151,19 @@ function FeedEmptyGuide({ onExplore }: { onExplore: () => void }) {
 
 function StatCard({ label, value, subtext, icon, loading }: { label: string, value: string, subtext: string, icon: React.ReactNode, loading?: boolean }) {
     return (
-        <div className="bg-brand-gray/40 border border-border/10 p-3 md:p-6 rounded-[24px] backdrop-blur-md hover:border-brand-red/40 hover:bg-brand-gray/60 transition-all group cursor-pointer h-full flex flex-col justify-between overflow-hidden">
-            <div className="flex items-center justify-between mb-2 md:mb-4 gap-2">
-                <div className="text-foreground/60 text-[8px] md:text-[10px] font-black uppercase tracking-[0.15em] md:tracking-[0.2em] flex-1">{label}</div>
-                <div className="p-1.5 md:p-2 bg-foreground/5 rounded-lg group-hover:scale-110 group-hover:bg-brand-red/20 transition-all shrink-0">{icon}</div>
+        <div className="bg-brand-gray/40 border border-border/10 p-2.5 md:p-6 rounded-[20px] md:rounded-[24px] backdrop-blur-md hover:border-brand-red/40 hover:bg-brand-gray/60 transition-all group cursor-pointer h-full flex flex-col justify-between overflow-hidden">
+            <div className="flex items-center justify-between mb-1.5 md:mb-4 gap-1.5">
+                <div className="text-foreground/60 text-[7px] md:text-[10px] font-black uppercase tracking-[0.12em] md:tracking-[0.2em] flex-1 leading-tight">{label}</div>
+                <div className="p-1 md:p-2 bg-foreground/5 rounded-lg group-hover:scale-110 group-hover:bg-brand-red/20 transition-all shrink-0 [&>svg]:w-3 [&>svg]:h-3 md:[&>svg]:w-4 md:[&>svg]:h-4">{icon}</div>
             </div>
             <div>
                 {loading ? (
-                    <div className="h-8 bg-foreground/15 rounded-lg animate-pulse w-20 mb-1" />
+                    <div className="h-5 md:h-8 bg-foreground/15 rounded-lg animate-pulse w-14 md:w-20 mb-1" />
                 ) : (
-                    <div className={`text-xl md:text-3xl font-heading font-black text-foreground italic tracking-tighter truncate`}>{value}</div>
+                    <div className="text-base md:text-3xl font-heading font-black text-foreground italic tracking-tighter truncate leading-none">{value}</div>
                 )}
-                <div className="text-foreground/40 text-[8px] md:text-[10px] font-bold uppercase tracking-widest mt-1 group-hover:text-foreground/80 transition-opacity">
-                    {loading ? <div className="h-3 bg-foreground/10 rounded w-24 animate-pulse" /> : subtext}
+                <div className="text-foreground/40 text-[7px] md:text-[10px] font-bold uppercase tracking-widest mt-0.5 md:mt-1 group-hover:text-foreground/80 transition-opacity leading-tight">
+                    {loading ? <div className="h-2.5 md:h-3 bg-foreground/10 rounded w-16 md:w-24 animate-pulse" /> : subtext}
                 </div>
             </div>
         </div>
