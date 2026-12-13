@@ -18,7 +18,7 @@
     },
     {
       "path": "/api/cron/fetch-feed",
-      "schedule": "0 */6 * * *"
+      "schedule": "0 6 * * *"
     }
   ]
 }
