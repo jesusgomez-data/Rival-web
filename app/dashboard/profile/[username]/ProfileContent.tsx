@@ -174,7 +174,7 @@ export default function ProfileContent({
     };
 
     return (
-        <div className="max-w-5xl mx-auto space-y-6 md:space-y-12 animate-fade-in pb-20 px-0 md:px-4">
+        <div className="max-w-5xl mx-auto space-y-6 md:space-y-12 pb-20 px-0 md:px-4">
             <StoryBar currentUser={user} hideBar={true} />
             
             {/* New Premium Profile Header with Cover Photo */}
@@ -216,13 +216,13 @@ export default function ProfileContent({
                             <div className="absolute inset-0 bg-gradient-to-t from-black via-transparent to-transparent" />
                         </>
                     )}
-                    <div className="absolute top-0 right-0 w-[300px] h-[300px] bg-brand-red/20 blur-[80px] -mr-20 -mt-20 rounded-full pointer-events-none" />
+                    <div className="hidden md:block absolute top-0 right-0 w-[300px] h-[300px] bg-brand-red/20 blur-[80px] -mr-20 -mt-20 rounded-full pointer-events-none" />
                 </div>
 
                 {/* Details (Avatar & Info) Container */}
                 <div className="p-6 md:p-8 lg:p-12 pt-0 flex flex-col md:flex-row items-center md:items-start gap-6 md:gap-10 relative">
                     {/* Background Ambience inside details */}
-                    <div className="absolute bottom-0 left-0 w-[300px] h-[300px] bg-brand-orange/5 blur-[100px] -ml-20 -mb-20 rounded-full pointer-events-none" />
+                    <div className="hidden md:block absolute bottom-0 left-0 w-[300px] h-[300px] bg-brand-orange/5 blur-[100px] -ml-20 -mb-20 rounded-full pointer-events-none" />
                     
                     {/* Avatar (Overlapping Cover Photo) */}
                     <div className="relative group shrink-0 -mt-16 md:-mt-24 z-10">

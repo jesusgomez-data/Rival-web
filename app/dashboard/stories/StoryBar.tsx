@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from 'react'
 import Image from 'next/image'
-import { Plus, X, ChevronLeft, ChevronRight, Loader2, Play, Eye, Users, Trash2, Music, Send, Type, Smile, Move, Zap, Clock, MapPin, Dumbbell, ChevronUp, ChevronDown } from 'lucide-react'
+import { Plus, X, ChevronLeft, ChevronRight, Loader2, Play, Eye, Users, Trash2, Music, Send, Type, Smile, Move, Zap, Clock, MapPin, Dumbbell, ChevronUp, ChevronDown, Volume2, VolumeX } from 'lucide-react'
 import LikeFist from '@/components/LikeFist'
 import { createStory, createPRStory, toggleStoryLike, recordStoryView, deleteStory, getStoryViewers } from './actions'
 import { getOrCreateConversation, sendMessage } from '../messages/actions'
@@ -1148,29 +1148,38 @@ export default function StoryBar({ currentUser, hideBar = false }: { currentUser
     }, [isMuted, selectedUserIndex, currentStory?.music_url, showViewers, previewUrl, isPaused])
 
     // Al cambiar de historia, se asume "cargando" hasta que el video/imagen
-    // confirme que ya tiene algo pintado (onPlaying / onLoad más abajo).
+    // confirme que ya tiene algo pintado (onCanPlay / onPlaying / onLoad).
+    // Incluye safety timeout (2.5s) para nunca quedar atrapado en spinner infinito.
     useEffect(() => {
         if (selectedUserIndex !== null && currentStory && currentStory.media_type !== 'pr') {
             setIsStoryMediaLoading(true);
+            const fallback = setTimeout(() => setIsStoryMediaLoading(false), 2500);
+            return () => clearTimeout(fallback);
+        } else {
+            setIsStoryMediaLoading(false);
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [selectedUserIndex, activeStoryIndex]);
+
+    // Lock body scroll while story viewer is open on mobile
+    useEffect(() => {
+        if (selectedUserIndex === null) return;
+        const prev = document.body.style.overflow;
+        document.body.style.overflow = 'hidden';
+        return () => { document.body.style.overflow = prev; };
+    }, [selectedUserIndex]);
 
     // Story Progression Logic (driven by dynamic timer for images/PRs, or video element for videos)
     useEffect(() => {
         let interval: any;
         if (selectedUserIndex !== null && !showViewers && !isPaused && !previewUrl && !isStoryMediaLoading && currentStory) {
             if (currentStory.media_type === 'video') {
-                // Video progression is handled by the video element's event handlers
                 return;
             }
-            
-            // Duración real de la historia: ya se guarda duration_seconds=30
-            // en la base de datos al crearla, pero este temporizador lo
-            // ignoraba por completo y usaba 5 segundos fijos — de ahí que
-            // las historias de imagen/PR se cerraran mucho antes de los 30s
-            // esperados.
-            const storyDuration = (currentStory.duration_seconds || 5) * 1000;
+
+            // Fotos y PRs: 6 segundos estilo Instagram (antes 30s se sentía congelado)
+            const rawSec = Number(currentStory.duration_seconds) || 6;
+            const storyDuration = Math.min(Math.max(rawSec, 4), 7) * 1000;
             const step = 50;
 
             interval = setInterval(() => {
@@ -2099,42 +2108,34 @@ export default function StoryBar({ currentUser, hideBar = false }: { currentUser
                 </div>
             )}
 
-            {/* Story Viewer (Updated to show overlays) */}
+            {/* Story Viewer — Fullscreen 100dvh on mobile, single video stream, safe-area aware */}
             <AnimatePresence>
                 {selectedUserIndex !== null && currentStory && (
                     <motion.div
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
                         exit={{ opacity: 0 }}
-                        className="fixed inset-0 z-[1100] bg-black/95 flex items-center justify-center p-4 dark-section keep-all"
+                        transition={{ duration: 0.18 }}
+                        className="fixed inset-0 z-[1100] bg-black flex items-center justify-center p-0 md:p-4 dark-section keep-all"
                     >
-                        {/* Background Blur Backdrop */}
-                        <div className="absolute inset-0 z-0 overflow-hidden pointer-events-none opacity-40 select-none transition-all duration-500 blur-3xl scale-110">
-                            {currentStory.media_type === 'video' ? (
-                                <video src={currentStory.media_url} muted loop autoPlay className="w-full h-full object-cover" />
-                            ) : (
-                                <img src={currentStory.media_url} className="w-full h-full object-cover" alt="" />
-                            )}
-                        </div>
-
                         <motion.div
-                            initial={{ scale: 0.9, y: 80, opacity: 0 }}
+                            initial={{ scale: 0.96, y: 40, opacity: 0 }}
                             animate={{ scale: 1, y: 0, opacity: 1 }}
-                            exit={{ scale: 0.9, y: 80, opacity: 0 }}
-                            transition={{ type: 'spring', damping: 25, stiffness: 350 }}
+                            exit={{ scale: 0.96, y: 40, opacity: 0 }}
+                            transition={{ type: 'spring', damping: 28, stiffness: 360 }}
                             drag="y"
                             dragConstraints={{ top: 0, bottom: 0 }}
-                            dragElastic={{ top: 0.1, bottom: 0.8 }}
+                            dragElastic={{ top: 0.08, bottom: 0.6 }}
                             onDragEnd={(_: any, info: any) => {
-                                if (info.offset.y > 150) {
+                                if (info.offset.y > 100 || info.velocity.y > 500) {
                                     setSelectedUserIndex(null)
                                     if (audioRef.current) audioRef.current.pause()
                                 }
                             }}
-                            className="relative w-full max-w-[400px] h-[90vh] bg-black rounded-[32px] overflow-hidden shadow-2xl border border-white/5 mx-auto flex flex-col keep-all z-10"
+                            className="relative w-full h-[100dvh] md:max-w-[420px] md:h-[90dvh] bg-black rounded-none md:rounded-[28px] overflow-hidden shadow-2xl md:border md:border-white/10 mx-auto flex flex-col keep-all z-10"
                         >
-                            {/* Swipe-down handle */}
-                            <div className="absolute top-2.5 left-1/2 -translate-x-1/2 w-10 h-1 bg-white/20 rounded-full z-50 pointer-events-none" />
+                            {/* Top gradient scrim so progress bar & header are always readable */}
+                            <div className="absolute inset-x-0 top-0 h-36 bg-gradient-to-b from-black/80 via-black/35 to-transparent z-40 pointer-events-none" />
 
                         <AnimatePresence>
                             {!isPressed && (
@@ -2142,10 +2143,10 @@ export default function StoryBar({ currentUser, hideBar = false }: { currentUser
                                     initial={{ opacity: 0 }}
                                     animate={{ opacity: 1 }}
                                     exit={{ opacity: 0 }}
-                                    className="absolute top-6 inset-x-6 flex gap-1.5 z-50"
+                                    className="absolute top-[max(0.75rem,env(safe-area-inset-top))] inset-x-4 flex gap-1.5 z-50"
                                 >
                                     {currentUserStories?.stories?.map((_, i) => (
-                                        <div key={i} className="flex-1 h-1 bg-white/20 rounded-full overflow-hidden">
+                                        <div key={i} className="flex-1 h-[3px] bg-white/25 rounded-full overflow-hidden">
                                             <div
                                                 className="h-full bg-white transition-all duration-100 ease-linear"
                                                 style={{ width: i < activeStoryIndex ? '100%' : i === activeStoryIndex ? `${progress}%` : '0%' }}
@@ -2162,58 +2163,67 @@ export default function StoryBar({ currentUser, hideBar = false }: { currentUser
                                     initial={{ opacity: 0 }}
                                     animate={{ opacity: 1 }}
                                     exit={{ opacity: 0 }}
-                                    className="absolute top-12 left-6 right-6 flex items-center justify-between z-50"
+                                    className="absolute top-[calc(max(0.75rem,env(safe-area-inset-top))+14px)] left-4 right-4 flex items-center justify-between z-50"
                                 >
-                                    <div className="flex items-center gap-3">
-                                        <div className="w-10 h-10 rounded-full border-2 border-brand-red overflow-hidden relative">
+                                    <div className="flex items-center gap-3 min-w-0">
+                                        <div className="w-10 h-10 rounded-full border-2 border-brand-red overflow-hidden relative shrink-0">
                                             <Image
                                                 src={currentUserStories?.user?.avatar_url || `https://ui-avatars.com/api/?name=${currentUserStories?.user?.full_name || 'User'}`}
-                                                alt="Avatar" fill className="object-cover"
+                                                alt="Avatar" fill sizes="40px" className="object-cover"
                                             />
                                         </div>
-                                        <div className="drop-shadow-lg">
-                                            <p className="text-white font-black text-sm uppercase italic tracking-tighter">
+                                        <div className="drop-shadow-lg min-w-0">
+                                            <p className="text-white font-black text-sm uppercase italic tracking-tight truncate">
                                                 {currentUserStories?.user?.full_name}
                                             </p>
-                                            <p className="text-[10px] text-gray-400 font-bold uppercase tracking-widest">
+                                            <p className="text-[10px] text-white/75 font-mono font-bold uppercase tracking-wider">
                                                 {currentStory ? new Date(currentStory.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''}
                                             </p>
                                             {currentStory?.music_url && (
-                                                <div className="flex items-center gap-1.5 mt-1 bg-black/40 px-2 py-0.5 rounded-full border border-white/10 w-fit">
-                                                    <Music className="w-2.5 h-2.5 text-brand-red animate-bounce" />
-                                                    <span className="text-[8px] font-black text-white uppercase tracking-[0.1em] marquee-container whitespace-nowrap overflow-hidden max-w-[80px]">
+                                                <div className="flex items-center gap-1.5 mt-1 bg-black/50 px-2 py-0.5 rounded-full border border-white/15 w-fit">
+                                                    <Music className="w-2.5 h-2.5 text-brand-red" />
+                                                    <span className="text-[9px] font-mono font-bold text-white uppercase tracking-wider whitespace-nowrap overflow-hidden max-w-[110px] truncate">
                                                         {currentStory.music_title} • {currentStory.music_artist}
                                                     </span>
                                                 </div>
                                             )}
                                         </div>
                                     </div>
-                                    <div className="flex items-center gap-2">
-                                        <button 
+                                    <div className="flex items-center gap-2 shrink-0">
+                                        <button
+                                            type="button"
                                             onClick={(e) => { e.stopPropagation(); toggleMute(); }}
-                                            className="p-2 bg-black/40 hover:bg-white/10 text-white rounded-full backdrop-blur-md transition-all border border-white/5 shadow-lg group/mute"
+                                            className="w-10 h-10 flex items-center justify-center bg-black/50 hover:bg-black/70 text-white rounded-full transition-colors border border-white/15 cursor-pointer"
+                                            aria-label={isMuted ? 'Activar sonido' : 'Silenciar'}
                                         >
-                                            {isMuted ? <Music className="w-5 h-5 opacity-40 shrink-0" /> : <Music className="w-5 h-5 text-brand-red shrink-0" />}
+                                            {isMuted ? <VolumeX className="w-4 h-4 text-white/80" /> : <Volume2 className="w-4 h-4 text-white" />}
                                         </button>
                                         {isOwner && (
                                             confirmingDelete ? (
                                                 <button
+                                                    type="button"
                                                     onClick={handleDeleteStory}
-                                                    className="flex items-center gap-1.5 px-3 py-1.5 bg-red-600 text-white text-xs font-black rounded-full backdrop-blur-md transition-all animate-pulse"
+                                                    className="flex items-center gap-1.5 px-3 h-10 bg-brand-red text-white text-xs font-mono font-bold uppercase rounded-full transition-colors cursor-pointer"
                                                 >
-                                                    <Trash2 className="w-3.5 h-3.5" /> ¿Confirmar?
+                                                    <Trash2 className="w-3.5 h-3.5" /> Borrar
                                                 </button>
                                             ) : (
                                                 <button
+                                                    type="button"
                                                     onClick={handleDeleteStory}
-                                                    className="p-2 bg-black/40 hover:bg-red-500/60 text-white rounded-full backdrop-blur-md transition-all group/delete"
+                                                    className="w-10 h-10 flex items-center justify-center bg-black/50 hover:bg-red-600/80 text-white rounded-full transition-colors border border-white/15 cursor-pointer"
                                                     title="Eliminar historia"
                                                 >
-                                                    <Trash2 className="w-5 h-5 group-hover/delete:scale-110 transition-transform" />
+                                                    <Trash2 className="w-4 h-4" />
                                                 </button>
                                             )
                                         )}
-                                        <button onClick={() => setSelectedUserIndex(null)} className="p-2.5 bg-black/50 hover:bg-white/10 text-white rounded-full backdrop-blur-md transition-colors border border-white/10 shadow-lg">
+                                        <button
+                                            type="button"
+                                            onClick={() => setSelectedUserIndex(null)}
+                                            className="w-10 h-10 flex items-center justify-center bg-black/50 hover:bg-black/70 text-white rounded-full transition-colors border border-white/15 cursor-pointer"
+                                            aria-label="Cerrar historias"
+                                        >
                                             <X className="w-5 h-5" />
                                         </button>
                                     </div>
@@ -2232,12 +2242,12 @@ export default function StoryBar({ currentUser, hideBar = false }: { currentUser
                                     animate="center"
                                     exit="exit"
                                     transition={{
-                                        x: { type: "spring", stiffness: 300, damping: 30 },
-                                        opacity: { duration: 0.2 }
+                                        x: { type: "spring", stiffness: 320, damping: 32 },
+                                        opacity: { duration: 0.16 }
                                     }}
                                     drag="x"
                                     dragConstraints={{ left: 0, right: 0 }}
-                                    dragElastic={0.4}
+                                    dragElastic={0.35}
                                     onDragEnd={(_: any, info: any) => {
                                         if (info.offset.x < -60) {
                                             setDirection(1)
@@ -2259,11 +2269,9 @@ export default function StoryBar({ currentUser, hideBar = false }: { currentUser
                                         }
                                     }}
                                     className="absolute inset-0 w-full h-full cursor-grab active:cursor-grabbing touch-none"
-                                    onMouseDown={handleGestureDown}
-                                    onMouseUp={handleGestureUp}
-                                    onMouseLeave={handleGestureLeave}
-                                    onTouchStart={handleGestureDown}
-                                    onTouchEnd={handleGestureUp}
+                                    onPointerDown={handleGestureDown as any}
+                                    onPointerUp={handleGestureUp as any}
+                                    onPointerCancel={handleGestureLeave as any}
                                 >
                             {currentStory.media_type === 'pr' ? (
                                 (() => {
@@ -2285,65 +2293,57 @@ export default function StoryBar({ currentUser, hideBar = false }: { currentUser
                                     }
                                 })()
                             ) : currentStory.media_type === 'video' ? (
-                                <>
-                                    <video
-                                        src={currentStory.media_url}
-                                        autoPlay
-                                        loop
-                                        muted
-                                        playsInline
-                                        aria-hidden="true"
-                                        className="absolute inset-0 w-full h-full object-cover scale-125 blur-2xl opacity-60 pointer-events-none"
-                                    />
-                                    <video
-                                        ref={storyVideoRef}
-                                        src={currentStory.media_url}
-                                        autoPlay
-                                        playsInline
-                                        preload="auto"
-                                        muted={isMuted}
-                                        className="relative w-full h-full object-contain pointer-events-none animate-in fade-in duration-300"
-                                        style={{
-                                            transform: `scale(${storyZoom}) translate(${(50 - storyPosX) / storyZoom}%, ${(50 - storyPosY) / storyZoom}%)`,
-                                            transformOrigin: 'center center'
-                                        }}
-                                        onTimeUpdate={(e) => {
-                                            const video = e.currentTarget;
-                                            if (video.duration && !isPaused) {
-                                                setProgress((video.currentTime / video.duration) * 100);
-                                            }
-                                        }}
-                                        onEnded={() => {
-                                            nextStory();
-                                        }}
-                                        onPlay={(e) => {
-                                            if (isPaused) e.currentTarget.pause();
-                                        }}
-                                        onPlaying={() => setIsStoryMediaLoading(false)}
-                                        onWaiting={() => setIsStoryMediaLoading(true)}
-                                        onError={() => setIsStoryMediaLoading(false)}
-                                    />
-                                </>
+                                /* Single hardware-decoded video stream (removed 2 duplicate blur videos that choked mobile) */
+                                <video
+                                    ref={storyVideoRef}
+                                    src={currentStory.media_url}
+                                    autoPlay
+                                    playsInline
+                                    preload="auto"
+                                    muted={isMuted}
+                                    className="relative w-full h-full object-contain bg-black pointer-events-none"
+                                    style={{
+                                        transform: `scale(${storyZoom}) translate(${(50 - storyPosX) / storyZoom}%, ${(50 - storyPosY) / storyZoom}%)`,
+                                        transformOrigin: 'center center'
+                                    }}
+                                    onTimeUpdate={(e) => {
+                                        const video = e.currentTarget;
+                                        if (video.duration && !isPaused) {
+                                            setProgress((video.currentTime / video.duration) * 100);
+                                        }
+                                    }}
+                                    onEnded={() => {
+                                        nextStory();
+                                    }}
+                                    onCanPlay={(e) => {
+                                        setIsStoryMediaLoading(false);
+                                        if (!isPaused && e.currentTarget.paused) {
+                                            e.currentTarget.play().catch(() => {
+                                                e.currentTarget.muted = true;
+                                                e.currentTarget.play().catch(() => {});
+                                            });
+                                        }
+                                    }}
+                                    onLoadedData={() => setIsStoryMediaLoading(false)}
+                                    onPlay={(e) => {
+                                        if (isPaused) e.currentTarget.pause();
+                                    }}
+                                    onPlaying={() => setIsStoryMediaLoading(false)}
+                                    onWaiting={() => setIsStoryMediaLoading(true)}
+                                    onError={() => setIsStoryMediaLoading(false)}
+                                />
                             ) : (
-                                <>
-                                    <img
-                                        src={currentStory.media_url}
-                                        alt=""
-                                        aria-hidden="true"
-                                        className="absolute inset-0 w-full h-full object-cover scale-125 blur-2xl opacity-60 pointer-events-none"
-                                    />
-                                    <img
-                                        src={currentStory.media_url}
-                                        alt="Story content"
-                                        className="relative w-full h-full object-contain pointer-events-none animate-in fade-in duration-300"
-                                        style={{
-                                            transform: `scale(${storyZoom}) translate(${(50 - storyPosX) / storyZoom}%, ${(50 - storyPosY) / storyZoom}%)`,
-                                            transformOrigin: 'center center'
-                                        }}
-                                        onLoad={() => setIsStoryMediaLoading(false)}
-                                        onError={() => setIsStoryMediaLoading(false)}
-                                    />
-                                </>
+                                <img
+                                    src={currentStory.media_url}
+                                    alt="Story content"
+                                    className="relative w-full h-full object-contain bg-black pointer-events-none"
+                                    style={{
+                                        transform: `scale(${storyZoom}) translate(${(50 - storyPosX) / storyZoom}%, ${(50 - storyPosY) / storyZoom}%)`,
+                                        transformOrigin: 'center center'
+                                    }}
+                                    onLoad={() => setIsStoryMediaLoading(false)}
+                                    onError={() => setIsStoryMediaLoading(false)}
+                                />
                             )}
 
                             {isStoryMediaLoading && (
@@ -3054,21 +3054,19 @@ export default function StoryBar({ currentUser, hideBar = false }: { currentUser
                 style={{ width: '1px', height: '1px', opacity: 0.01, position: 'absolute', pointerEvents: 'none' }}
             />
 
-            {/* Silent Preloader for adjacent content */}
+            {/* Active Preloader (off-screen, NOT display:none so iOS/Android actually buffer next story) */}
             {selectedUserIndex !== null && (
-                <div className="hidden" aria-hidden="true">
-                    {/* Next story in current deck */}
+                <div className="fixed -left-[9999px] top-0 w-px h-px opacity-0 pointer-events-none overflow-hidden" aria-hidden="true">
                     {currentUserStories?.stories?.[activeStoryIndex + 1] && (
                         currentUserStories.stories[activeStoryIndex + 1].media_type === 'video' ? (
-                            <video src={currentUserStories.stories[activeStoryIndex + 1].media_url} preload="metadata" muted />
+                            <video src={currentUserStories.stories[activeStoryIndex + 1].media_url} preload="auto" muted playsInline />
                         ) : (
                             <img src={currentUserStories.stories[activeStoryIndex + 1].media_url} alt="" />
                         )
                     )}
-                    {/* First story of next user's deck */}
                     {userStories[selectedUserIndex + 1]?.stories?.[0] && (
                         userStories[selectedUserIndex + 1].stories[0].media_type === 'video' ? (
-                            <video src={userStories[selectedUserIndex + 1].stories[0].media_url} preload="metadata" muted />
+                            <video src={userStories[selectedUserIndex + 1].stories[0].media_url} preload="auto" muted playsInline />
                         ) : (
                             <img src={userStories[selectedUserIndex + 1].stories[0].media_url} alt="" />
                         )

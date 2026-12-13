@@ -1465,7 +1465,7 @@ const FeedPost = memo(function FeedPost({ postId, username, user, action, time, 
                 "md:mb-8 transition-all duration-300 relative group/post",
                 "rounded-none md:rounded-3xl overflow-hidden shadow-2xl",
                 theme === 'dark' 
-                    ? "bg-[#060606]/85 backdrop-blur-xl border border-white/[0.08] hover:border-brand-red/20 hover:shadow-[0_0_35px_rgba(220,38,38,0.08)]" 
+                    ? "bg-[#0a0a0a] md:bg-[#060606]/85 md:backdrop-blur-xl border border-white/[0.08] hover:border-brand-red/20" 
                     : "bg-white border border-zinc-100 hover:border-zinc-300 hover:shadow-lg"
             )}
         >
@@ -1715,11 +1715,8 @@ const FeedPost = memo(function FeedPost({ postId, username, user, action, time, 
                         )}
 
                         {isBuffering && !loadError && (
-                            <div className="absolute inset-0 z-[45] flex items-center justify-center bg-black/20 backdrop-blur-[2px]">
-                                <div className="flex flex-col items-center gap-4">
-                                    <div className="w-12 h-12 border-4 border-brand-red/20 border-t-brand-red rounded-full animate-spin" />
-                                    <span className="text-[10px] font-black text-white/50 uppercase tracking-[0.3em] animate-pulse">CARGANDO...</span>
-                                </div>
+                            <div className="absolute inset-0 z-[45] flex items-center justify-center pointer-events-none">
+                                <div className="w-9 h-9 border-2 border-white/20 border-t-brand-red rounded-full animate-spin" />
                             </div>
                         )}
 
@@ -1735,19 +1732,18 @@ const FeedPost = memo(function FeedPost({ postId, username, user, action, time, 
                         {isVideo ? (
                             <video
                                 ref={videoRef}
-                                src={isNearViewport ? image : undefined}
+                                src={image}
                                 poster={currentCoverUrl || undefined}
                                 data-feed-video="true"
                                 className="w-full h-full object-cover"
                                 loop
                                 playsInline
                                 muted={isMuted || !isVisible || (typeof document !== 'undefined' && document.hidden) || !!music_url}
-                                preload={isNearViewport ? "metadata" : "none"}
+                                preload={isNearViewport ? "auto" : "metadata"}
                                 onCanPlay={() => {
+                                    setIsBuffering(false);
                                     if (isVisible && videoRef.current) {
                                         videoRef.current.play().catch((err) => {
-                                            // Autoplay bloqueado por el navegador ≠ vídeo roto.
-                                            // Nunca mostramos el error fatal por esto: probamos en silencio.
                                             console.warn("[FeedPost] Video play blocked:", err?.name || err);
                                             if (videoRef.current && err?.name === 'NotAllowedError') {
                                                 videoRef.current.muted = true;

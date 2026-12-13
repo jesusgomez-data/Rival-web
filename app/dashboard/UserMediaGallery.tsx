@@ -83,9 +83,10 @@ function CarouselStrip({ urls }: { urls: string[] }) {
     );
 }
 
-function MediaCard({ item, isActive, globalMuted, onMuteChange }: {
+function MediaCard({ item, isActive, isNear, globalMuted, onMuteChange }: {
     item: any;
     isActive: boolean;
+    isNear: boolean;
     globalMuted: boolean;
     onMuteChange: (m: boolean) => void;
 }) {
@@ -122,13 +123,14 @@ function MediaCard({ item, isActive, globalMuted, onMuteChange }: {
     };
 
     return (
-        <div className="relative w-full h-screen snap-start snap-always flex-shrink-0 bg-black overflow-hidden">
+        <div className="relative w-full h-[100dvh] snap-start snap-always flex-shrink-0 bg-black overflow-hidden">
             {isVideo ? (
                 <>
                     <video
                         ref={videoRef}
                         key={item.uniqueId || item.id}
-                        src={item.media_url}
+                        src={isNear ? item.media_url : undefined}
+                        preload={isNear ? "auto" : "none"}
                         className="absolute inset-0 w-full h-full object-cover"
                         loop
                         playsInline
@@ -137,8 +139,8 @@ function MediaCard({ item, isActive, globalMuted, onMuteChange }: {
                         onPlay={() => setIsPlaying(true)}
                         onPause={() => setIsPlaying(false)}
                     />
-                    {/* Progress bar */}
-                    <div className="absolute top-0 left-0 right-0 h-0.5 bg-white/20 z-10">
+                    {/* Progress bar (safe-area aware) */}
+                    <div className="absolute top-[env(safe-area-inset-top)] left-0 right-0 h-[2.5px] bg-white/20 z-10">
                         <div className="h-full bg-brand-red" style={{ width: `${progress}%`, transition: 'width 0.1s linear' }} />
                     </div>
                     {/* Gradient overlay */}
@@ -384,13 +386,14 @@ export default function UserMediaGallery({ userId, limit }: { userId: string; li
                     {/* Snap-scroll reel container — same as VideoFeed */}
                     <div
                         ref={scrollContainerRef}
-                        className="w-full h-screen overflow-y-scroll snap-y snap-mandatory scrollbar-hide"
+                        className="w-full h-[100dvh] overflow-y-scroll snap-y snap-mandatory scrollbar-hide"
                     >
                         {mediaItems.map((item, index) => (
                             <MediaCard
                                 key={item.uniqueId || item.id}
                                 item={item}
                                 isActive={index === activeIndex}
+                                isNear={Math.abs(index - activeIndex) <= 1}
                                 globalMuted={globalMuted}
                                 onMuteChange={setGlobalMuted}
                             />

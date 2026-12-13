@@ -8,84 +8,64 @@ export async function getAthleteIdentityData(targetUserId: string) {
     try {
         const admin = createAdminClient();
 
-        // Fetch PRs safely
-        let prs: any[] = [];
-        try {
-            const { data } = await admin
-                .from('athlete_personal_records')
-                .select('*')
-                .eq('user_id', targetUserId)
-                .order('created_at', { ascending: false });
-            if (data) prs = data;
-        } catch (e) {
-            console.warn("athlete_personal_records table not ready:", e);
-        }
-
-        // Fetch Competition Results safely
-        let competitions: any[] = [];
-        try {
-            const { data } = await admin
-                .from('athlete_competition_results')
-                .select('*')
-                .eq('user_id', targetUserId)
-                .order('event_date', { ascending: false });
-            if (data) competitions = data;
-        } catch (e) {
-            console.warn("athlete_competition_results table not ready:", e);
-        }
-
-        // Fetch Gym Stamps safely
-        let gymStamps: any[] = [];
-        try {
-            const { data } = await admin
-                .from('athlete_gym_stamps')
-                .select('*')
-                .eq('user_id', targetUserId)
-                .order('created_at', { ascending: false });
-            if (data) gymStamps = data;
-        } catch (e) {
-            console.warn("athlete_gym_stamps table not ready:", e);
-        }
-
-        // Fetch Linked Professionals safely
-        let professionalLinks: any[] = [];
-        try {
-            const { data } = await admin
-                .from('athlete_professional_links')
-                .select(`
-                    id,
-                    role,
-                    status,
-                    linked_at,
-                    professional:professional_id (
+        // Run all 5 queries in parallel (was 5 sequential awaits — ~5x faster profile load)
+        const [prsRes, competitionsRes, gymStampsRes, profLinksRes, profileRes] = await Promise.all([
+            Promise.resolve(
+                admin
+                    .from('athlete_personal_records')
+                    .select('*')
+                    .eq('user_id', targetUserId)
+                    .order('created_at', { ascending: false })
+            ).catch(() => ({ data: null })),
+            Promise.resolve(
+                admin
+                    .from('athlete_competition_results')
+                    .select('*')
+                    .eq('user_id', targetUserId)
+                    .order('event_date', { ascending: false })
+            ).catch(() => ({ data: null })),
+            Promise.resolve(
+                admin
+                    .from('athlete_gym_stamps')
+                    .select('*')
+                    .eq('user_id', targetUserId)
+                    .order('created_at', { ascending: false })
+            ).catch(() => ({ data: null })),
+            Promise.resolve(
+                admin
+                    .from('athlete_professional_links')
+                    .select(`
                         id,
-                        full_name,
-                        username,
-                        avatar_url,
-                        account_type,
-                        main_sport,
-                        location
-                    )
-                `)
-                .eq('user_id', targetUserId)
-                .eq('status', 'active');
-            if (data) professionalLinks = data;
-        } catch (e) {
-            console.warn("athlete_professional_links table not ready:", e);
-        }
+                        role,
+                        status,
+                        linked_at,
+                        professional:professional_id (
+                            id,
+                            full_name,
+                            username,
+                            avatar_url,
+                            account_type,
+                            main_sport,
+                            location
+                        )
+                    `)
+                    .eq('user_id', targetUserId)
+                    .eq('status', 'active')
+            ).catch(() => ({ data: null })),
+            Promise.resolve(
+                admin
+                    .from('profiles')
+                    .select('id, gym_home, location, sports_modalities, athlete_level, primary_discipline, main_sport')
+                    .eq('id', targetUserId)
+                    .single()
+            ).catch(() => ({ data: null })),
+        ]);
 
-        // Fetch profile modalities & level directly with select('*')
-        let profile: any = null;
-        try {
-            const { data } = await admin
-                .from('profiles')
-                .select('*')
-                .eq('id', targetUserId)
-                .single();
-            profile = data;
-        } catch (e) {
-            console.warn("Error loading profile in identity data:", e);
-        }
+        const prs: any[] = prsRes?.data || [];
+        const competitions: any[] = competitionsRes?.data || [];
+        let gymStamps: any[] = gymStampsRes?.data || [];
+        const professionalLinks: any[] = profLinksRes?.data || [];
+        const profile: any = profileRes?.data || null;
 
         // If no gym stamps in table but profile has gym_home, create home box stamp
         if (gymStamps.length === 0 && profile?.gym_home) {

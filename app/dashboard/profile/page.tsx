@@ -366,8 +366,7 @@ export default function ProfilePage() {
 
             getUpcomingTrial().then(setUpcomingTrial).catch(() => {});
 
-            checkAndAwardBadges(data.id).catch((e) => console.warn("Error awarding badges:", e));
-            seedDemoGear(data.id).catch((e) => console.warn("Error seeding gear:", e));
+            // Non-blocking background identity data (badges & demo gear removed from hot path)
             getAthleteIdentityData(data.id).then(setIdentityData).catch((e) => console.warn("Error identity data:", e));
 
             getFollowCountsAction(data.id).then(({ followers, following }) => {
@@ -400,7 +399,8 @@ export default function ProfilePage() {
                         comments:comments(count)
                     `)
                     .eq('user_id', data.id)
-                    .order('created_at', { ascending: false }),
+                    .order('created_at', { ascending: false })
+                    .limit(15),
                 getUserOrganizations(),
                 getUserBadges(data.id),
                 getUserGear(data.id)
@@ -856,7 +856,7 @@ export default function ProfilePage() {
     );
 
     return (
-        <div className="max-w-7xl mx-auto pb-20 px-0 md:px-8 space-y-8 animate-fade-in">
+        <div className="max-w-7xl mx-auto pb-20 px-0 md:px-8 space-y-8">
 
             {/* ── Toast notification (RivalFit Sport HUD Style) ── */}
             {toast && (

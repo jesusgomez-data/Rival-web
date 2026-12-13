@@ -151,9 +151,19 @@ function NewUserHint() {
     );
 }
 
+// Isolated reader for ?type= so DashboardContent never suspends on route changes
+function SearchTypeReader({ onChange }: { onChange: (val: string | null) => void }) {
+    const sp = useSearchParams();
+    const typeVal = sp.get('type');
+    useEffect(() => {
+        onChange(typeVal);
+    }, [typeVal, onChange]);
+    return null;
+}
+
 function DashboardContent({ children }: { children: React.ReactNode }) {
     const pathname = usePathname();
-    const searchParams = useSearchParams();
+    const [currentTypeParam, setCurrentTypeParam] = useState<string | null>(null);
     const router = useRouter();
     const { theme, toggleTheme } = useTheme();
     const { language, setLanguage, t } = useLanguage();
@@ -435,23 +445,17 @@ function DashboardContent({ children }: { children: React.ReactNode }) {
         if (pathname?.startsWith('/dashboard/messages')) {
             setUnreadMessages(0);
             import("./notifications-actions").then(m => m.markMessageNotificationsAsRead());
-        } else {
-            getUnreadMessageCount().then(unread => {
-                setUnreadMessages(unread);
-            }).catch(() => { });
         }
     }, [pathname]);
 
-    // Polling fallback — runs every 20s when Realtime drops. Skipped while the
-    // tab is hidden so it doesn't stack extra session-refresh attempts against
-    // the middleware's own refresh while the user is away from the tab.
+    // Polling fallback — runs every 60s when Realtime drops. Skipped while hidden.
     useEffect(() => {
         const interval = setInterval(() => {
             if (document.hidden) return;
             if (!pathnameRef.current?.startsWith('/dashboard/messages')) {
                 getUnreadMessageCount().then(count => setUnreadMessages(count)).catch(() => { });
             }
-        }, 20000);
+        }, 60000);
         return () => clearInterval(interval);
     }, []);
 
@@ -635,9 +639,9 @@ function DashboardContent({ children }: { children: React.ReactNode }) {
                                 if (item.href.includes('?')) {
                                     const [basePath, query] = item.href.split('?');
                                     const urlParams = new URLSearchParams(query);
-                                    isActive = pathname === basePath && searchParams.get('type') === urlParams.get('type');
+                                    isActive = pathname === basePath && currentTypeParam === urlParams.get('type');
                                 } else if (pathname === '/dashboard/gyms') {
-                                    isActive = pathname === item.href && !searchParams.get('type');
+                                    isActive = pathname === item.href && !currentTypeParam;
                                 }
                                 return (
                                     <Link
@@ -893,9 +897,9 @@ function DashboardContent({ children }: { children: React.ReactNode }) {
                                         if (item.href.includes('?')) {
                                             const [basePath, query] = item.href.split('?');
                                             const urlParams = new URLSearchParams(query);
-                                            isActive = pathname === basePath && searchParams.get('type') === urlParams.get('type');
+                                            isActive = pathname === basePath && currentTypeParam === urlParams.get('type');
                                         } else if (pathname === '/dashboard/gyms') {
-                                            isActive = pathname === item.href && !searchParams.get('type');
+                                            isActive = pathname === item.href && !currentTypeParam;
                                         }
                                         return (
                                             <Link
@@ -963,16 +967,25 @@ function DashboardContent({ children }: { children: React.ReactNode }) {
                                 <LiveActivityTicker />
                             </div>
                         )}
-                        {children}
+                        <Suspense fallback={null}>
+                            <SearchTypeReader onChange={setCurrentTypeParam} />
+                        </Suspense>
+                        <Suspense fallback={
+                            <div className="py-20 flex items-center justify-center">
+                                <Loader2 className="w-6 h-6 text-brand-red animate-spin" />
+                            </div>
+                        }>
+                            {children}
+                        </Suspense>
                     </div>
                 </main>
             </div>
 
-            {/* Mobile Bottom Navigation - Placed outside the flex container to ensure standard viewport fixed layout */}
+            {/* Mobile Bottom Navigation - Solid bg on mobile (no heavy GPU backdrop-blur-2xl) */}
             {showMobileNav && (
                 <nav
                     className={clsx(
-                        "lg:hidden fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] bg-background/90 backdrop-blur-2xl border border-border py-3 px-6 z-[90] rounded-[2rem] shadow-2xl transition-transform duration-300 pb-3",
+                        "lg:hidden fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] bg-background/95 border border-border py-3 px-6 z-[90] rounded-[2rem] shadow-2xl transition-transform duration-300 pb-3",
                         showBottomNav ? "translate-y-0" : "translate-y-32"
                     )}
                 >
@@ -1140,11 +1153,9 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             <VideoProvider>
                 <StoryProvider>
                     <PresenceProvider>
-                        <Suspense fallback={<DashboardSuspenseFallback />}>
-                            <DashboardContent>
-                                {children}
-                            </DashboardContent>
-                        </Suspense>
+                        <DashboardContent>
+                            {children}
+                        </DashboardContent>
                     </PresenceProvider>
                 </StoryProvider>
             </VideoProvider>

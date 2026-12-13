@@ -234,10 +234,16 @@ function ReelItem({ post, isActive, isNear, onCommentOpen, onShare }: {
     const [videoLoading, setVideoLoading] = useState(true)
     const lastTapRef = useRef(0)
     const videoRef = useRef<HTMLVideoElement>(null)
+    const progressBarRef = useRef<HTMLDivElement>(null)
 
-    // Reset state when this reel goes inactive
+    // Check readyState when active instead of forcing spinner on buffered reels
     useEffect(() => {
-        if (!isActive) { setVideoPaused(false); setVideoLoading(true) }
+        if (!isActive) {
+            setVideoPaused(false)
+            if (progressBarRef.current) progressBarRef.current.style.transform = 'scaleX(0)'
+        } else if (videoRef.current && videoRef.current.readyState >= 3) {
+            setVideoLoading(false)
+        }
     }, [isActive])
 
     const handleTap = useCallback(() => {
@@ -296,11 +302,28 @@ function ReelItem({ post, isActive, isNear, onCommentOpen, onShare }: {
                 loop playsInline muted
                 preload={isNear ? "auto" : "none"}
                 onPlay={() => { setVideoLoading(false); setVideoPaused(false) }}
+                onPlaying={() => { setVideoLoading(false); setVideoPaused(false) }}
+                onCanPlay={() => setVideoLoading(false)}
+                onLoadedData={() => setVideoLoading(false)}
                 onPause={() => setVideoPaused(true)}
                 onWaiting={() => setVideoLoading(true)}
-                onCanPlayThrough={() => setVideoLoading(false)}
+                onTimeUpdate={(e) => {
+                    const v = e.currentTarget
+                    if (v.duration && progressBarRef.current) {
+                        progressBarRef.current.style.transform = `scaleX(${v.currentTime / v.duration})`
+                    }
+                }}
                 onClick={handleTap}
             />
+
+            {/* Sleek bottom playback progress bar (GPU scaleX, zero re-renders) */}
+            <div className="absolute inset-x-0 bottom-[env(safe-area-inset-bottom)] h-[2.5px] bg-white/15 z-30 pointer-events-none">
+                <div
+                    ref={progressBarRef}
+                    className="h-full w-full bg-brand-red origin-left"
+                    style={{ transform: 'scaleX(0)' }}
+                />
+            </div>
 
             {/* Spinner while buffering */}
             <AnimatePresence>
@@ -397,12 +420,15 @@ export default function VideoReelsViewer({ posts, startIndex, onClose }: VideoRe
     const containerRef = useRef<HTMLDivElement>(null)
     const itemRefs = useRef<(HTMLDivElement | null)[]>([])
 
-    // Silence feed videos while reels viewer is open
-    const { setIsMuted: setFeedMuted } = useVideo()
+    // Silence feed videos while reels viewer is open, restoring exact previous state on close
+    const { isMuted: feedIsMuted, setIsMuted: setFeedMuted } = useVideo()
+    const prevFeedMutedRef = useRef(feedIsMuted)
     useEffect(() => {
+        prevFeedMutedRef.current = feedIsMuted
         setFeedMuted(true)
-        return () => setFeedMuted(false)
-    }, [setFeedMuted])
+        return () => setFeedMuted(prevFeedMutedRef.current)
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [])
 
     // Lock body scroll
     useEffect(() => {
