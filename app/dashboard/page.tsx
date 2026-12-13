@@ -263,13 +263,12 @@ function CollapsibleCreatePost({ currentUser, avatarUrl, language, refresh }: { 
                     </button>
 
                     {/* Content type quick-pick row */}
-                    <div className="grid grid-cols-4 border-t border-border divide-x divide-border">
+                    <div className="flex border-t border-border divide-x divide-border">
                         {POST_ACTIONS.map(action => (
                             <button
                                 key={action.tab}
                                 onClick={() => {
                                     if (action.tab === 'story') {
-                                        // Scroll to story bar
                                         document.getElementById('story-bar')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
                                         window.dispatchEvent(new CustomEvent('open-story-creator'));
                                     } else {
@@ -278,11 +277,10 @@ function CollapsibleCreatePost({ currentUser, avatarUrl, language, refresh }: { 
                                         setTimeout(() => containerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80);
                                     }
                                 }}
-                                className="flex flex-col items-center gap-1 py-2 px-1 hover:bg-muted/50 transition-colors active:bg-muted"
+                                className="flex-1 flex items-center justify-center gap-1.5 py-2 px-1 hover:bg-muted/50 transition-colors active:bg-muted"
                             >
-                                <span className="text-base leading-none">{action.emoji}</span>
+                                <span className="text-sm leading-none">{action.emoji}</span>
                                 <span className={`text-[9px] font-black uppercase leading-none ${action.color}`}>{action.label}</span>
-                                <span className="text-[7px] text-muted-foreground/70 font-medium leading-none">{action.sub}</span>
                             </button>
                         ))}
                     </div>
