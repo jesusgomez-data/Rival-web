@@ -107,6 +107,41 @@ Solo quedan 5 plazas y ya estamos hablando con otros boxes de la zona. Si te int
         ctaLabel: 'Quiero ser centro fundador',
         ctaUrl: 'https://rivalfit.app/center-signup',
     },
+    {
+        id: 'invite-boxes-venezuela',
+        label: '🇻🇪 Invitación Boxes Venezuela — 2 meses gratis',
+        recommendedSegment: 'custom',
+        subject: '{{nombre}}, te regalamos 2 meses completos en RivalFit — sin costo, sin compromiso',
+        eyebrow: 'RIVALFIT · LANZAMIENTO VENEZUELA',
+        headline: 'La app que tu box necesitaba ya existe — y la pruebas gratis',
+        bodyText: `Hola {{nombre}},
+
+Somos el equipo de RivalFit y te escribimos porque estamos lanzando la plataforma en Venezuela y tu box fue de los primeros en llamarnos la atención.
+
+RivalFit es la app todo-en-uno para boxes y gimnasios funcionales: tus atletas la llevan en el bolsillo, tú la gestionas todo desde el panel.
+
+Lo que activa desde el primer día:
+
+🖥️ Box TV Arena — proyecta el WOD del día y el ranking en tiempo real en la TV de tu box. Nada de pizarras, nada de listas en papel. Tus atletas compiten en vivo durante cada clase.
+
+📱 App para tus atletas — reservan clase, registran sus marcas y siguen su progreso desde el móvil. Tú ves quién viene, quién falta y quién está mejorando.
+
+✅ Check-in con QR — un código en la puerta. Tus socios escanean al entrar. Fin del papel y los errores.
+
+📊 Panel de gestión — asistencia diaria, membresías activas, ingresos y retención en una sola pantalla.
+
+🤖 Programación mensual con IA — genera el programa completo del mes para tu box en segundos, con periodización real y 3 niveles de atleta.
+
+¿Qué te ofrecemos?
+
+2 meses de acceso Pro completo sin costo y sin tarjeta. Solo te pedimos que lo uses con tus atletas y nos cuentes cómo va.
+
+No hay letra pequeña. Si al final de los 2 meses decides quedarte, hablamos de un precio especial. Si no, no pasa nada — te quedas con todo lo que configuramos.
+
+¿Te interesa? Responde a este correo o escríbenos directamente y lo activamos esta semana.`,
+        ctaLabel: 'Activar mi box gratis',
+        ctaUrl: 'https://rivalfit.app/center-signup',
+    },
 ];
 
 const SEGMENT_META: Array<{
