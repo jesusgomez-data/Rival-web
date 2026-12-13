@@ -278,11 +278,11 @@ function CollapsibleCreatePost({ currentUser, avatarUrl, language, refresh }: { 
                                         setTimeout(() => containerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80);
                                     }
                                 }}
-                                className="flex flex-col items-center gap-1.5 py-3 px-2 hover:bg-muted/50 transition-colors active:bg-muted"
+                                className="flex flex-col items-center gap-1 py-2 px-1 hover:bg-muted/50 transition-colors active:bg-muted"
                             >
-                                <span className="text-xl leading-none">{action.emoji}</span>
-                                <span className={`text-[10px] font-black uppercase leading-none ${action.color}`}>{action.label}</span>
-                                <span className="text-[8px] text-muted-foreground font-medium leading-none">{action.sub}</span>
+                                <span className="text-base leading-none">{action.emoji}</span>
+                                <span className={`text-[9px] font-black uppercase leading-none ${action.color}`}>{action.label}</span>
+                                <span className="text-[7px] text-muted-foreground/70 font-medium leading-none">{action.sub}</span>
                             </button>
                         ))}
                     </div>
