@@ -621,10 +621,10 @@ function DashboardContent({ children }: { children: React.ReactNode }) {
                 {showSidebar && (
                     <aside className="hidden lg:flex flex-col w-64 border-r border-border bg-card/95 backdrop-blur-xl h-screen fixed left-0 top-0 z-50 shadow-[4px_0_30px_rgba(0,0,0,0.15)]">
                         <div className="p-6 flex items-center justify-between border-b border-border">
-                            <div className="flex items-center gap-3">
+                            <Link href="/dashboard" className="flex items-center gap-3 hover:opacity-85 transition-opacity">
                                 <Image src="/logo.svg" alt="Rival Logo" width={32} height={32} className="w-8 h-8" />
                                 <span className="font-heading font-bold text-2xl tracking-tight text-foreground uppercase italic">RIVAL</span>
-                            </div>
+                            </Link>
                         </div>
 
                         <nav className="flex-1 px-4 py-4 space-y-1 overflow-y-auto">
@@ -815,10 +815,14 @@ function DashboardContent({ children }: { children: React.ReactNode }) {
                             <div style={{ height: 'max(12px, env(safe-area-inset-top))' }} className="w-full bg-background" />
                             <div className="h-20 flex items-center justify-between px-6">
                                 <div className="flex items-center gap-4">
-                                    <div className="flex items-center gap-2">
+                                    <Link
+                                        href="/dashboard"
+                                        onClick={() => { setIsMenuOpen(false); setShowMobileSearch(false); }}
+                                        className="flex items-center gap-2 hover:opacity-85 transition-opacity"
+                                    >
                                         <Image src="/logo.svg" alt="Rival Logo" width={28} height={28} className="w-7 h-7" />
                                         <span className="font-heading font-bold text-xl text-foreground uppercase italic tracking-tight">RIVAL</span>
-                                    </div>
+                                    </Link>
 
                                     {/* Icons moved next to logo */}
                                     <div className="flex items-center gap-1 ml-2 pl-3">

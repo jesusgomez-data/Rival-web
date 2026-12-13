@@ -2013,8 +2013,8 @@ export default function ProfilePage() {
             {showQrModal && (() => {
                 const profileSlug = profile?.username || profile?.id || '';
                 const publicProfileUrl = typeof window !== 'undefined'
-                    ? `${window.location.origin}/dashboard/profile/${encodeURIComponent(profileSlug)}`
-                    : `https://rivalfit.app/dashboard/profile/${encodeURIComponent(profileSlug)}`;
+                    ? `${window.location.origin}/u/${encodeURIComponent(profileSlug)}`
+                    : `https://rivalfit.app/u/${encodeURIComponent(profileSlug)}`;
 
                 const handleDownloadQr = () => {
                     const dataUrl = qrDataUrlRef.current;

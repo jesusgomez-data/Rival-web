@@ -112,32 +112,33 @@ export default function LinkedProfessionalsCard({
     };
 
     return (
-        <div className="space-y-6">
+        <div className="space-y-5">
             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                 <div>
-                    <h3 className="text-xl font-extrabold text-white flex items-center gap-2">
-                        <HeartHandshake className="w-5 h-5 text-emerald-400" />
-                        Staff Técnico & Profesionales Vinculados
+                    <h3 className="text-lg font-outfit font-black text-foreground italic uppercase tracking-tight flex items-center gap-2">
+                        <HeartHandshake className="w-4 h-4 text-brand-red" />
+                        Mi Coach y Profesionales
                     </h3>
-                    <p className="text-xs text-slate-400">
-                        Equipo de entrenadores, nutricionistas y fisioterapeutas que supervisan tu rendimiento.
+                    <p className="text-xs text-muted-foreground mt-0.5">
+                        Entrenadores, nutricionistas o fisioterapeutas vinculados a tu perfil.
                     </p>
                 </div>
 
                 {isOwner && (
                     <button
+                        type="button"
                         onClick={() => setIsAddModalOpen(true)}
-                        className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-red-600 to-rose-700 hover:from-red-500 hover:to-rose-600 text-white font-black text-xs uppercase tracking-widest shadow-[0_0_20px_rgba(220,38,38,0.35)] border border-red-500/40 flex items-center gap-2 transition-all cursor-pointer active:scale-95"
+                        className="px-3.5 py-2 rounded-lg bg-brand-red hover:bg-red-700 text-white font-mono font-bold text-[10px] uppercase tracking-widest flex items-center gap-1.5 transition-colors cursor-pointer active:scale-95"
                     >
-                        <Plus className="w-4 h-4" />
-                        + VINCULAR PROFESIONAL
+                        <Plus className="w-3.5 h-3.5" />
+                        Vincular Profesional
                     </button>
                 )}
             </div>
 
             {/* Grid of Linked Professionals */}
             {pros.length > 0 ? (
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
                     {pros.map((p) => {
                         const roleObj = ROLE_LABELS[p.role] || { label: p.role, color: 'from-slate-600 to-slate-800' };
                         return (
@@ -145,10 +146,10 @@ export default function LinkedProfessionalsCard({
                                 key={p.id}
                                 initial={{ opacity: 0, y: 10 }}
                                 animate={{ opacity: 1, y: 0 }}
-                                className="bg-slate-900/90 border border-slate-800/90 hover:border-emerald-500/40 rounded-2xl p-4 shadow-lg transition-all flex flex-col justify-between space-y-4"
+                                className="bg-card border border-border hover:border-foreground/25 border-l-2 border-l-brand-red rounded-xl p-4 transition-colors flex flex-col justify-between space-y-4"
                             >
                                 <div className="flex items-center gap-3">
-                                    <div className="w-12 h-12 rounded-full overflow-hidden relative bg-slate-800 border-2 border-slate-700 shrink-0">
+                                    <div className="w-11 h-11 rounded-lg overflow-hidden relative bg-muted border border-border shrink-0">
                                         {p.professional?.avatar_url ? (
                                             <Image
                                                 src={p.professional.avatar_url}
@@ -157,40 +158,41 @@ export default function LinkedProfessionalsCard({
                                                 className="object-cover"
                                             />
                                         ) : (
-                                            <div className="w-full h-full flex items-center justify-center font-bold text-slate-300">
+                                            <div className="w-full h-full flex items-center justify-center font-bold text-foreground">
                                                 {(p.professional?.full_name || 'P')[0]}
                                             </div>
                                         )}
                                     </div>
 
                                     <div className="flex-1 min-w-0">
-                                        <span className={`inline-block px-2 py-0.5 rounded-md text-[10px] font-extrabold text-white bg-gradient-to-r ${roleObj.color} uppercase tracking-wider mb-1`}>
+                                        <span className="text-[9px] font-mono font-bold text-brand-red uppercase tracking-[0.14em] block">
                                             {roleObj.label}
                                         </span>
-                                        <h4 className="text-sm font-bold text-white truncate">
+                                        <h4 className="text-sm font-heading font-bold text-foreground truncate">
                                             {p.professional?.full_name || 'Profesional'}
                                         </h4>
-                                        <p className="text-xs text-slate-400 truncate">
+                                        <p className="text-xs font-mono text-muted-foreground truncate">
                                             @{p.professional?.username || 'usuario'}
                                         </p>
                                     </div>
                                 </div>
 
-                                <div className="flex items-center justify-between border-t border-slate-800 pt-3 text-xs">
+                                <div className="flex items-center justify-between border-t border-border/60 pt-2.5 text-xs">
                                     <Link
                                         href={`/dashboard/profile/${p.professional?.username}`}
-                                        className="text-emerald-400 hover:text-emerald-300 font-semibold flex items-center gap-1"
+                                        className="text-foreground hover:text-brand-red font-mono font-bold text-[10px] uppercase tracking-wider flex items-center gap-1 transition-colors"
                                     >
                                         Ver Perfil <ExternalLink className="w-3 h-3" />
                                     </Link>
 
                                     {isOwner && (
                                         <button
+                                            type="button"
                                             onClick={() => handleUnlink(p.id)}
-                                            className="text-slate-500 hover:text-red-400 p-1"
+                                            className="text-muted-foreground hover:text-red-500 p-1 transition-colors cursor-pointer"
                                             title="Desvincular profesional"
                                         >
-                                            <Trash2 className="w-4 h-4" />
+                                            <Trash2 className="w-3.5 h-3.5" />
                                         </button>
                                     )}
                                 </div>
@@ -199,7 +201,7 @@ export default function LinkedProfessionalsCard({
                     })}
                 </div>
             ) : (
-                <div className="text-center py-12 bg-slate-900/50 rounded-2xl border border-slate-800 text-slate-500 text-sm">
+                <div className="text-center py-10 bg-card rounded-xl border border-dashed border-border text-muted-foreground text-xs font-medium">
                     No tienes entrenadores ni profesionales vinculados aún.
                 </div>
             )}
