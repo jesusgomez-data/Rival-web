@@ -44,7 +44,7 @@ const OFFICIAL_TEMPLATES: EmailTemplate[] = [
         headline: 'Hola {{nombre}}, hemos renovado RivalFit por completo',
         bodyText: `RivalFit vuelve con una versión completamente renovada. Durante las últimas semanas hemos reconstruido y pulido toda la experiencia para que lleves tu rendimiento al siguiente nivel.\n\nQué tienes disponible desde hoy en tu cuenta:\n• Coach Online Virtual con IA entrenado para resolver dudas de programación, técnica, nutrición y recuperación.\n• Mis Marcas renovada con cálculo automático de 1RM y tabla de porcentajes.\n• Calendario de próximas competiciones multideporte (CrossFit, HYROX, Running, Triatlón, Pádel y más).\n• Directorio actualizado de Centros y Profesionales verificados.\n\nEntra ahora con tu cuenta habitual, registra tus marcas y descubre todo lo nuevo.`,
         ctaLabel: 'Entrar a RivalFit',
-        ctaUrl: 'https://rivalfit.app/dashboard',
+        ctaUrl: 'https://rivalfit.app/dashboard?welcome=2026',
     },
     {
         id: 'relaunch-centers',

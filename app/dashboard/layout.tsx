@@ -58,6 +58,7 @@ const SupportModal = dynamic(() => import("./gyms/SupportModal"), { ssr: false, 
 const AnalyticsTracker = dynamic(() => import("./admin/AnalyticsTracker"), { ssr: false, loading: () => null });
 const DebugConsole = dynamic(() => import("@/components/DebugConsole"), { ssr: false, loading: () => null });
 const LiveActivityTicker = dynamic(() => import("@/components/LiveActivityTicker"), { ssr: false, loading: () => null });
+const WelcomeBackShowcase = dynamic(() => import("@/components/WelcomeBackShowcase"), { ssr: false, loading: () => null });
 
 // ── Black Screen Fix for Capacitor/PWA ───────────────────────────────────────
 // When the app is minimized on Android/iOS and the WebView is resumed after a 
@@ -1109,6 +1110,12 @@ function DashboardContent({ children }: { children: React.ReactNode }) {
                     </div>
                 </div>
             )}
+
+            <WelcomeBackShowcase
+                userId={profile?.id}
+                firstName={profile?.full_name}
+                userCreatedAt={profile?.created_at}
+            />
         </>
     );
 }
