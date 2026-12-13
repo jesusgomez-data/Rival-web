@@ -34,6 +34,7 @@ import LinkedProfessionalsCard from "./LinkedProfessionalsCard";
 import GymPassportStamps from "./GymPassportStamps";
 import { getAthleteIdentityData, updateSportsModalitiesAndLevel } from "./identity-actions";
 import FeedPost from "../FeedPost";
+import QrCodeImage from "@/components/QrCodeImage";
 
 const ATHLETE_LEVELS_MAP = [
     { level: "Amateur", label: "Amateur / Iniciación", color: "from-blue-500 to-indigo-600" },
@@ -60,6 +61,7 @@ export default function ProfilePage() {
     const [identityTab, setIdentityTab] = useState<'activity' | 'gallery' | 'prs' | 'competitions' | 'affiliations' | 'settings'>('activity');
     const [isEditingIdModal, setIsEditingIdModal] = useState(false);
     const [showQrModal, setShowQrModal] = useState(false);
+    const qrDataUrlRef = useRef<string>("");
     const [editingModalities, setEditingModalities] = useState<string[]>([]);
     const [editingLevel, setEditingLevel] = useState<string>('Rx');
     const [editingDiscipline, setEditingDiscipline] = useState<string>('Functional Fitness');
@@ -2007,30 +2009,26 @@ export default function ProfilePage() {
                 </div>
             )}
 
-            {/* ── MODAL: QR ATHLETE PASS (100% Scannable High-Contrast + Copy + Download) ── */}
+            {/* ── MODAL: QR ATHLETE PASS (100% Local Scannable High-Contrast + Copy + Download) ── */}
             {showQrModal && (() => {
                 const profileSlug = profile?.username || profile?.id || '';
                 const publicProfileUrl = typeof window !== 'undefined'
                     ? `${window.location.origin}/dashboard/profile/${encodeURIComponent(profileSlug)}`
                     : `https://rivalfit.app/dashboard/profile/${encodeURIComponent(profileSlug)}`;
-                const qrImageUrl = `https://api.qrserver.com/v1/create-qr-code/?data=${encodeURIComponent(publicProfileUrl)}&size=320x320&ecc=H&margin=12&color=09090b&bgcolor=ffffff`;
 
-                const handleDownloadQr = async () => {
-                    try {
-                        const res = await fetch(qrImageUrl);
-                        const blob = await res.blob();
-                        const blobUrl = URL.createObjectURL(blob);
-                        const a = document.createElement('a');
-                        a.href = blobUrl;
-                        a.download = `rivalfit-qr-${profileSlug || 'atleta'}.png`;
-                        document.body.appendChild(a);
-                        a.click();
-                        a.remove();
-                        URL.revokeObjectURL(blobUrl);
-                        showToast('success', 'QR Pass descargado ✓');
-                    } catch {
-                        window.open(qrImageUrl, '_blank');
+                const handleDownloadQr = () => {
+                    const dataUrl = qrDataUrlRef.current;
+                    if (!dataUrl) {
+                        showToast('error', 'Espera un segundo a que se genere el QR');
+                        return;
                     }
+                    const a = document.createElement('a');
+                    a.href = dataUrl;
+                    a.download = `rivalfit-qr-${profileSlug || 'atleta'}.png`;
+                    document.body.appendChild(a);
+                    a.click();
+                    a.remove();
+                    showToast('success', 'QR Pass descargado ✓');
                 };
 
                 const handleShareQr = async () => {
@@ -2071,13 +2069,14 @@ export default function ProfilePage() {
                                 </button>
                             </div>
 
-                            {/* High-contrast white quiet-zone QR — scans reliably on all phones & gym check-in readers */}
+                            {/* 100% locally generated high-contrast QR (zero external API / CSP issues) */}
                             <div className="p-3.5 bg-white rounded-xl border border-border shadow-inner mx-auto inline-block">
-                                {/* eslint-disable-next-line @next/next/no-img-element */}
-                                <img
-                                    src={qrImageUrl}
+                                <QrCodeImage
+                                    value={publicProfileUrl}
+                                    size={320}
                                     alt={`Código QR de ${profile?.full_name || 'Atleta'}`}
                                     className="w-52 h-52 block"
+                                    onDataUrl={(url) => { qrDataUrlRef.current = url; }}
                                 />
                             </div>
 
