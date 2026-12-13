@@ -16,7 +16,7 @@ create table if not exists feed_items (
 
 -- Unique on title + date to avoid duplicates on re-runs
 create unique index if not exists feed_items_title_date_idx
-  on feed_items (lower(title), date_trunc('day', published_at));
+  on feed_items (lower(title), (published_at AT TIME ZONE 'UTC')::date);
 
 -- RLS: anyone authenticated can read; only service role can write
 alter table feed_items enable row level security;
