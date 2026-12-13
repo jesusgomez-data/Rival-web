@@ -441,6 +441,14 @@ function DashboardContent({ children }: { children: React.ReactNode }) {
         };
     }, [supabase]);
 
+    // Lock body scroll when mobile hamburger menu is open so underlying pages/messages don't scroll
+    useEffect(() => {
+        if (!isMenuOpen) return;
+        const prev = document.body.style.overflow;
+        document.body.style.overflow = 'hidden';
+        return () => { document.body.style.overflow = prev; };
+    }, [isMenuOpen]);
+
     useEffect(() => {
         if (pathname?.startsWith('/dashboard/messages')) {
             setUnreadMessages(0);
@@ -816,7 +824,7 @@ function DashboardContent({ children }: { children: React.ReactNode }) {
                 <main className={clsx("flex-1 min-w-0 min-h-screen relative bg-background overflow-x-clip transition-all duration-300", showSidebar && "lg:ml-64")}>
                     {/* Mobile Header Bar */}
                     {showMobileNav && (
-                        <div className="lg:hidden flex flex-col sticky top-0 bg-background z-[1000]">
+                        <div className="lg:hidden flex flex-col sticky top-0 bg-background z-[1030]">
                             <div style={{ height: 'max(12px, env(safe-area-inset-top))' }} className="w-full bg-background" />
                             <div className="h-20 flex items-center justify-between px-6">
                                 <div className="flex items-center gap-4">
@@ -884,7 +892,7 @@ function DashboardContent({ children }: { children: React.ReactNode }) {
                     {isMenuOpen && showMobileNav && (
                         <div
                             style={{ top: 'calc(80px + max(12px, env(safe-area-inset-top)))' }}
-                            className="fixed inset-x-0 bottom-0 bg-background z-[999] lg:hidden overflow-y-auto pb-32 animate-in fade-in slide-in-from-right-4 duration-300"
+                            className="fixed inset-x-0 bottom-0 bg-background z-[1020] lg:hidden overflow-y-auto overscroll-contain pb-32"
                         >
                             <div className="p-6 space-y-8">
                                 {/* Profile Summary Removed by User Request */}
@@ -962,7 +970,7 @@ function DashboardContent({ children }: { children: React.ReactNode }) {
                                 </div>
                             </header>
                         )}
-                        {showMobileNav && (
+                        {showMobileNav && !pathname?.startsWith('/dashboard/messages') && (
                             <div className="mb-6 px-3 sm:px-0">
                                 <LiveActivityTicker />
                             </div>

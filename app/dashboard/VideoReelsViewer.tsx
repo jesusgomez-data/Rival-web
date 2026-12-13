@@ -8,6 +8,7 @@ import Image from 'next/image'
 import { createClient } from '@/utils/supabase/client'
 import { createPortal } from 'react-dom'
 import { useVideo } from './VideoContext'
+import { pauseAllMedia } from '@/lib/media-singleton'
 import { getComments, addComment, toggleCommentLike, toggleLike } from './explore/actions'
 import { rememberLikeState } from './explore/LikeButton'
 import { clsx } from 'clsx'
@@ -401,6 +402,7 @@ function ReelItem({ post, isActive, isNear, onCommentOpen, onShare }: {
 
 // ── Helper: play video, fallback muted if autoplay blocked ────────────────────
 function playVideo(v: HTMLVideoElement, muted: boolean) {
+    pauseAllMedia(v)
     v.muted = muted
     const p = v.play()
     if (!p) return

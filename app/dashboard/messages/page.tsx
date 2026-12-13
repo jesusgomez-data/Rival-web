@@ -340,27 +340,30 @@ function MessagesContent() {
         </div>
 
         {/* ── Mobile layout ── */}
-        <div className="flex md:hidden flex-col h-[calc(100dvh-80px)] bg-background text-foreground overflow-hidden">
-            {/* Contact list */}
-            <div className={clsx("flex-1 flex flex-col overflow-hidden", !isMobileListVisible && 'hidden')}>
+        <div
+            className="flex md:hidden flex-col bg-background text-foreground overflow-hidden"
+            style={{ height: 'calc(100dvh - 80px - max(12px, env(safe-area-inset-top)))' }}
+        >
+            {/* Contact list — padded for floating bottom nav so last chat is always reachable */}
+            <div className={clsx("flex-1 min-h-0 flex flex-col overflow-hidden pb-[calc(5.25rem+env(safe-area-inset-bottom))]", !isMobileListVisible && 'hidden')}>
                 <ChatList conversations={filteredConversations} activeId={activeConversationId}
                     onSelect={handleSelectConversation} onSearch={setSearchQuery}
                     onNewChat={() => setIsNewChatModalOpen(true)} onNewGroup={() => setIsGroupModalOpen(true)}
                     myProfile={myProfile} />
             </div>
 
-            {/* Full-screen chat — covers EVERYTHING on mobile */}
+            {/* Full-screen chat — clean z-[1050] above mobile header, locked 100dvh scroll */}
             <AnimatePresence>
             {!isMobileListVisible && (
                 <motion.div
                     initial={{ x: '100%' }}
                     animate={{ x: 0 }}
                     exit={{ x: '100%' }}
-                    transition={{ type: 'tween', duration: 0.22 }}
-                    className="fixed inset-0 z-[9999] flex flex-col bg-background text-foreground"
+                    transition={{ type: 'tween', duration: 0.2 }}
+                    className="fixed inset-0 h-[100dvh] z-[1050] flex flex-col bg-background text-foreground overscroll-none"
                     style={{ paddingTop: 'env(safe-area-inset-top)', paddingBottom: 'env(safe-area-inset-bottom)' }}
                 >
-            <div className="flex-1 flex flex-col overflow-hidden relative">
+            <div className="flex-1 min-h-0 flex flex-col overflow-hidden relative">
                 <ChatWindow
                     messages={messages}
                     otherPerson={otherPerson}

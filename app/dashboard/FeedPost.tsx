@@ -25,6 +25,7 @@ import { useStories } from "./stories/StoryContext";
 import MentionText from "@/components/MentionText";
 import MentionInput from "@/components/MentionInput";
 import { useVideo } from "./VideoContext";
+import { pauseAllMedia } from "@/lib/media-singleton";
 import VerifiedBadge from "@/components/VerifiedBadge";
 import { fetchWodCompletion } from "@/lib/wod-completion-cache";
 import { fetchWodCompletionsCount } from "@/lib/wod-leaderboard-count-cache";
@@ -906,6 +907,8 @@ const FeedPost = memo(function FeedPost({ postId, username, user, action, time, 
     const videoRef = useRef<HTMLVideoElement>(null);
     const videoContainerRef = useRef<HTMLDivElement>(null);
     const videoRetryRef = useRef(0);
+    const userPausedRef = useRef(false);
+    const [isUserPaused, setIsUserPaused] = useState(false);
     const tapTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const [showHeartBurst, setShowHeartBurst] = useState(false);
     const { isMuted, toggleMute, setLastActiveVideoId, setIsMuted } = useVideo();
@@ -995,18 +998,18 @@ const FeedPost = memo(function FeedPost({ postId, username, user, action, time, 
             if (!video) return;
 
             if (entry.isIntersecting) {
-                // ▶ Pause every other feed video via direct DOM query.
-                // No registration/unregistration needed — always finds every video.
-                document.querySelectorAll<HTMLVideoElement>('video[data-feed-video]')
-                    .forEach(v => { if (v !== video && !v.paused) v.pause(); });
-
                 setIsVisible(true);
-                setIsBuffering(true);
+                // Do not auto-play if user explicitly paused OR if a fullscreen modal/story/reel is open
+                if (userPausedRef.current || document.body.style.overflow === 'hidden') return;
+                pauseAllMedia(video);
+                setIsBuffering(video.readyState < 3);
                 setLastActiveVideoId(postId);
                 video.play().catch(() => {});
             } else {
-                // ◼ This video left the viewport — stop it
+                // This video left the viewport — stop it and reset manual pause for next scroll-in
                 setIsVisible(false);
+                userPausedRef.current = false;
+                setIsUserPaused(false);
                 if (!video.paused) video.pause();
             }
         }, { threshold: 0.5 });
@@ -1618,18 +1621,23 @@ const FeedPost = memo(function FeedPost({ postId, username, user, action, time, 
                             tapTimerRef.current = setTimeout(() => {
                                 tapTimerRef.current = null;
                                 if (isVideo) {
-                                    // Tap → play/pause; show brief overlay
+                                    // Tap → toggle play/pause cleanly with persistent paused state
                                     const video = videoRef.current;
                                     if (!video) return;
                                     if (video.paused) {
+                                        userPausedRef.current = false;
+                                        setIsUserPaused(false);
+                                        pauseAllMedia(video);
                                         video.play().catch(() => {});
                                         setShowPlayPauseHint('play');
                                     } else {
+                                        userPausedRef.current = true;
+                                        setIsUserPaused(true);
                                         video.pause();
                                         setShowPlayPauseHint('pause');
                                     }
                                     if (playPauseHintTimer.current) clearTimeout(playPauseHintTimer.current);
-                                    playPauseHintTimer.current = setTimeout(() => setShowPlayPauseHint(null), 700);
+                                    playPauseHintTimer.current = setTimeout(() => setShowPlayPauseHint(null), 650);
                                 } else {
                                     setIsLightboxOpen(true);
                                 }
@@ -1647,6 +1655,15 @@ const FeedPost = memo(function FeedPost({ postId, username, user, action, time, 
                                 />
                             </div>
                         )}
+                        {/* Persistent Play indicator when paused by user */}
+                        {isVideo && isUserPaused && !showPlayPauseHint && !loadError && (
+                            <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-30 bg-black/20">
+                                <div className="w-16 h-16 rounded-full bg-black/70 border border-white/25 flex items-center justify-center shadow-2xl">
+                                    <Play className="w-7 h-7 text-white fill-white ml-0.5" />
+                                </div>
+                            </div>
+                        )}
+
                         {/* Play/pause tap feedback */}
                         {isVideo && showPlayPauseHint && (
                             <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-30">
@@ -1666,23 +1683,52 @@ const FeedPost = memo(function FeedPost({ postId, username, user, action, time, 
                             </div>
                         )}
 
-                        {/* Mute/unmute + expand buttons */}
+                        {/* Play/Pause + Mute/unmute + expand buttons */}
                         {isVideo && (
                             <div className="absolute bottom-5 left-0 right-0 flex items-center justify-between px-4 z-40">
+                                <div className="flex items-center gap-2">
+                                    <button
+                                        type="button"
+                                        onClick={(e) => {
+                                            e.stopPropagation();
+                                            const v = videoRef.current;
+                                            if (!v) return;
+                                            if (v.paused) {
+                                                userPausedRef.current = false;
+                                                setIsUserPaused(false);
+                                                pauseAllMedia(v);
+                                                v.play().catch(() => {});
+                                            } else {
+                                                userPausedRef.current = true;
+                                                setIsUserPaused(true);
+                                                v.pause();
+                                            }
+                                        }}
+                                        aria-label={isUserPaused ? 'Reproducir vídeo' : 'Pausar vídeo'}
+                                        className="w-9 h-9 rounded-full bg-black/60 hover:bg-black/80 flex items-center justify-center text-white border border-white/15 transition-all active:scale-90 cursor-pointer"
+                                    >
+                                        {isUserPaused ? <Play className="w-4 h-4 fill-white ml-0.5" /> : <Pause className="w-4 h-4 fill-white" />}
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={(e) => { e.stopPropagation(); toggleMute(); setLastActiveVideoId(postId); }}
+                                        aria-label={isMuted ? 'Activar sonido' : 'Silenciar'}
+                                        className="w-9 h-9 rounded-full bg-black/60 hover:bg-black/80 flex items-center justify-center text-white border border-white/15 transition-all active:scale-90 cursor-pointer"
+                                    >
+                                        {isMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4 text-brand-red" />}
+                                    </button>
+                                </div>
                                 <button
-                                    onClick={(e) => { e.stopPropagation(); toggleMute(); setLastActiveVideoId(postId); }}
-                                    className="w-9 h-9 rounded-full bg-black/50 hover:bg-black/70 backdrop-blur-md flex items-center justify-center text-white border border-white/10 transition-all active:scale-90"
-                                >
-                                    {isMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4 text-brand-red" />}
-                                </button>
-                                <button
+                                    type="button"
                                     onClick={(e) => {
                                         e.stopPropagation();
+                                        pauseAllMedia(null);
                                         window.dispatchEvent(new CustomEvent('open-reels', {
                                             detail: { postId, src: image, username: username || user, userFullName: user, avatar, caption: currentCaption, initialLikes, hasLikedInitial, commentsCount: initialCommentsCount, currentUserId, authorId }
                                         }));
                                     }}
-                                    className="w-9 h-9 rounded-full bg-black/50 hover:bg-black/70 backdrop-blur-md flex items-center justify-center text-white border border-white/10 transition-all active:scale-90"
+                                    aria-label="Pantalla completa"
+                                    className="w-9 h-9 rounded-full bg-black/60 hover:bg-black/80 flex items-center justify-center text-white border border-white/15 transition-all active:scale-90 cursor-pointer"
                                 >
                                     <Maximize2 className="w-4 h-4" />
                                 </button>
@@ -1742,7 +1788,8 @@ const FeedPost = memo(function FeedPost({ postId, username, user, action, time, 
                                 preload={isNearViewport ? "auto" : "metadata"}
                                 onCanPlay={() => {
                                     setIsBuffering(false);
-                                    if (isVisible && videoRef.current) {
+                                    if (isVisible && !userPausedRef.current && document.body.style.overflow !== 'hidden' && videoRef.current) {
+                                        pauseAllMedia(videoRef.current);
                                         videoRef.current.play().catch((err) => {
                                             console.warn("[FeedPost] Video play blocked:", err?.name || err);
                                             if (videoRef.current && err?.name === 'NotAllowedError') {
@@ -1755,6 +1802,7 @@ const FeedPost = memo(function FeedPost({ postId, username, user, action, time, 
                                 }}
                                 onLoadStart={() => setIsBuffering(true)}
                                 onWaiting={() => setIsBuffering(true)}
+                                onPlay={(e) => pauseAllMedia(e.currentTarget)}
                                 onPlaying={() => { setIsBuffering(false); setIsActuallyPlaying(true); setLoadError(false); videoRetryRef.current = 0; }}
                                 onPause={() => setIsActuallyPlaying(false)}
                                 onEnded={() => setIsActuallyPlaying(false)}

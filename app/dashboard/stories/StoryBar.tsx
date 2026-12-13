@@ -12,6 +12,7 @@ import { Trophy, Activity } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useStories } from './StoryContext'
 import { useVideo } from '../VideoContext'
+import { pauseAllMedia } from '@/lib/media-singleton'
 import { motion, AnimatePresence } from 'framer-motion'
 import MusicPicker from '../MusicPicker'
 import { MusicTrack } from '../MusicPicker'
@@ -1161,13 +1162,14 @@ export default function StoryBar({ currentUser, hideBar = false }: { currentUser
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [selectedUserIndex, activeStoryIndex]);
 
-    // Lock body scroll while story viewer is open on mobile
+    // Lock body scroll & pause ALL background feed videos/audio immediately when story viewer opens
     useEffect(() => {
         if (selectedUserIndex === null) return;
+        pauseAllMedia(storyVideoRef.current);
         const prev = document.body.style.overflow;
         document.body.style.overflow = 'hidden';
         return () => { document.body.style.overflow = prev; };
-    }, [selectedUserIndex]);
+    }, [selectedUserIndex, activeStoryIndex]);
 
     // Story Progression Logic (driven by dynamic timer for images/PRs, or video element for videos)
     useEffect(() => {
@@ -2326,6 +2328,7 @@ export default function StoryBar({ currentUser, hideBar = false }: { currentUser
                                     }}
                                     onLoadedData={() => setIsStoryMediaLoading(false)}
                                     onPlay={(e) => {
+                                        pauseAllMedia(e.currentTarget);
                                         if (isPaused) e.currentTarget.pause();
                                     }}
                                     onPlaying={() => setIsStoryMediaLoading(false)}
