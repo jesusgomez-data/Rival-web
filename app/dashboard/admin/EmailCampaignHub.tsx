@@ -114,29 +114,21 @@ Solo quedan 5 plazas y ya estamos hablando con otros boxes de la zona. Si te int
         subject: 'Tu box, 2 meses gratis en RivalFit — sin costo, sin tarjeta',
         eyebrow: 'RIVALFIT · VENEZUELA 2026',
         headline: 'La plataforma que tu box necesitaba ya existe — 2 meses gratis',
-        bodyText: `Somos el equipo de RivalFit, la app todo-en-uno para boxes y gimnasios funcionales en Venezuela.
+        bodyText: `Somos el equipo de RivalFit — la app todo-en-uno para boxes en Venezuela.
 
-Estamos lanzando y seleccionamos 10 centros de Venezuela para ser de los primeros en activarla — sin costo y sin compromiso.
+Seleccionamos 10 centros para probarla gratis 2 meses, sin tarjeta y sin compromiso.
 
-Lo que tiene tu box desde el primer día:
+Lo que activa tu box desde el día 1:
 
-🖥️ Box TV Arena — proyecta el WOD del día y el ranking en tiempo real en la pantalla de tu box. Tus atletas compiten en vivo durante cada clase. Se acabaron las pizarras y las listas en papel.
+📱 App para atletas — reservas, marcas personales y progreso desde el móvil
+🖥️ Box TV Arena — WOD del día y ranking en vivo en la pantalla de tu box
+✅ Check-in QR — tus socios escanean al entrar, sin papel
+📊 Panel de gestión — asistencia, membresías e ingresos en una sola pantalla
+🤖 Programación mensual con IA — el programa completo del mes en segundos
 
-📱 App para tus atletas — reservan clase, registran sus marcas personales y ven su progreso desde el móvil. Tú ves quién asiste, quién falta y quién está mejorando semana a semana.
+Solo te pedimos que lo uses con tus atletas y nos cuentes cómo va. Si al final decides quedarte, precio especial de por vida.
 
-✅ Check-in con QR — un código en la puerta del box. Tus socios escanean al entrar. Sin papel, sin errores, sin demoras.
-
-📊 Panel de gestión — asistencia, membresías, ingresos y retención en una sola pantalla limpia.
-
-🤖 Programación mensual con IA — genera el programa completo del mes para tu box en segundos, con periodización real y 3 niveles de atleta.
-
-¿Qué te ofrecemos?
-
-2 meses de acceso Pro completo, sin costo y sin tarjeta. Solo te pedimos que lo uses con tus atletas y nos cuentes cómo va — tu feedback nos ayuda a perfeccionar la plataforma antes del lanzamiento oficial.
-
-Si al final de los 2 meses decides quedarte, te ofrecemos un precio especial para centros fundadores. Si no, no pasa nada.
-
-¿Te interesa? Responde este correo o escríbenos por WhatsApp y lo activamos esta semana.`,
+¿Te interesa? Responde este correo y lo activamos esta semana.`,
         ctaLabel: 'Activar mi box gratis',
         ctaUrl: 'https://rivalfit.app/center-signup',
     },
