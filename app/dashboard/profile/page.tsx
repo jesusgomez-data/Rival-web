@@ -1352,7 +1352,8 @@ export default function ProfilePage() {
                             </span>
                         </div>
                         {posts.length > 0 && (
-                            <span className="text-[9px] font-black font-outfit uppercase tracking-wider text-[#DC2626] bg-[#DC2626]/10 px-2.5 py-0.5 rounded-full border border-[#DC2626]/20">
+                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-brand-red/10 border border-brand-red/30 text-brand-red text-[9px] font-mono font-bold uppercase tracking-widest">
+                                <span className="w-1.5 h-1.5 rounded-full bg-brand-red shrink-0" />
                                 {posts.length} {posts.length === 1 ? 'WOD / Post' : 'WODs / Posts'}
                             </span>
                         )}
