@@ -1,7 +1,9 @@
 'use server'
 
 import { createClient } from "@/utils/supabase/server";
+import { createAdminClient } from "@/utils/supabase/admin";
 import { revalidatePath } from "next/cache";
+import { createNotification } from "@/lib/notifications-server";
 
 async function uploadMediaFiles(supabase: any, files: File[], centerId: string) {
     const urls: string[] = [];
@@ -86,6 +88,31 @@ export async function createWod(centerId: string, formData: FormData) {
     if (error) return { error: error.message };
     revalidatePath(`/dashboard/gyms/${centerId}/wods`);
     revalidatePath(`/gym/${centerId}`);
+
+    // Notify active gym members about new WOD (fire-and-forget)
+    const wodTitle = structure.title || 'WORKOUT OF THE DAY';
+    ;(async () => {
+        try {
+            const admin = createAdminClient();
+            const { data: members } = await admin
+                .from('members')
+                .select('user_id')
+                .eq('center_id', centerId)
+                .in('status', ['active', 'trial'])
+                .not('user_id', 'is', null);
+            if (!members?.length) return;
+            await Promise.allSettled(members.map(m =>
+                createNotification({
+                    userId: m.user_id,
+                    type: 'wod',
+                    title: '💪 Nuevo WOD disponible',
+                    content: wodTitle,
+                    link: `/gym/${centerId}`,
+                })
+            ));
+        } catch { /* non-critical */ }
+    })();
+
     return { success: true };
 }
 
