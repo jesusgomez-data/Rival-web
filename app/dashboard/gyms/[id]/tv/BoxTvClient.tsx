@@ -386,7 +386,7 @@ export default function BoxTvClient({
             <div className="flex items-center gap-2 mt-1">
               <Image src="/logo.svg" alt="RivalFit" width={14} height={14} className="w-3.5 h-3.5 opacity-80" />
               <p className={`text-[10px] font-mono font-bold ${th.textSm} uppercase tracking-[0.25em] truncate`}>
-                RIVAL<span className="text-brand-red">FIT</span> // BOX TV BROADCAST
+                RIVAL<span className="text-brand-red">FIT</span>{" // BOX TV BROADCAST"}
               </p>
             </div>
           </div>
