@@ -19,7 +19,7 @@ import {
   Dumbbell,
   Sun,
   Moon,
-  Wifi,
+  Airplay,
   Copy,
   Check,
   X,
@@ -436,7 +436,7 @@ export default function BoxTvClient({
             className={`flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-brand-red/10 hover:bg-brand-red border border-brand-red/40 hover:border-brand-red text-brand-red hover:text-white text-[11px] font-mono font-black uppercase tracking-wider transition-all active:scale-95 cursor-pointer`}
             title="Transmitir a TV"
           >
-            <Wifi className="w-4 h-4" />
+            <Airplay className="w-4 h-4" />
             <span className="hidden sm:inline">Transmitir</span>
           </button>
 
@@ -459,7 +459,7 @@ export default function BoxTvClient({
             {/* Header */}
             <div className="flex items-center justify-between px-6 py-5 border-b border-white/10">
               <div className="flex items-center gap-3">
-                <Wifi className="w-5 h-5 text-brand-red" />
+                <Airplay className="w-5 h-5 text-brand-red" />
                 <h2 className="text-base font-heading font-black italic uppercase tracking-wide text-white">Transmitir a TV</h2>
               </div>
               <button type="button" onClick={() => setCastOpen(false)} className="p-1.5 rounded-lg hover:bg-white/10 text-zinc-400 hover:text-white transition-colors cursor-pointer">
@@ -827,7 +827,7 @@ export default function BoxTvClient({
                 )}
                 <div className={`pt-1.5 border-t ${th.borderFaint || "border-white/5"} flex items-center justify-between text-[10px] font-mono`}>
                   <span className={`${th.configLabel} uppercase`}>Cuenta atrás 10s (3-2-1)</span>
-                  <button type="button" onClick={() => setPrepEnabled((p) => !p)} className={`px-2.5 py-0.5 rounded-full font-black uppercase cursor-pointer transition-all ${prepEnabled ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/40" : `${th.presetIdle} border ${th.border}`}`}>
+                  <button type="button" onClick={() => setPrepEnabled((p) => !p)} className={`px-2.5 py-0.5 rounded-sm font-mono font-black uppercase cursor-pointer transition-all ${prepEnabled ? "bg-brand-red/20 text-brand-red border border-brand-red/40" : `${th.presetIdle} border ${th.border}`}`}>
                     {prepEnabled ? "ON" : "OFF"}
                   </button>
                 </div>
@@ -871,8 +871,8 @@ export default function BoxTvClient({
                   </div>
                   <h3 className={`text-2xl font-heading font-black italic uppercase tracking-wide ${th.text} leading-none`}>RANKING EN VIVO</h3>
                 </div>
-                <span className="flex items-center gap-1.5 text-[10px] font-mono font-black text-brand-red bg-brand-red/10 border border-brand-red/25 px-2.5 py-1 rounded uppercase tracking-widest">
-                  <span className="w-1.5 h-1.5 rounded-full bg-brand-red animate-pulse" />
+                <span className="flex items-center gap-1.5 text-[10px] font-mono font-black text-white bg-brand-red px-2.5 py-1 rounded-sm uppercase tracking-widest shadow-sm shadow-brand-red/40">
+                  <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
                   EN VIVO
                 </span>
               </div>
