@@ -3,7 +3,7 @@
 import React, { createContext, useContext, useState, useCallback } from 'react';
 import { createClient } from '@/utils/supabase/client';
 import { createUserPost, createPRPost, createWodPost } from './explore/actions';
-import { Loader2, CheckCircle2, XCircle, Clock, Trash2 } from 'lucide-react';
+import { Loader2, CheckCircle2, XCircle, Clock, ChevronDown, ChevronUp } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import PRCelebrationModal from './training/session/PRCelebrationModal';
 const VIDEO_EXTENSIONS = ['mp4', 'mov', 'webm', 'ogg', 'm4v', 'hevc', '3gp', 'mkv', 'avi'];
@@ -17,6 +17,7 @@ interface UploadTask {
     preview?: string;
     previewIsVideo?: boolean;
     type: 'standard' | 'pr' | 'wod';
+    minimized?: boolean;
 }
 
 interface UploadContextType {
@@ -199,6 +200,7 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
                 // Server-side transcode: converts any video to H.264/AAC MP4
                 if (isVideoFile) {
                     setUploads(prev => prev.map(u => u.id === id ? { ...u, status: 'processing', caption: 'Optimizando vídeo...', progress: 50 } : u));
+                    setTimeout(() => setUploads(prev => prev.map(u => u.id === id && (u.status === 'processing' || u.status === 'uploading') ? { ...u, minimized: true } : u)), 6000);
                     try {
                         const res = await fetch('/api/transcode', {
                             method: 'POST',
@@ -356,6 +358,7 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
             // Server-side transcode for stories
             if (isStoryVideo) {
                 setUploads(prev => prev.map(u => u.id === id ? { ...u, status: 'processing', caption: 'Optimizando vídeo...', progress: 50 } : u));
+                setTimeout(() => setUploads(prev => prev.map(u => u.id === id && (u.status === 'processing' || u.status === 'uploading') ? { ...u, minimized: true } : u)), 6000);
                 try {
                     const res = await fetch('/api/transcode', {
                         method: 'POST',
@@ -571,89 +574,118 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
                             exit={{ opacity: 0, y: 12, scale: 0.98 }}
                             className="group relative overflow-hidden pointer-events-auto"
                         >
-                            {/* Background with Glassmorphism */}
-                            <div className="absolute inset-0 bg-[#0b0b0b]/92 backdrop-blur-2xl rounded-2xl border border-white/10 shadow-[0_16px_38px_rgba(0,0,0,0.45)] transition-all group-hover:border-brand-red/30" />
+                            {/* Minimized pill — shown when processing in background */}
+                            {task.minimized && task.status !== 'completed' && task.status !== 'error' ? (
+                                <div className="flex items-center gap-2 bg-[#0b0b0b]/95 backdrop-blur-2xl rounded-full border border-white/10 shadow-[0_8px_24px_rgba(0,0,0,0.5)] px-3 py-2">
+                                    <Loader2 className="w-3.5 h-3.5 text-brand-red animate-spin shrink-0" />
+                                    <span className="text-[10px] font-black uppercase tracking-[0.15em] text-white/70 truncate max-w-[160px]">
+                                        {task.caption || 'Procesando...'}
+                                    </span>
+                                    <button
+                                        onClick={() => setUploads(prev => prev.map(u => u.id === task.id ? { ...u, minimized: false } : u))}
+                                        className="p-0.5 rounded-full hover:bg-white/10 transition-colors shrink-0"
+                                        aria-label="Expandir"
+                                    >
+                                        <ChevronUp className="w-3.5 h-3.5 text-white/50" />
+                                    </button>
+                                </div>
+                            ) : (
+                                <>
+                                    {/* Background with Glassmorphism */}
+                                    <div className="absolute inset-0 bg-[#0b0b0b]/92 backdrop-blur-2xl rounded-2xl border border-white/10 shadow-[0_16px_38px_rgba(0,0,0,0.45)] transition-all group-hover:border-brand-red/30" />
 
-                            {/* Decorative Glow */}
-                            <div className="absolute -top-10 -right-10 w-20 h-20 bg-brand-red/10 blur-[34px] rounded-full pointer-events-none" />
+                                    {/* Decorative Glow */}
+                                    <div className="absolute -top-10 -right-10 w-20 h-20 bg-brand-red/10 blur-[34px] rounded-full pointer-events-none" />
 
-                            <div className="relative p-3 flex gap-3 items-center">
-                                {/* Preview Thumbnail */}
-                                <div className="w-12 h-12 rounded-xl bg-white/5 border border-white/10 overflow-hidden shrink-0 relative shadow-inner">
-                                    {task.preview && task.previewIsVideo ? (
-                                        // blob: URLs (archivo local aún sin subir) no pueden pasar por
-                                        // next/image: no son fetcheables desde el servidor de Next para
-                                        // optimizarlas, y un blob de vídeo tampoco es decodificable como
-                                        // imagen — de ahí el icono roto. Un <video> sí puede leer el blob.
-                                        <video src={task.preview} muted playsInline className="w-full h-full object-cover" />
-                                    ) : task.preview ? (
-                                        <img src={task.preview} alt="Preview" className="w-full h-full object-cover" />
-                                    ) : (
-                                        <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-brand-red/20 to-transparent">
-                                            <Clock className="w-5 h-5 text-brand-red animate-pulse" />
-                                        </div>
-                                    )}
-                                    {/* Small Overlay Icon based on State */}
-                                    <div className="absolute top-1 right-1">
-                                        {task.status === 'completed' && (
-                                            <div className="bg-green-500 rounded-full p-0.5 shadow-lg">
-                                                <CheckCircle2 className="w-2.5 h-2.5 text-white" />
+                                    <div className="relative p-3 flex gap-3 items-center">
+                                        {/* Preview Thumbnail */}
+                                        <div className="w-12 h-12 rounded-xl bg-white/5 border border-white/10 overflow-hidden shrink-0 relative shadow-inner">
+                                            {task.preview && task.previewIsVideo ? (
+                                                // blob: URLs (archivo local aún sin subir) no pueden pasar por
+                                                // next/image: no son fetcheables desde el servidor de Next para
+                                                // optimizarlas, y un blob de vídeo tampoco es decodificable como
+                                                // imagen — de ahí el icono roto. Un <video> sí puede leer el blob.
+                                                <video src={task.preview} muted playsInline className="w-full h-full object-cover" />
+                                            ) : task.preview ? (
+                                                <img src={task.preview} alt="Preview" className="w-full h-full object-cover" />
+                                            ) : (
+                                                <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-brand-red/20 to-transparent">
+                                                    <Clock className="w-5 h-5 text-brand-red animate-pulse" />
+                                                </div>
+                                            )}
+                                            {/* Small Overlay Icon based on State */}
+                                            <div className="absolute top-1 right-1">
+                                                {task.status === 'completed' && (
+                                                    <div className="bg-green-500 rounded-full p-0.5 shadow-lg">
+                                                        <CheckCircle2 className="w-2.5 h-2.5 text-white" />
+                                                    </div>
+                                                )}
                                             </div>
-                                        )}
-                                    </div>
-                                </div>
-
-                                {/* Content Area */}
-                                <div className="flex-1 min-w-0 flex flex-col gap-1.5">
-                                    <div className="flex items-center justify-between">
-                                        <span className="text-[10px] font-black uppercase tracking-[0.18em] text-brand-red italic drop-shadow-sm">
-                                            {task.status === 'uploading' ? 'Subiendo' :
-                                                task.status === 'completed' ? 'Listo' :
-                                                    task.status === 'error' ? 'Error' : 'Procesando'}
-                                        </span>
-
-                                        {task.status !== 'completed' && task.status !== 'error' ? (
-                                            <Loader2 className="w-4 h-4 text-brand-red animate-spin opacity-80" />
-                                        ) : (
-                                            <button
-                                                onClick={() => cancelUpload(task.id)}
-                                                className={`p-1 rounded-lg transition-colors ${task.status === 'completed' ? 'hover:bg-white/10' : 'hover:bg-red-500/20'
-                                                    }`}
-                                            >
-                                                <XCircle className={`w-4 h-4 ${task.status === 'completed' ? 'text-gray-400' : 'text-brand-red'}`} />
-                                            </button>
-                                        )}
-                                    </div>
-
-                                    <h4 className="text-sm font-extrabold text-white truncate tracking-tight">
-                                        {task.caption || 'Publicando historia...'}
-                                    </h4>
-
-                                    {/* Progress Bar Container */}
-                                    <div className="relative mt-1">
-                                        <div className="h-1 bg-white/10 rounded-full overflow-hidden w-full backdrop-blur-sm shadow-inner">
-                                            <motion.div
-                                                initial={{ width: 0 }}
-                                                animate={{ width: `${task.progress}%` }}
-                                                transition={{ duration: 0.5, ease: "easeOut" }}
-                                                className={`h-full rounded-full transition-all relative ${task.status === 'error' ? 'bg-red-500' : 'bg-brand-red'
-                                                    }`}
-                                            >
-                                                {/* Bar Shine Effect */}
-                                                <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/30 to-transparent animate-[shimmer_2s_infinite]" />
-                                            </motion.div>
                                         </div>
 
-                                        {/* Status Detail Text */}
-                                        <p className="text-[9px] font-bold text-white/45 uppercase tracking-widest mt-1.5 truncate">
-                                            {task.status === 'processing' && task.progress < 50 ? 'Recortando y preparando...' :
-                                                task.status === 'uploading' ? 'Sincronizando con la arena...' :
-                                                    task.status === 'completed' ? '¡Publicado con éxito!' :
-                                                        task.status === 'error' ? task.error : 'Finalizando...'}
-                                        </p>
+                                        {/* Content Area */}
+                                        <div className="flex-1 min-w-0 flex flex-col gap-1.5">
+                                            <div className="flex items-center justify-between">
+                                                <span className="text-[10px] font-black uppercase tracking-[0.18em] text-brand-red italic drop-shadow-sm">
+                                                    {task.status === 'uploading' ? 'Subiendo' :
+                                                        task.status === 'completed' ? 'Listo' :
+                                                            task.status === 'error' ? 'Error' : 'Procesando'}
+                                                </span>
+
+                                                <div className="flex items-center gap-1">
+                                                    {task.status !== 'completed' && task.status !== 'error' && (
+                                                        <>
+                                                            <Loader2 className="w-4 h-4 text-brand-red animate-spin opacity-80" />
+                                                            <button
+                                                                onClick={() => setUploads(prev => prev.map(u => u.id === task.id ? { ...u, minimized: true } : u))}
+                                                                className="p-1 rounded-lg hover:bg-white/10 transition-colors"
+                                                                aria-label="Minimizar"
+                                                            >
+                                                                <ChevronDown className="w-3.5 h-3.5 text-white/50" />
+                                                            </button>
+                                                        </>
+                                                    )}
+                                                    {(task.status === 'completed' || task.status === 'error') && (
+                                                        <button
+                                                            onClick={() => cancelUpload(task.id)}
+                                                            className={`p-1 rounded-lg transition-colors ${task.status === 'completed' ? 'hover:bg-white/10' : 'hover:bg-red-500/20'}`}
+                                                        >
+                                                            <XCircle className={`w-4 h-4 ${task.status === 'completed' ? 'text-gray-400' : 'text-brand-red'}`} />
+                                                        </button>
+                                                    )}
+                                                </div>
+                                            </div>
+
+                                            <h4 className="text-sm font-extrabold text-white truncate tracking-tight">
+                                                {task.caption || 'Publicando historia...'}
+                                            </h4>
+
+                                            {/* Progress Bar Container */}
+                                            <div className="relative mt-1">
+                                                <div className="h-1 bg-white/10 rounded-full overflow-hidden w-full backdrop-blur-sm shadow-inner">
+                                                    <motion.div
+                                                        initial={{ width: 0 }}
+                                                        animate={{ width: `${task.progress}%` }}
+                                                        transition={{ duration: 0.5, ease: "easeOut" }}
+                                                        className={`h-full rounded-full transition-all relative ${task.status === 'error' ? 'bg-red-500' : 'bg-brand-red'}`}
+                                                    >
+                                                        {/* Bar Shine Effect */}
+                                                        <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/30 to-transparent animate-[shimmer_2s_infinite]" />
+                                                    </motion.div>
+                                                </div>
+
+                                                {/* Status Detail Text */}
+                                                <p className="text-[9px] font-bold text-white/45 uppercase tracking-widest mt-1.5 truncate">
+                                                    {task.status === 'processing' && task.progress < 50 ? 'Recortando y preparando...' :
+                                                        task.status === 'uploading' ? 'Sincronizando con la arena...' :
+                                                            task.status === 'completed' ? '¡Publicado con éxito!' :
+                                                                task.status === 'error' ? task.error : 'Finalizando...'}
+                                                </p>
+                                            </div>
+                                        </div>
                                     </div>
-                                </div>
-                            </div>
+                                </>
+                            )}
                         </motion.div>
                     ))}
                 </AnimatePresence>
