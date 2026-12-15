@@ -361,9 +361,10 @@ export default function BoxTvClient({
       {/* ── TOP BROADCAST HEADER ── */}
       <header
         style={lightMode ? { backgroundColor: "rgba(255,255,255,0.95)", borderColor: "#e5e7eb", color: "#111827" } : { backgroundColor: "rgba(8,9,13,0.9)", borderColor: "rgba(255,255,255,0.1)", color: "#ffffff" }}
-        className="relative z-10 h-20 sm:h-24 backdrop-blur-xl border-b px-5 sm:px-8 flex items-center justify-between gap-4 shrink-0"
+        className="relative z-10 h-20 sm:h-24 backdrop-blur-xl border-b px-5 sm:px-8 2xl:px-14 flex items-center shrink-0"
       >
-        <div className="flex items-center gap-4 min-w-0">
+        <div className="w-full max-w-[1920px] mx-auto flex items-center justify-between gap-4">
+          <div className="flex items-center gap-4 min-w-0">
           {org.logo_url ? (
             <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl overflow-hidden border-2 border-brand-red/50 bg-black shadow-[0_0_20px_rgba(239,68,68,0.25)] shrink-0">
               <Image src={org.logo_url} alt={org.name} width={56} height={56} className="object-cover w-full h-full" />
@@ -447,6 +448,7 @@ export default function BoxTvClient({
             {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
             <span className="hidden sm:inline">{isFullscreen ? "Salir" : "Pantalla Completa"}</span>
           </button>
+        </div>
         </div>
       </header>
 
@@ -537,7 +539,7 @@ export default function BoxTvClient({
       {/* ── MAIN ARENA STAGE ── */}
       <main
         style={lightMode ? { backgroundColor: "#f9fafb" } : { backgroundColor: "#040406" }}
-        className="relative z-10 flex-1 grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 p-5 sm:p-7 min-h-0 overflow-y-auto"
+        className="relative z-10 flex-1 grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 p-5 sm:p-7 2xl:p-10 min-h-0 overflow-y-auto w-full max-w-[1920px] mx-auto"
       >
 
         {/* LEFT COLUMN: WOD (7 cols) */}
