@@ -999,7 +999,7 @@ export default function ChatWindow({
                                                                     'px-4 py-2.5 shadow-sm border',
                                                                     isMine
                                                                         ? 'bg-brand-red border-brand-red text-white rounded-[22px] shadow-[0_4px_15px_rgba(220,38,38,0.2)]'
-                                                                        : 'bg-muted border-border text-foreground rounded-[22px]',
+                                                                        : dk ? 'bg-muted border-border text-foreground rounded-[22px]' : 'bg-white border-gray-200 shadow-sm text-gray-900 rounded-[22px]',
                                                                     isLast && isMine && 'rounded-br-[4px]',
                                                                     isLast && !isMine && 'rounded-bl-[4px]'
                                                                 )
