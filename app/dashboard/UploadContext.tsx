@@ -51,13 +51,20 @@ function fileTooBigError(file: File): string | null {
     return null;
 }
 
-// ¿Formato de vídeo que Android/Chrome no pueden reproducir? (.MOV/HEVC de iPhone)
+// ¿Formato de vídeo incompatible con iOS/Safari? (.MOV/HEVC de iPhone, .WebM de Chrome/Android)
+// WebM nunca se reproduce en Safari/iOS bajo ninguna circunstancia.
 function needsTranscode(file: File): boolean {
     const name = (file.name || '').toLowerCase();
     const type = (file.type || '').toLowerCase();
-    const isVideoFile = type.startsWith('video/') || /\.(mov|m4v|hevc|3gp)$/.test(name);
+    const isVideoFile = type.startsWith('video/') || /\.(mov|m4v|hevc|3gp|webm)$/.test(name);
     if (!isVideoFile) return false;
-    return type.includes('quicktime') || /\.(mov|m4v|hevc|3gp)$/.test(name);
+    return type.includes('quicktime') || type.includes('webm') || /\.(mov|m4v|hevc|3gp|webm)$/.test(name);
+}
+
+function isWebM(file: File): boolean {
+    const type = (file.type || '').toLowerCase();
+    const name = (file.name || '').toLowerCase();
+    return type.includes('webm') || name.endsWith('.webm');
 }
 
 // Máx. duración que re-codificamos en el dispositivo (más allá, subimos el original)
@@ -159,6 +166,16 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
                 } catch (transcodeErr) {
                     console.warn('[startUpload] Transcode falló; se sube el original:', transcodeErr);
                     fileToUpload = data.file;
+                }
+                // Si tras el intento de transcode el archivo sigue siendo WebM,
+                // no podemos subirlo: iOS/Safari no lo reproduciría nunca.
+                if (fileToUpload && isWebM(fileToUpload)) {
+                    setUploads(prev => prev.map(u => u.id === id ? {
+                        ...u,
+                        status: 'error',
+                        error: 'El formato WebM no es compatible con iOS. Por favor, convierte el video a MP4 antes de subirlo.'
+                    } : u));
+                    return;
                 }
                 setUploads(prev => prev.map(u => u.id === id ? { ...u, status: 'uploading', caption: data.content || `${data.exercise}: ${data.weight}kg` } : u));
             }
@@ -313,6 +330,14 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
                 finalFile = await trimVideoInBackground(data.file, data.trimRange, (progress) => {
                     setUploads(prev => prev.map(u => u.id === id ? { ...u, progress: progress * 0.5 } : u));
                 });
+                if (finalFile && isWebM(finalFile)) {
+                    setUploads(prev => prev.map(u => u.id === id ? {
+                        ...u,
+                        status: 'error',
+                        error: 'El formato WebM no es compatible con iOS. Por favor, convierte el video a MP4 antes de subirlo.'
+                    } : u));
+                    return;
+                }
             }
 
             // 2. Upload to Storage
@@ -320,7 +345,7 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
 
             if (!finalFile) throw new Error("No se pudo procesar el archivo multimedia.");
 
-            // .MOV/HEVC sin recorte previo → re-codificar para que se vea en Android
+            // .MOV/HEVC/WebM sin recorte previo → re-codificar para compatibilidad universal
             // (el recorte ya re-codifica, así que solo aplica si no hubo trim)
             if (needsTranscode(finalFile) && !data.trimRange) {
                 try {
@@ -333,6 +358,14 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
                     }
                 } catch (e) {
                     console.warn('[startStoryUpload] Transcode falló; se sube el original:', e);
+                }
+                if (isWebM(finalFile)) {
+                    setUploads(prev => prev.map(u => u.id === id ? {
+                        ...u,
+                        status: 'error',
+                        error: 'El formato WebM no es compatible con iOS. Por favor, convierte el video a MP4 antes de subirlo.'
+                    } : u));
+                    return;
                 }
             }
 
