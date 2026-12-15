@@ -78,7 +78,7 @@ export default function TvPublicClient({ org, primaryWod, todayClasses, classRes
             <div className="flex items-center gap-2 mt-1">
               <Image src="/logo.svg" alt="RivalFit" width={14} height={14} className="w-3.5 h-3.5 opacity-70" />
               <p className="text-[10px] font-mono font-bold text-zinc-400 uppercase tracking-[0.25em]">
-                RIVAL<span className="text-brand-red">FIT</span> // BOX TV ARENA
+                RIVAL<span className="text-brand-red">FIT</span>{" // BOX TV ARENA"}
               </p>
             </div>
           </div>
