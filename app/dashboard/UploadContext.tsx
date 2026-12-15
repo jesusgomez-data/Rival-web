@@ -165,7 +165,8 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
                 // Si el archivo salió del transcoder siempre es MP4 (type = video/mp4).
                 // Para no-videos, usamos la extensión original.
                 const isVideoFile = fileToUpload.type.startsWith('video/') || fileToUpload.name.endsWith('.mp4');
-                const fileExt = isVideoFile ? 'mp4' : (fileToUpload.name.split('.').pop() || 'jpg');
+                const origExt = (fileToUpload.name.split('.').pop() || '').toLowerCase();
+                const fileExt = fileToUpload.type === 'video/mp4' ? 'mp4' : (origExt || (isVideoFile ? 'mp4' : 'jpg'));
                 const userId = data.currentUser?.id || 'anon';
                 const fileName = `${userId}/${Date.now()}.${fileExt}`;
                 const mimeType = fileToUpload.type || (isVideoFile ? 'video/mp4' : 'image/jpeg');
