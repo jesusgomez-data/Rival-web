@@ -4,7 +4,7 @@ import { useState, useEffect, Suspense, use } from "react";
 import {
     Check, Shield, Building2, User,
     BanknoteIcon, CheckCircle2, AlertCircle, ExternalLink,
-    Loader2, RefreshCw, Euro, ChevronDown, ChevronUp
+    Loader2, RefreshCw, Euro, ChevronDown, ChevronUp, Globe
 } from "lucide-react";
 import { motion } from "framer-motion";
 import clsx from "clsx";
@@ -522,7 +522,8 @@ function BillingContent({ organizationId }: { organizationId: string }) {
             <section className="bg-card border border-border p-8 rounded-[2.5rem] space-y-4">
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
                     <div className="space-y-2 max-w-2xl">
-                        <span className="inline-block text-[10px] font-black uppercase tracking-widest text-brand-red bg-brand-red/10 border border-brand-red/20 px-3 py-1 rounded-full">
+                        <span className="inline-flex items-center gap-1.5 bg-brand-red text-white text-[10px] font-mono font-black uppercase tracking-widest px-3 py-1.5 rounded-sm shadow-sm shadow-brand-red/40">
+                            <Globe className="w-3 h-3 flex-shrink-0" />
                             Venezuela &amp; LATAM
                         </span>
                         <h4 className="text-xl font-bold text-foreground italic uppercase">
