@@ -34,7 +34,7 @@ export async function getConversations() {
 
         const { data: otherParts } = await supabase
             .from('conversation_participants')
-            .select(`conversation_id, profiles:user_id ( id, username, full_name, avatar_url )`)
+            .select(`conversation_id, profiles:user_id ( id, username, full_name, avatar_url, last_seen_at )`)
             .in('conversation_id', convIds)
             .neq('user_id', user.id)
 
