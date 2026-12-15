@@ -735,8 +735,8 @@ export default function ChatWindow({
                         </button>
                     )}
 
-                    {/* Contact avatar (always visible on mobile/tablet where right panel is hidden, and gives identity on desktop) */}
-                    <div className="relative shrink-0 lg:hidden">
+                    {/* Contact avatar — always visible */}
+                    <div className="relative shrink-0">
                         <div className={clsx("w-9 h-9 rounded-xl overflow-hidden border relative", isOnline ? "border-green-400/70" : dk ? "border-white/10" : "border-gray-200")}>
                             {isGroup ? (
                                 <div className="w-full h-full bg-gradient-to-br from-brand-red/25 to-orange-600/25 flex items-center justify-center">
@@ -783,7 +783,20 @@ export default function ChatWindow({
                             ) : (
                                 <>
                                     <span className={clsx("w-2 h-2 rounded-full", dk ? "bg-zinc-600" : "bg-gray-300")} />
-                                    <span className={clsx("text-[10px] font-bold uppercase tracking-wider", dk ? "text-white/35" : "text-gray-400")}>Desconectado</span>
+                                    <span className={clsx("text-[10px] font-bold uppercase tracking-wider", dk ? "text-white/35" : "text-gray-400")}>
+                                        {otherPerson?.last_seen_at
+                                            ? (() => {
+                                                const diff = Date.now() - new Date(otherPerson.last_seen_at).getTime()
+                                                const mins = Math.floor(diff / 60000)
+                                                if (mins < 2) return 'Visto hace un momento'
+                                                if (mins < 60) return `Visto hace ${mins} min`
+                                                const hrs = Math.floor(mins / 60)
+                                                if (hrs < 24) return `Visto hace ${hrs}h`
+                                                const days = Math.floor(hrs / 24)
+                                                return `Visto hace ${days}d`
+                                            })()
+                                            : 'Desconectado'}
+                                    </span>
                                 </>
                             )}
                         </div>
@@ -1442,7 +1455,7 @@ export default function ChatWindow({
                                     {isUploading ? <Loader2 className="w-5 h-5 animate-spin" /> : <Send className="w-5 h-5" />}
                                 </button>
                             </div>
-                        ) : (
+                        ) : !inputValue.trim() && !pendingMediaFile && (
                             <button onClick={startRecording} title="Nota de voz" className={clsx('p-2 rounded-full transition-colors shrink-0 mb-0.5', dk ? 'text-white/35 hover:text-brand-red' : 'text-gray-400 hover:text-brand-red')}>
                                 <Mic className="w-5 h-5" />
                             </button>
@@ -1469,7 +1482,7 @@ export default function ChatWindow({
                                         : dk ? 'bg-[#141414] border-white/[0.07] text-white/25 cursor-not-allowed' : 'bg-gray-100 border-gray-200 text-gray-300 cursor-not-allowed'
                                 )}>
                                 {isUploading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
-                                <span className="hidden sm:inline">Enviar</span>
+                                <span className={(inputValue.trim() || pendingMediaFile || pendingAudioBlob) ? "inline" : "hidden sm:inline"}>Enviar</span>
                             </button>
                         )}
                     </div>
