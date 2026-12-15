@@ -1,0 +1,16 @@
+RivalFit es la plataforma de gestión y entrenamiento para boxes de CrossFit y centros de fitness de alto rendimiento.
+
+PARA ATLETAS:
+• Consulta el WOD del día y registra tus resultados
+• Sigue tu progreso con gráficas de fuerza, cardio y volumen
+• Gestiona tu membresía y reservas de clases
+• Chatea con tu box y comparte tus logros
+• Feed social exclusivo de tu centro
+
+PARA BOXES Y CENTROS:
+• Gestiona socios, membresías y pagos
+• Programa WODs y clases con un sistema completo
+• Retención: alertas de churn, DAU/MAU y analítica avanzada
+• Box TV: pantalla en tiempo real para tus sesiones
+
+Únete a RivalFit y lleva tu entrenamiento al siguiente nivel.
