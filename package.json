@@ -18,6 +18,8 @@
     "@capacitor/android": "^8.0.2",
     "@capacitor/cli": "^8.0.2",
     "@capacitor/core": "^8.0.2",
+    "@ffmpeg/ffmpeg": "^0.12.6",
+    "@ffmpeg/util": "^0.12.1",
     "@google/generative-ai": "^0.24.1",
     "@sentry/nextjs": "^10.63.0",
     "@stripe/stripe-js": "^8.7.0",

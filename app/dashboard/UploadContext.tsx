@@ -6,6 +6,7 @@ import { createUserPost, createPRPost, createWodPost } from './explore/actions';
 import { Loader2, CheckCircle2, XCircle, Clock, Trash2 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import PRCelebrationModal from './training/session/PRCelebrationModal';
+import { needsVideoTranscode, transcodeToMp4 } from '@/lib/video-transcode';
 
 interface UploadTask {
     id: string;
@@ -149,43 +150,25 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
             let mediaUrl = null;
             let mediaType = null;
 
-            // Compatibilidad universal: los .MOV/HEVC de iPhone no se ven en
-            // Android/Chrome. El dispositivo que grabó el vídeo SÍ sabe leerlo,
-            // así que lo re-codificamos aquí antes de subir. Si algo falla,
-            // subimos el original: nunca bloqueamos la publicación.
+            // Transcoding universal via FFmpeg.wasm: convierte MOV/HEVC/WebM a H.264 MP4
+            // compatible con todos los navegadores y dispositivos.
             let fileToUpload = data.file;
-            if (data.file && needsTranscode(data.file)) {
-                try {
-                    setUploads(prev => prev.map(u => u.id === id ? { ...u, status: 'processing', caption: 'Optimizando vídeo para todos los dispositivos...' } : u));
-                    const duration = await getVideoDuration(data.file);
-                    if (duration > 0 && duration <= MAX_TRANSCODE_SECONDS) {
-                        fileToUpload = await trimVideoInBackground(data.file, { start: 0, end: duration }, (p) => {
-                            setUploads(prev => prev.map(u => u.id === id ? { ...u, progress: Math.min(45, Math.round(p * 0.45)) } : u));
-                        });
-                    }
-                } catch (transcodeErr) {
-                    console.warn('[startUpload] Transcode falló; se sube el original:', transcodeErr);
-                    fileToUpload = data.file;
-                }
-                // Si tras el intento de transcode el archivo sigue siendo WebM,
-                // no podemos subirlo: iOS/Safari no lo reproduciría nunca.
-                if (fileToUpload && isWebM(fileToUpload)) {
-                    setUploads(prev => prev.map(u => u.id === id ? {
-                        ...u,
-                        status: 'error',
-                        error: 'El formato WebM no es compatible con iOS. Por favor, convierte el video a MP4 antes de subirlo.'
-                    } : u));
-                    return;
-                }
+            if (data.file && needsVideoTranscode(data.file)) {
+                setUploads(prev => prev.map(u => u.id === id ? { ...u, status: 'processing', caption: 'Optimizando vídeo para todos los dispositivos...' } : u));
+                fileToUpload = await transcodeToMp4(data.file, (p) => {
+                    setUploads(prev => prev.map(u => u.id === id ? { ...u, progress: Math.min(45, Math.round(p * 0.45)) } : u));
+                });
                 setUploads(prev => prev.map(u => u.id === id ? { ...u, status: 'uploading', caption: data.content || `${data.exercise}: ${data.weight}kg` } : u));
             }
 
             if (fileToUpload) {
-                const fileExt = fileToUpload.name.split('.').pop() || (fileToUpload.type.startsWith('video/') ? 'mp4' : 'jpg');
-                const cleanFileName = fileToUpload.name.replace(/[^a-zA-Z0-9]/g, '_');
+                // Si el archivo salió del transcoder siempre es MP4 (type = video/mp4).
+                // Para no-videos, usamos la extensión original.
+                const isVideoFile = fileToUpload.type.startsWith('video/') || fileToUpload.name.endsWith('.mp4');
+                const fileExt = isVideoFile ? 'mp4' : (fileToUpload.name.split('.').pop() || 'jpg');
                 const userId = data.currentUser?.id || 'anon';
-                const fileName = `${userId}/${Date.now()}_${cleanFileName}.${fileExt}`;
-                const mimeType = fileToUpload.type || (fileExt === 'mp4' ? 'video/mp4' : 'image/jpeg');
+                const fileName = `${userId}/${Date.now()}.${fileExt}`;
+                const mimeType = fileToUpload.type || (isVideoFile ? 'video/mp4' : 'image/jpeg');
 
                 let uploadData = null;
                 let uploadError = null;
@@ -345,28 +328,12 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
 
             if (!finalFile) throw new Error("No se pudo procesar el archivo multimedia.");
 
-            // .MOV/HEVC/WebM sin recorte previo → re-codificar para compatibilidad universal
-            // (el recorte ya re-codifica, así que solo aplica si no hubo trim)
-            if (needsTranscode(finalFile) && !data.trimRange) {
-                try {
-                    setUploads(prev => prev.map(u => u.id === id ? { ...u, status: 'processing', caption: 'Optimizando vídeo...' } : u));
-                    const duration = await getVideoDuration(finalFile);
-                    if (duration > 0 && duration <= MAX_TRANSCODE_SECONDS) {
-                        finalFile = await trimVideoInBackground(finalFile, { start: 0, end: duration }, (p) => {
-                            setUploads(prev => prev.map(u => u.id === id ? { ...u, progress: Math.min(45, Math.round(p * 0.45)) } : u));
-                        });
-                    }
-                } catch (e) {
-                    console.warn('[startStoryUpload] Transcode falló; se sube el original:', e);
-                }
-                if (isWebM(finalFile)) {
-                    setUploads(prev => prev.map(u => u.id === id ? {
-                        ...u,
-                        status: 'error',
-                        error: 'El formato WebM no es compatible con iOS. Por favor, convierte el video a MP4 antes de subirlo.'
-                    } : u));
-                    return;
-                }
+            // Transcoding universal via FFmpeg.wasm para historias (si no hubo trim previo)
+            if (needsVideoTranscode(finalFile) && !data.trimRange) {
+                setUploads(prev => prev.map(u => u.id === id ? { ...u, status: 'processing', caption: 'Optimizando vídeo...' } : u));
+                finalFile = await transcodeToMp4(finalFile, (p) => {
+                    setUploads(prev => prev.map(u => u.id === id ? { ...u, progress: Math.min(45, Math.round(p * 0.45)) } : u));
+                });
             }
 
             const storySizeError = fileTooBigError(finalFile);
