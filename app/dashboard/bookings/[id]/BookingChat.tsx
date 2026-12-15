@@ -7,6 +7,7 @@ import { BOOKING_STATUS_LABELS, SERVICE_MODALITIES } from '@/lib/professional-ty
 import { Send, ArrowLeft, Clock, Euro, Calendar, CheckCheck } from 'lucide-react'
 import Link from 'next/link'
 import clsx from 'clsx'
+import { useTheme } from '@/app/ThemeContext'
 
 interface Message {
     id: string
@@ -36,6 +37,9 @@ export default function BookingChat({
     const bottomRef = useRef<HTMLDivElement>(null)
     const inputRef = useRef<HTMLTextAreaElement>(null)
     const supabase = createClient()
+
+    const { theme } = useTheme()
+    const dk = theme === 'dark'
 
     const other = isClient ? professional : client
     const statusInfo = BOOKING_STATUS_LABELS[booking.status] || { label: booking.status, color: 'gray' }
@@ -135,10 +139,10 @@ export default function BookingChat({
     }
 
     return (
-        <div className="flex flex-col h-[100dvh] bg-black">
+        <div className={clsx("flex flex-col h-[100dvh]", dk ? "bg-black" : "bg-gray-50")}>
             {/* Header */}
-            <div className="shrink-0 flex items-center gap-3 px-4 py-3 border-b border-white/8 bg-black/80 backdrop-blur-sm">
-                <Link href={backHref} className="text-gray-400 hover:text-white transition-colors">
+            <div className={clsx("shrink-0 flex items-center gap-3 px-4 py-3 border-b backdrop-blur-sm", dk ? "border-white/8 bg-black/80" : "border-gray-200 bg-white/90")}>
+                <Link href={backHref} className={clsx("transition-colors", dk ? "text-gray-400 hover:text-white" : "text-gray-500 hover:text-gray-900")}>
                     <ArrowLeft className="w-5 h-5" />
                 </Link>
 
@@ -150,8 +154,8 @@ export default function BookingChat({
                 }
 
                 <div className="flex-1 min-w-0">
-                    <p className="text-white font-bold text-sm truncate">{other.name}</p>
-                    <p className="text-gray-500 text-xs truncate">{booking.service_name}</p>
+                    <p className={clsx("font-bold text-sm truncate", dk ? "text-white" : "text-gray-900")}>{other.name}</p>
+                    <p className={clsx("text-xs truncate", dk ? "text-gray-500" : "text-gray-500")}>{booking.service_name}</p>
                 </div>
 
                 <span className={clsx(
@@ -167,7 +171,7 @@ export default function BookingChat({
             </div>
 
             {/* Booking info bar */}
-            <div className="shrink-0 flex gap-4 px-4 py-2 bg-white/2 border-b border-white/5 text-xs text-gray-500 overflow-x-auto no-scrollbar">
+            <div className={clsx("shrink-0 flex gap-4 px-4 py-2 border-b text-xs overflow-x-auto no-scrollbar", dk ? "bg-white/2 border-white/5 text-gray-500" : "bg-gray-100 border-gray-200 text-gray-600")}>
                 <span className="flex items-center gap-1 flex-shrink-0"><Euro className="w-3 h-3" /> €{Number(booking.service_price).toFixed(2)}</span>
                 <span className="flex items-center gap-1 flex-shrink-0"><Clock className="w-3 h-3" /> {booking.duration_minutes} min</span>
                 {modality && <span className="flex-shrink-0">{modality.icon} {modality.label}</span>}
@@ -182,7 +186,7 @@ export default function BookingChat({
             {/* Messages */}
             <div className="flex-1 overflow-y-auto px-4 py-4 space-y-1 custom-scrollbar">
                 {messages.length === 0 && (
-                    <div className="flex flex-col items-center justify-center h-full gap-2 text-gray-600">
+                    <div className={clsx("flex flex-col items-center justify-center h-full gap-2", dk ? "text-gray-600" : "text-gray-400")}>
                         <p className="text-sm font-bold">Empieza la conversación</p>
                         <p className="text-xs">Usa el chat para coordinar todos los detalles</p>
                     </div>
@@ -191,9 +195,9 @@ export default function BookingChat({
                 {groupByDate(messages).map(group => (
                     <div key={group.date}>
                         <div className="flex items-center gap-3 my-4">
-                            <div className="flex-1 h-px bg-white/5" />
-                            <span className="text-[10px] text-gray-600 font-bold">{group.date}</span>
-                            <div className="flex-1 h-px bg-white/5" />
+                            <div className={clsx("flex-1 h-px", dk ? "bg-white/5" : "bg-gray-200")} />
+                            <span className={clsx("text-[10px] font-bold", dk ? "text-gray-600" : "text-gray-400")}>{group.date}</span>
+                            <div className={clsx("flex-1 h-px", dk ? "bg-white/5" : "bg-gray-200")} />
                         </div>
 
                         {group.items.map((msg, idx) => {
@@ -221,11 +225,11 @@ export default function BookingChat({
                                             'px-3.5 py-2 rounded-2xl text-sm leading-relaxed break-words',
                                             isMine
                                                 ? 'bg-brand-red text-white rounded-br-sm'
-                                                : 'bg-white/8 text-gray-100 rounded-bl-sm'
+                                                : dk ? 'bg-white/8 text-gray-100 rounded-bl-sm' : 'bg-white border border-gray-200 shadow-sm text-gray-800 rounded-bl-sm'
                                         )}>
                                             {msg.content}
                                         </div>
-                                        <span className={clsx('text-[10px] text-gray-600 flex items-center gap-1', isMine ? 'flex-row-reverse' : '')}>
+                                        <span className={clsx('text-[10px] flex items-center gap-1', isMine ? 'flex-row-reverse' : '', dk ? 'text-gray-600' : 'text-gray-400')}>
                                             {new Date(msg.created_at).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}
                                             {isMine && !isOptimistic && <CheckCheck className="w-3 h-3 text-gray-600" />}
                                         </span>
@@ -239,9 +243,9 @@ export default function BookingChat({
             </div>
 
             {/* Input */}
-            <div className="shrink-0 px-4 py-3 border-t border-white/8 bg-black/80 backdrop-blur-sm">
+            <div className={clsx("shrink-0 px-4 py-3 border-t backdrop-blur-sm", dk ? "border-white/8 bg-black/80" : "border-gray-200 bg-white/90")}>
                 {['completed', 'paid_out', 'cancelled', 'rejected', 'disputed'].includes(booking.status) ? (
-                    <p className="text-center text-gray-600 text-xs py-2">Esta conversación está cerrada</p>
+                    <p className={clsx("text-center text-xs py-2", dk ? "text-gray-600" : "text-gray-400")}>Esta conversación está cerrada</p>
                 ) : (
                     <div className="flex gap-2 items-end">
                         <textarea
@@ -251,7 +255,7 @@ export default function BookingChat({
                             onKeyDown={handleKeyDown}
                             placeholder="Escribe un mensaje... (Enter para enviar)"
                             rows={1}
-                            className="flex-1 bg-white/5 border border-white/10 rounded-2xl px-4 py-2.5 text-white text-sm outline-none focus:border-brand-red/40 resize-none leading-relaxed max-h-32 overflow-y-auto"
+                            className={clsx("flex-1 border rounded-2xl px-4 py-2.5 text-sm outline-none focus:border-brand-red/40 resize-none leading-relaxed max-h-32 overflow-y-auto", dk ? "bg-white/5 border-white/10 text-white placeholder:text-gray-600" : "bg-gray-100 border-gray-200 text-gray-900 placeholder:text-gray-400")}
                             style={{ fieldSizing: 'content' } as any}
                         />
                         <button
