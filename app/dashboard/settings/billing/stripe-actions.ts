@@ -60,6 +60,7 @@ export async function createCheckoutSession(priceId: string) {
                 },
             ],
             mode: 'subscription',
+            allow_promotion_codes: true,
             subscription_data: {
                 metadata: {
                     userId: user.id,
@@ -151,6 +152,7 @@ export async function createOrganizationCheckoutSession(priceId: string, organiz
         customer_email: auth.user.email,
         line_items: [{ price: priceId, quantity: 1 }],
         mode: 'subscription',
+        allow_promotion_codes: true,
         subscription_data: {
             proration_behavior: 'create_prorations',
             // CRÍTICO: persistir organizationId en la suscripción permite que los
