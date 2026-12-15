@@ -32,14 +32,11 @@ async function getFFmpeg(): Promise<import('@ffmpeg/ffmpeg').FFmpeg> {
   return ffmpegLoading;
 }
 
-/** Returns true if the file needs transcoding (not plain H.264 MP4). */
+/** Returns true if the file is a video (always transcode — iPhone MP4s can be HEVC which Chrome cannot play). */
 export function needsVideoTranscode(file: File): boolean {
   const name = file.name.toLowerCase();
   const type = (file.type || '').toLowerCase();
-  if (!type.startsWith('video/') && !/\.(mov|mp4|m4v|webm|hevc|3gp|mkv|avi)$/i.test(name)) return false;
-  // Already a plain MP4 with h264 — skip
-  if (type === 'video/mp4' && /\.mp4$/i.test(name)) return false;
-  return true;
+  return type.startsWith('video/') || /\.(mov|mp4|m4v|webm|hevc|3gp|mkv|avi)$/i.test(name);
 }
 
 /**
