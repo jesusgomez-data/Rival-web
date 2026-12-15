@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect } from "react";
 import { createPortal } from "react-dom";
-import { Send, Image as ImageIcon, Loader2, X, Smile, Sparkles } from "lucide-react";
+import { Send, Image as ImageIcon, Loader2, X, Smile, Scissors } from "lucide-react";
 import { createUserPost, createPRPost, updatePost, createWodPost } from "./explore/actions";
 import MentionInput from "@/components/MentionInput";
 import { createClient } from "@/utils/supabase/client";
@@ -720,9 +720,9 @@ export default function CreatePost({ currentUser, avatarUrl, onSuccess, initialP
                                             setEditorVideoFile(pendingFiles[0]);
                                             setIsVideoEditing(true);
                                         }}
-                                        className="flex-1 py-3 border border-brand-red/40 rounded-2xl text-brand-red font-black uppercase tracking-widest text-[10px] hover:bg-brand-red/10 transition-all flex items-center justify-center gap-2"
+                                        className="flex-1 py-2.5 bg-brand-red hover:bg-red-600 text-white rounded-lg font-mono font-black uppercase tracking-widest text-[10px] transition-all flex items-center justify-center gap-2 shadow-sm shadow-brand-red/30"
                                     >
-                                        <Sparkles className="w-4 h-4" />
+                                        <Scissors className="w-3.5 h-3.5" />
                                         Editar Video
                                     </button>
                                 )}

@@ -145,15 +145,17 @@ export async function getAdvancedAnalytics(orgId: string) {
     const admin = createAdminClient();
     const now = new Date();
 
-    const [{ data: members }, { data: sales }, { data: classes }] = await Promise.all([
+    const [{ data: members }, { data: sales }, { data: classes }, { data: wodPosts }] = await Promise.all([
         admin.from('members').select('id, status, plan, created_at, membership_start_date').eq('center_id', orgId),
         admin.from('sales').select('total_amount, created_at').eq('organization_id', orgId),
         admin.from('classes').select('id, name, scheduled_time').eq('organization_id', orgId),
+        admin.from('center_posts').select('id, content, scheduled_for').eq('organization_id', orgId).eq('post_type', 'wod').order('scheduled_for', { ascending: false }).limit(30),
     ]);
 
     const allMembers = members || [];
     const allSales = sales || [];
     const allClasses = classes || [];
+    const allWodPosts = wodPosts || [];
 
     // Filtrar enrollments SOLO a las clases de esta organización (evita full-table scan global)
     const orgClassIds = allClasses.map((c: any) => c.id);
@@ -166,6 +168,60 @@ export async function getAdvancedAnalytics(orgId: string) {
             .eq('attended', true);
         allEnrollments = enrollments || [];
     }
+
+    // ── Top WODs (by completion count) ───────────────────────────────────
+    const allWodPostIds = allWodPosts.map((p: any) => p.id);
+    let wodCompletions: any[] = [];
+    if (allWodPostIds.length > 0) {
+        const { data: completions } = await admin
+            .from('wod_completions')
+            .select('original_wod_post_id, user_id')
+            .in('original_wod_post_id', allWodPostIds);
+        wodCompletions = completions || [];
+    }
+    const completionsByWod: Record<string, number> = {};
+    wodCompletions.forEach((c: any) => {
+        if (c.original_wod_post_id) {
+            completionsByWod[c.original_wod_post_id] = (completionsByWod[c.original_wod_post_id] || 0) + 1;
+        }
+    });
+    const topWods = allWodPosts
+        .map((p: any) => {
+            let title = 'WOD';
+            try { const parsed = JSON.parse(p.content); title = parsed.title || 'WOD'; } catch {}
+            return { title, date: p.scheduled_for, completions: completionsByWod[p.id] || 0 };
+        })
+        .sort((a: any, b: any) => b.completions - a.completions)
+        .slice(0, 8);
+
+    // ── DAU / MAU & Churn Risk ────────────────────────────────────────────
+    const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const thirtyDaysAgo = new Date(now);
+    thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+
+    const classById = new Map(allClasses.map((c: any) => [c.id, c]));
+    const dauSet = new Set<string>();
+    const mauSet = new Set<string>();
+    const membersWithRecentAttendance = new Set<string>();
+
+    allEnrollments.forEach((e: any) => {
+        const cls = classById.get(e.class_id);
+        if (!cls) return;
+        const classTime = new Date(cls.scheduled_time);
+        if (classTime >= todayStart) dauSet.add(e.member_id);
+        if (classTime >= thirtyDaysAgo) {
+            mauSet.add(e.member_id);
+            membersWithRecentAttendance.add(e.member_id);
+        }
+    });
+
+    const dau = dauSet.size;
+    const mau = mauSet.size;
+    const activeCount = allMembers.filter((m: any) => m.status === 'active').length;
+    const churnRiskCount = allMembers
+        .filter((m: any) => m.status === 'active' && !membersWithRecentAttendance.has(m.id))
+        .length;
+    const churnRiskRate = activeCount > 0 ? Math.round((churnRiskCount / activeCount) * 100) : 0;
 
     // ── Plan Distribution ─────────────────────────────────────────────────
     const planCounts: Record<string, number> = {};
@@ -272,5 +328,10 @@ export async function getAdvancedAnalytics(orgId: string) {
         thisMonthRevenue,
         totalMembers: allMembers.length,
         activeMembers: active,
+        dau,
+        mau,
+        churnRiskCount,
+        churnRiskRate,
+        topWods,
     };
 }

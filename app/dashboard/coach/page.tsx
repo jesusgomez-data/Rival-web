@@ -217,7 +217,7 @@ export default function CoachPage() {
             const dateFormatted = new Date(selectedDate + 'T12:00:00').toLocaleDateString('es-ES', {
                 weekday: 'long', day: 'numeric', month: 'long'
             });
-            setScheduleSuccess(`✅ Entreno guardado para el ${dateFormatted}`);
+            setScheduleSuccess(`Entreno guardado · ${dateFormatted}`);
             setTimeout(() => setScheduleSuccess(null), 4000);
         } else {
             showToast((res as any).error || 'No se pudo agendar el entrenamiento', 'error');
@@ -229,7 +229,7 @@ export default function CoachPage() {
         const res = await publishCoachWorkoutToFeed(workout);
         setIsPublishing(false);
         if (!res.error) {
-            setScheduleSuccess('🔥 WOD publicado en tu feed');
+            setScheduleSuccess('WOD publicado en tu feed');
             setTimeout(() => setScheduleSuccess(null), 3000);
         } else {
             showToast(res.error || 'No se pudo publicar el WOD', 'error');
@@ -517,9 +517,9 @@ export default function CoachPage() {
 
                     {/* Toast de éxito al agendar */}
                     {scheduleSuccess && (
-                        <div className="mx-4 mb-2 flex items-center gap-2 bg-green-500/10 border border-green-500/30 text-green-400 text-xs font-bold px-4 py-2 rounded-xl animate-pulse">
-                            <Check className="w-3 h-3 shrink-0" />
-                            {scheduleSuccess}
+                        <div className="mx-4 mb-2 flex items-center gap-3 bg-card border-l-2 border-brand-red text-[11px] font-mono font-bold uppercase tracking-widest text-foreground px-4 py-3 rounded-r-lg shadow-lg">
+                            <Check className="w-3.5 h-3.5 text-brand-red shrink-0" />
+                            <span>{scheduleSuccess}</span>
                         </div>
                     )}
 

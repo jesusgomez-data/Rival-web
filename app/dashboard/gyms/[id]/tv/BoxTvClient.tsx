@@ -19,7 +19,7 @@ import {
   Dumbbell,
   Sun,
   Moon,
-  Wifi,
+  Airplay,
   Copy,
   Check,
   X,
@@ -361,9 +361,10 @@ export default function BoxTvClient({
       {/* ── TOP BROADCAST HEADER ── */}
       <header
         style={lightMode ? { backgroundColor: "rgba(255,255,255,0.95)", borderColor: "#e5e7eb", color: "#111827" } : { backgroundColor: "rgba(8,9,13,0.9)", borderColor: "rgba(255,255,255,0.1)", color: "#ffffff" }}
-        className="relative z-10 h-20 sm:h-24 backdrop-blur-xl border-b px-5 sm:px-8 flex items-center justify-between gap-4 shrink-0"
+        className="relative z-10 h-20 sm:h-24 backdrop-blur-xl border-b px-5 sm:px-8 2xl:px-14 flex items-center shrink-0"
       >
-        <div className="flex items-center gap-4 min-w-0">
+        <div className="w-full max-w-[1920px] mx-auto flex items-center justify-between gap-4">
+          <div className="flex items-center gap-4 min-w-0">
           {org.logo_url ? (
             <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl overflow-hidden border-2 border-brand-red/50 bg-black shadow-[0_0_20px_rgba(239,68,68,0.25)] shrink-0">
               <Image src={org.logo_url} alt={org.name} width={56} height={56} className="object-cover w-full h-full" />
@@ -386,7 +387,7 @@ export default function BoxTvClient({
             <div className="flex items-center gap-2 mt-1">
               <Image src="/logo.svg" alt="RivalFit" width={14} height={14} className="w-3.5 h-3.5 opacity-80" />
               <p className={`text-[10px] font-mono font-bold ${th.textSm} uppercase tracking-[0.25em] truncate`}>
-                RIVAL<span className="text-brand-red">FIT</span> // BOX TV BROADCAST
+                RIVAL<span className="text-brand-red">FIT</span>{" // BOX TV BROADCAST"}
               </p>
             </div>
           </div>
@@ -435,7 +436,7 @@ export default function BoxTvClient({
             className={`flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-brand-red/10 hover:bg-brand-red border border-brand-red/40 hover:border-brand-red text-brand-red hover:text-white text-[11px] font-mono font-black uppercase tracking-wider transition-all active:scale-95 cursor-pointer`}
             title="Transmitir a TV"
           >
-            <Wifi className="w-4 h-4" />
+            <Airplay className="w-4 h-4" />
             <span className="hidden sm:inline">Transmitir</span>
           </button>
 
@@ -448,6 +449,7 @@ export default function BoxTvClient({
             <span className="hidden sm:inline">{isFullscreen ? "Salir" : "Pantalla Completa"}</span>
           </button>
         </div>
+        </div>
       </header>
 
       {/* ── CAST PANEL OVERLAY ── */}
@@ -457,7 +459,7 @@ export default function BoxTvClient({
             {/* Header */}
             <div className="flex items-center justify-between px-6 py-5 border-b border-white/10">
               <div className="flex items-center gap-3">
-                <Wifi className="w-5 h-5 text-brand-red" />
+                <Airplay className="w-5 h-5 text-brand-red" />
                 <h2 className="text-base font-heading font-black italic uppercase tracking-wide text-white">Transmitir a TV</h2>
               </div>
               <button type="button" onClick={() => setCastOpen(false)} className="p-1.5 rounded-lg hover:bg-white/10 text-zinc-400 hover:text-white transition-colors cursor-pointer">
@@ -537,7 +539,7 @@ export default function BoxTvClient({
       {/* ── MAIN ARENA STAGE ── */}
       <main
         style={lightMode ? { backgroundColor: "#f9fafb" } : { backgroundColor: "#040406" }}
-        className="relative z-10 flex-1 grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 p-5 sm:p-7 min-h-0 overflow-y-auto"
+        className="relative z-10 flex-1 grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 p-5 sm:p-7 2xl:p-10 min-h-0 overflow-y-auto w-full max-w-[1920px] mx-auto"
       >
 
         {/* LEFT COLUMN: WOD (7 cols) */}
@@ -825,7 +827,7 @@ export default function BoxTvClient({
                 )}
                 <div className={`pt-1.5 border-t ${th.borderFaint || "border-white/5"} flex items-center justify-between text-[10px] font-mono`}>
                   <span className={`${th.configLabel} uppercase`}>Cuenta atrás 10s (3-2-1)</span>
-                  <button type="button" onClick={() => setPrepEnabled((p) => !p)} className={`px-2.5 py-0.5 rounded-full font-black uppercase cursor-pointer transition-all ${prepEnabled ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/40" : `${th.presetIdle} border ${th.border}`}`}>
+                  <button type="button" onClick={() => setPrepEnabled((p) => !p)} className={`px-2.5 py-0.5 rounded-sm font-mono font-black uppercase cursor-pointer transition-all ${prepEnabled ? "bg-brand-red/20 text-brand-red border border-brand-red/40" : `${th.presetIdle} border ${th.border}`}`}>
                     {prepEnabled ? "ON" : "OFF"}
                   </button>
                 </div>
@@ -869,8 +871,8 @@ export default function BoxTvClient({
                   </div>
                   <h3 className={`text-2xl font-heading font-black italic uppercase tracking-wide ${th.text} leading-none`}>RANKING EN VIVO</h3>
                 </div>
-                <span className="flex items-center gap-1.5 text-[10px] font-mono font-black text-brand-red bg-brand-red/10 border border-brand-red/25 px-2.5 py-1 rounded uppercase tracking-widest">
-                  <span className="w-1.5 h-1.5 rounded-full bg-brand-red animate-pulse" />
+                <span className="flex items-center gap-1.5 text-[10px] font-mono font-black text-white bg-brand-red px-2.5 py-1 rounded-sm uppercase tracking-widest shadow-sm shadow-brand-red/40">
+                  <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
                   EN VIVO
                 </span>
               </div>

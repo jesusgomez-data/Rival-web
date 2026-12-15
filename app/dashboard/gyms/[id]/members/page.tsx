@@ -35,10 +35,10 @@ export default async function MembersPage({
                 </div>
                 <div>
                     <h1 className="text-2xl sm:text-3xl font-heading font-black text-foreground italic uppercase">
-                        {isPT ? 'Mis Alumnos' : 'Gestión de Atletas'}
+                        {isPT ? 'Mis Clientes' : 'Gestión de Atletas'}
                     </h1>
                     <p className="text-sm text-muted-foreground mt-0.5">
-                        {isPT ? 'Gestiona tus clientes, planes y progreso.' : 'Base de socios, altas, cuotas y estado de membresías.'}
+                        {isPT ? 'Gestiona tus clientes, planes y progreso de cada uno.' : 'Base de socios, altas, cuotas y estado de membresías.'}
                     </p>
                 </div>
             </div>
@@ -46,7 +46,7 @@ export default async function MembersPage({
             <Suspense fallback={
                 <div className="flex flex-col items-center justify-center p-20 bg-brand-gray/50 rounded-3xl border border-white/5 animate-pulse">
                     <Loader2 className="w-10 h-10 text-brand-red animate-spin mb-4" />
-                    <p className="text-gray-500 font-bold uppercase tracking-widest text-xs">Cargando alumnos...</p>
+                    <p className="text-gray-500 font-bold uppercase tracking-widest text-xs">Cargando clientes...</p>
                 </div>
             }>
                 {isPT

@@ -3,9 +3,10 @@
 import React, { createContext, useContext, useState, useCallback } from 'react';
 import { createClient } from '@/utils/supabase/client';
 import { createUserPost, createPRPost, createWodPost } from './explore/actions';
-import { Loader2, CheckCircle2, XCircle, Clock, Trash2 } from 'lucide-react';
+import { Loader2, CheckCircle2, XCircle, Clock, ChevronDown, ChevronUp } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import PRCelebrationModal from './training/session/PRCelebrationModal';
+const VIDEO_EXTENSIONS = ['mp4', 'mov', 'webm', 'ogg', 'm4v', 'hevc', '3gp', 'mkv', 'avi'];
 
 interface UploadTask {
     id: string;
@@ -16,6 +17,7 @@ interface UploadTask {
     preview?: string;
     previewIsVideo?: boolean;
     type: 'standard' | 'pr' | 'wod';
+    minimized?: boolean;
 }
 
 interface UploadContextType {
@@ -149,44 +151,16 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
             let mediaUrl = null;
             let mediaType = null;
 
-            // Compatibilidad universal: los .MOV/HEVC de iPhone no se ven en
-            // Android/Chrome. El dispositivo que grabó el vídeo SÍ sabe leerlo,
-            // así que lo re-codificamos aquí antes de subir. Si algo falla,
-            // subimos el original: nunca bloqueamos la publicación.
-            let fileToUpload = data.file;
-            if (data.file && needsTranscode(data.file)) {
-                try {
-                    setUploads(prev => prev.map(u => u.id === id ? { ...u, status: 'processing', caption: 'Optimizando vídeo para todos los dispositivos...' } : u));
-                    const duration = await getVideoDuration(data.file);
-                    if (duration > 0 && duration <= MAX_TRANSCODE_SECONDS) {
-                        fileToUpload = await trimVideoInBackground(data.file, { start: 0, end: duration }, (p) => {
-                            setUploads(prev => prev.map(u => u.id === id ? { ...u, progress: Math.min(45, Math.round(p * 0.45)) } : u));
-                        });
-                    }
-                } catch (transcodeErr) {
-                    console.warn('[startUpload] Transcode falló; se sube el original:', transcodeErr);
-                    fileToUpload = data.file;
-                }
-                // Si tras el intento de transcode el archivo sigue siendo WebM,
-                // no podemos subirlo: iOS/Safari no lo reproduciría nunca.
-                if (fileToUpload && isWebM(fileToUpload)) {
-                    setUploads(prev => prev.map(u => u.id === id ? {
-                        ...u,
-                        status: 'error',
-                        error: 'El formato WebM no es compatible con iOS. Por favor, convierte el video a MP4 antes de subirlo.'
-                    } : u));
-                    return;
-                }
-                setUploads(prev => prev.map(u => u.id === id ? { ...u, status: 'uploading', caption: data.content || `${data.exercise}: ${data.weight}kg` } : u));
-            }
-
-            if (fileToUpload) {
-                const fileExt = fileToUpload.name.split('.').pop() || (fileToUpload.type.startsWith('video/') ? 'mp4' : 'jpg');
-                const cleanFileName = fileToUpload.name.replace(/[^a-zA-Z0-9]/g, '_');
+            if (data.file) {
+                const file = data.file;
+                const isVideoFile = file.type.startsWith('video/') || VIDEO_EXTENSIONS.some(e => file.name.toLowerCase().endsWith(`.${e}`));
+                const origExt = (file.name.split('.').pop() || '').toLowerCase();
+                const fileExt = origExt || (isVideoFile ? 'mov' : 'jpg');
                 const userId = data.currentUser?.id || 'anon';
-                const fileName = `${userId}/${Date.now()}_${cleanFileName}.${fileExt}`;
-                const mimeType = fileToUpload.type || (fileExt === 'mp4' ? 'video/mp4' : 'image/jpeg');
+                const fileName = `${userId}/${Date.now()}.${fileExt}`;
+                const mimeType = file.type || (isVideoFile ? 'video/mp4' : 'image/jpeg');
 
+                // Upload original file
                 let uploadData = null;
                 let uploadError = null;
                 let attempts = 0;
@@ -198,7 +172,7 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
                         const result = await withTimeout<{ data: any; error: any }>(
                             supabase.storage
                                 .from('posts')
-                                .upload(fileName, fileToUpload, {
+                                .upload(fileName, file, {
                                     cacheControl: '3600',
                                     upsert: true,
                                     contentType: mimeType,
@@ -220,14 +194,33 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
 
                 if (!uploadData && uploadError) throw uploadError;
 
-                const { data: { publicUrl } } = supabase.storage
-                    .from('posts')
-                    .getPublicUrl(fileName);
+                let finalFileName = fileName;
+                mediaType = isVideoFile ? 'video' : 'image';
 
-                mediaUrl = publicUrl;
-                const videoExtensions = ['mp4', 'mov', 'webm', 'ogg', 'm4v'];
-                const isVideo = mimeType.startsWith('video/') || videoExtensions.includes(fileExt.toLowerCase());
-                mediaType = isVideo ? 'video' : 'image';
+                // Server-side transcode: converts any video to H.264/AAC MP4
+                if (isVideoFile) {
+                    setUploads(prev => prev.map(u => u.id === id ? { ...u, status: 'processing', caption: 'Optimizando vídeo...', progress: 50 } : u));
+                    setTimeout(() => setUploads(prev => prev.map(u => u.id === id && (u.status === 'processing' || u.status === 'uploading') ? { ...u, minimized: true } : u)), 6000);
+                    try {
+                        const res = await fetch('/api/transcode', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ storagePath: fileName, bucket: 'posts' }),
+                        });
+                        if (res.ok) {
+                            const json = await res.json();
+                            finalFileName = json.path;
+                            mediaUrl = json.url;
+                        }
+                    } catch {
+                        // fallback: use original url (may not play on all browsers)
+                    }
+                }
+
+                if (!mediaUrl) {
+                    const { data: { publicUrl } } = supabase.storage.from('posts').getPublicUrl(finalFileName);
+                    mediaUrl = publicUrl;
+                }
 
                 setUploads(prev => prev.map(u => u.id === id ? { ...u, progress: 60, status: 'processing' } : u));
             }
@@ -263,7 +256,7 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
                 formData.append("weight", data.weight || '');
                 formData.append("sport", data.sport || '');
                 if (mediaUrl) formData.append("media_url", mediaUrl);
-                else if (fileToUpload) formData.append("media", fileToUpload);
+                else if (data.file) formData.append("media", data.file);
                 res = await createPRPost(formData);
             } else if (data.postType === 'wod') {
                 formData.append("content", data.content);
@@ -276,8 +269,8 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
                 if (mediaUrl) {
                     formData.append("media_url", mediaUrl);
                     formData.append("media_type", mediaType!);
-                } else if (fileToUpload) {
-                    formData.append("media", fileToUpload);
+                } else if (data.file) {
+                    formData.append("media", data.file);
                 }
                 if (thumbnailUrl) formData.append("thumbnail_url", thumbnailUrl);
                 res = await createUserPost(formData);
@@ -345,30 +338,6 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
 
             if (!finalFile) throw new Error("No se pudo procesar el archivo multimedia.");
 
-            // .MOV/HEVC/WebM sin recorte previo → re-codificar para compatibilidad universal
-            // (el recorte ya re-codifica, así que solo aplica si no hubo trim)
-            if (needsTranscode(finalFile) && !data.trimRange) {
-                try {
-                    setUploads(prev => prev.map(u => u.id === id ? { ...u, status: 'processing', caption: 'Optimizando vídeo...' } : u));
-                    const duration = await getVideoDuration(finalFile);
-                    if (duration > 0 && duration <= MAX_TRANSCODE_SECONDS) {
-                        finalFile = await trimVideoInBackground(finalFile, { start: 0, end: duration }, (p) => {
-                            setUploads(prev => prev.map(u => u.id === id ? { ...u, progress: Math.min(45, Math.round(p * 0.45)) } : u));
-                        });
-                    }
-                } catch (e) {
-                    console.warn('[startStoryUpload] Transcode falló; se sube el original:', e);
-                }
-                if (isWebM(finalFile)) {
-                    setUploads(prev => prev.map(u => u.id === id ? {
-                        ...u,
-                        status: 'error',
-                        error: 'El formato WebM no es compatible con iOS. Por favor, convierte el video a MP4 antes de subirlo.'
-                    } : u));
-                    return;
-                }
-            }
-
             const storySizeError = fileTooBigError(finalFile);
             if (storySizeError) throw new Error(storySizeError);
 
@@ -383,7 +352,27 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
             );
             if (uploadError) throw uploadError;
 
-            const { data: { publicUrl } } = supabase.storage.from('posts').getPublicUrl(fileName);
+            const isStoryVideo = finalFile.type.startsWith('video/') || VIDEO_EXTENSIONS.some(e => finalFile.name.toLowerCase().endsWith(`.${e}`));
+            let storyPublicUrl = supabase.storage.from('posts').getPublicUrl(fileName).data.publicUrl;
+
+            // Server-side transcode for stories
+            if (isStoryVideo) {
+                setUploads(prev => prev.map(u => u.id === id ? { ...u, status: 'processing', caption: 'Optimizando vídeo...', progress: 50 } : u));
+                setTimeout(() => setUploads(prev => prev.map(u => u.id === id && (u.status === 'processing' || u.status === 'uploading') ? { ...u, minimized: true } : u)), 6000);
+                try {
+                    const res = await fetch('/api/transcode', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ storagePath: fileName, bucket: 'posts' }),
+                    });
+                    if (res.ok) {
+                        const json = await res.json();
+                        storyPublicUrl = json.url;
+                    }
+                } catch { /* fallback to original */ }
+            }
+
+            const publicUrl = storyPublicUrl;
 
             // 3. Save to DB
             setUploads(prev => prev.map(u => u.id === id ? { ...u, progress: 90, status: 'processing', caption: 'Finalizando...' } : u));
@@ -585,89 +574,118 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
                             exit={{ opacity: 0, y: 12, scale: 0.98 }}
                             className="group relative overflow-hidden pointer-events-auto"
                         >
-                            {/* Background with Glassmorphism */}
-                            <div className="absolute inset-0 bg-[#0b0b0b]/92 backdrop-blur-2xl rounded-2xl border border-white/10 shadow-[0_16px_38px_rgba(0,0,0,0.45)] transition-all group-hover:border-brand-red/30" />
+                            {/* Minimized pill — shown when processing in background */}
+                            {task.minimized && task.status !== 'completed' && task.status !== 'error' ? (
+                                <div className="flex items-center gap-2 bg-[#0b0b0b]/95 backdrop-blur-2xl rounded-full border border-white/10 shadow-[0_8px_24px_rgba(0,0,0,0.5)] px-3 py-2">
+                                    <Loader2 className="w-3.5 h-3.5 text-brand-red animate-spin shrink-0" />
+                                    <span className="text-[10px] font-black uppercase tracking-[0.15em] text-white/70 truncate max-w-[160px]">
+                                        {task.caption || 'Procesando...'}
+                                    </span>
+                                    <button
+                                        onClick={() => setUploads(prev => prev.map(u => u.id === task.id ? { ...u, minimized: false } : u))}
+                                        className="p-0.5 rounded-full hover:bg-white/10 transition-colors shrink-0"
+                                        aria-label="Expandir"
+                                    >
+                                        <ChevronUp className="w-3.5 h-3.5 text-white/50" />
+                                    </button>
+                                </div>
+                            ) : (
+                                <>
+                                    {/* Background with Glassmorphism */}
+                                    <div className="absolute inset-0 bg-[#0b0b0b]/92 backdrop-blur-2xl rounded-2xl border border-white/10 shadow-[0_16px_38px_rgba(0,0,0,0.45)] transition-all group-hover:border-brand-red/30" />
 
-                            {/* Decorative Glow */}
-                            <div className="absolute -top-10 -right-10 w-20 h-20 bg-brand-red/10 blur-[34px] rounded-full pointer-events-none" />
+                                    {/* Decorative Glow */}
+                                    <div className="absolute -top-10 -right-10 w-20 h-20 bg-brand-red/10 blur-[34px] rounded-full pointer-events-none" />
 
-                            <div className="relative p-3 flex gap-3 items-center">
-                                {/* Preview Thumbnail */}
-                                <div className="w-12 h-12 rounded-xl bg-white/5 border border-white/10 overflow-hidden shrink-0 relative shadow-inner">
-                                    {task.preview && task.previewIsVideo ? (
-                                        // blob: URLs (archivo local aún sin subir) no pueden pasar por
-                                        // next/image: no son fetcheables desde el servidor de Next para
-                                        // optimizarlas, y un blob de vídeo tampoco es decodificable como
-                                        // imagen — de ahí el icono roto. Un <video> sí puede leer el blob.
-                                        <video src={task.preview} muted playsInline className="w-full h-full object-cover" />
-                                    ) : task.preview ? (
-                                        <img src={task.preview} alt="Preview" className="w-full h-full object-cover" />
-                                    ) : (
-                                        <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-brand-red/20 to-transparent">
-                                            <Clock className="w-5 h-5 text-brand-red animate-pulse" />
-                                        </div>
-                                    )}
-                                    {/* Small Overlay Icon based on State */}
-                                    <div className="absolute top-1 right-1">
-                                        {task.status === 'completed' && (
-                                            <div className="bg-green-500 rounded-full p-0.5 shadow-lg">
-                                                <CheckCircle2 className="w-2.5 h-2.5 text-white" />
+                                    <div className="relative p-3 flex gap-3 items-center">
+                                        {/* Preview Thumbnail */}
+                                        <div className="w-12 h-12 rounded-xl bg-white/5 border border-white/10 overflow-hidden shrink-0 relative shadow-inner">
+                                            {task.preview && task.previewIsVideo ? (
+                                                // blob: URLs (archivo local aún sin subir) no pueden pasar por
+                                                // next/image: no son fetcheables desde el servidor de Next para
+                                                // optimizarlas, y un blob de vídeo tampoco es decodificable como
+                                                // imagen — de ahí el icono roto. Un <video> sí puede leer el blob.
+                                                <video src={task.preview} muted playsInline className="w-full h-full object-cover" />
+                                            ) : task.preview ? (
+                                                <img src={task.preview} alt="Preview" className="w-full h-full object-cover" />
+                                            ) : (
+                                                <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-brand-red/20 to-transparent">
+                                                    <Clock className="w-5 h-5 text-brand-red animate-pulse" />
+                                                </div>
+                                            )}
+                                            {/* Small Overlay Icon based on State */}
+                                            <div className="absolute top-1 right-1">
+                                                {task.status === 'completed' && (
+                                                    <div className="bg-green-500 rounded-full p-0.5 shadow-lg">
+                                                        <CheckCircle2 className="w-2.5 h-2.5 text-white" />
+                                                    </div>
+                                                )}
                                             </div>
-                                        )}
-                                    </div>
-                                </div>
-
-                                {/* Content Area */}
-                                <div className="flex-1 min-w-0 flex flex-col gap-1.5">
-                                    <div className="flex items-center justify-between">
-                                        <span className="text-[10px] font-black uppercase tracking-[0.18em] text-brand-red italic drop-shadow-sm">
-                                            {task.status === 'uploading' ? 'Subiendo' :
-                                                task.status === 'completed' ? 'Listo' :
-                                                    task.status === 'error' ? 'Error' : 'Procesando'}
-                                        </span>
-
-                                        {task.status !== 'completed' && task.status !== 'error' ? (
-                                            <Loader2 className="w-4 h-4 text-brand-red animate-spin opacity-80" />
-                                        ) : (
-                                            <button
-                                                onClick={() => cancelUpload(task.id)}
-                                                className={`p-1 rounded-lg transition-colors ${task.status === 'completed' ? 'hover:bg-white/10' : 'hover:bg-red-500/20'
-                                                    }`}
-                                            >
-                                                <XCircle className={`w-4 h-4 ${task.status === 'completed' ? 'text-gray-400' : 'text-brand-red'}`} />
-                                            </button>
-                                        )}
-                                    </div>
-
-                                    <h4 className="text-sm font-extrabold text-white truncate tracking-tight">
-                                        {task.caption || 'Publicando historia...'}
-                                    </h4>
-
-                                    {/* Progress Bar Container */}
-                                    <div className="relative mt-1">
-                                        <div className="h-1 bg-white/10 rounded-full overflow-hidden w-full backdrop-blur-sm shadow-inner">
-                                            <motion.div
-                                                initial={{ width: 0 }}
-                                                animate={{ width: `${task.progress}%` }}
-                                                transition={{ duration: 0.5, ease: "easeOut" }}
-                                                className={`h-full rounded-full transition-all relative ${task.status === 'error' ? 'bg-red-500' : 'bg-brand-red'
-                                                    }`}
-                                            >
-                                                {/* Bar Shine Effect */}
-                                                <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/30 to-transparent animate-[shimmer_2s_infinite]" />
-                                            </motion.div>
                                         </div>
 
-                                        {/* Status Detail Text */}
-                                        <p className="text-[9px] font-bold text-white/45 uppercase tracking-widest mt-1.5 truncate">
-                                            {task.status === 'processing' && task.progress < 50 ? 'Recortando y preparando...' :
-                                                task.status === 'uploading' ? 'Sincronizando con la arena...' :
-                                                    task.status === 'completed' ? '¡Publicado con éxito!' :
-                                                        task.status === 'error' ? task.error : 'Finalizando...'}
-                                        </p>
+                                        {/* Content Area */}
+                                        <div className="flex-1 min-w-0 flex flex-col gap-1.5">
+                                            <div className="flex items-center justify-between">
+                                                <span className="text-[10px] font-black uppercase tracking-[0.18em] text-brand-red italic drop-shadow-sm">
+                                                    {task.status === 'uploading' ? 'Subiendo' :
+                                                        task.status === 'completed' ? 'Listo' :
+                                                            task.status === 'error' ? 'Error' : 'Procesando'}
+                                                </span>
+
+                                                <div className="flex items-center gap-1">
+                                                    {task.status !== 'completed' && task.status !== 'error' && (
+                                                        <>
+                                                            <Loader2 className="w-4 h-4 text-brand-red animate-spin opacity-80" />
+                                                            <button
+                                                                onClick={() => setUploads(prev => prev.map(u => u.id === task.id ? { ...u, minimized: true } : u))}
+                                                                className="p-1 rounded-lg hover:bg-white/10 transition-colors"
+                                                                aria-label="Minimizar"
+                                                            >
+                                                                <ChevronDown className="w-3.5 h-3.5 text-white/50" />
+                                                            </button>
+                                                        </>
+                                                    )}
+                                                    {(task.status === 'completed' || task.status === 'error') && (
+                                                        <button
+                                                            onClick={() => cancelUpload(task.id)}
+                                                            className={`p-1 rounded-lg transition-colors ${task.status === 'completed' ? 'hover:bg-white/10' : 'hover:bg-red-500/20'}`}
+                                                        >
+                                                            <XCircle className={`w-4 h-4 ${task.status === 'completed' ? 'text-gray-400' : 'text-brand-red'}`} />
+                                                        </button>
+                                                    )}
+                                                </div>
+                                            </div>
+
+                                            <h4 className="text-sm font-extrabold text-white truncate tracking-tight">
+                                                {task.caption || 'Publicando historia...'}
+                                            </h4>
+
+                                            {/* Progress Bar Container */}
+                                            <div className="relative mt-1">
+                                                <div className="h-1 bg-white/10 rounded-full overflow-hidden w-full backdrop-blur-sm shadow-inner">
+                                                    <motion.div
+                                                        initial={{ width: 0 }}
+                                                        animate={{ width: `${task.progress}%` }}
+                                                        transition={{ duration: 0.5, ease: "easeOut" }}
+                                                        className={`h-full rounded-full transition-all relative ${task.status === 'error' ? 'bg-red-500' : 'bg-brand-red'}`}
+                                                    >
+                                                        {/* Bar Shine Effect */}
+                                                        <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/30 to-transparent animate-[shimmer_2s_infinite]" />
+                                                    </motion.div>
+                                                </div>
+
+                                                {/* Status Detail Text */}
+                                                <p className="text-[9px] font-bold text-white/45 uppercase tracking-widest mt-1.5 truncate">
+                                                    {task.status === 'processing' && task.progress < 50 ? 'Recortando y preparando...' :
+                                                        task.status === 'uploading' ? 'Sincronizando con la arena...' :
+                                                            task.status === 'completed' ? '¡Publicado con éxito!' :
+                                                                task.status === 'error' ? task.error : 'Finalizando...'}
+                                                </p>
+                                            </div>
+                                        </div>
                                     </div>
-                                </div>
-                            </div>
+                                </>
+                            )}
                         </motion.div>
                     ))}
                 </AnimatePresence>

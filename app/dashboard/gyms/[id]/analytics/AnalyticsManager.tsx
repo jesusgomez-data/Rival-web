@@ -6,8 +6,8 @@ import {
 } from 'recharts';
 import {
     TrendingUp, Users, DollarSign, Activity, Award, Target,
-    ArrowUpRight, ArrowDownRight, BarChart2, RefreshCcw, FileDown,
-    Zap, Globe, Shield
+    ArrowUpRight, ArrowDownRight, BarChart2, FileDown,
+    Zap, AlertTriangle, Dumbbell
 } from "lucide-react";
 import { useState, useRef } from "react";
 import { Loader2 } from "lucide-react";
@@ -159,6 +159,24 @@ export default function AnalyticsManager({ centerId, analytics, metrics, centerN
                         <KpiCard icon={Activity} label="Asistencia Semana" value={metrics.weeklyAttendance} sub="asistentes únicos" color="amber" />
                     </div>
 
+                    {/* DAU / MAU + Churn Risk */}
+                    <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">
+                        <KpiCard icon={Zap} label="DAU (hoy)" value={analytics.dau ?? 0} sub="asistencias únicas hoy" color="amber" />
+                        <KpiCard icon={TrendingUp} label="MAU (30 días)" value={analytics.mau ?? 0} sub="miembros activos este mes" color="blue" />
+                        <div className={`bg-card border rounded-2xl p-5 flex flex-col gap-3 hover:border-foreground/10 transition-all col-span-2 lg:col-span-1 ${(analytics.churnRiskRate ?? 0) >= 40 ? 'border-red-500/40' : (analytics.churnRiskRate ?? 0) >= 20 ? 'border-amber-500/40' : 'border-border'}`}>
+                            <div className="flex justify-between items-start">
+                                <div className={`p-2.5 rounded-xl border ${(analytics.churnRiskRate ?? 0) >= 40 ? 'bg-red-500/10 text-red-400 border-red-500/20' : (analytics.churnRiskRate ?? 0) >= 20 ? 'bg-amber-500/10 text-amber-400 border-amber-500/20' : 'bg-green-500/10 text-green-400 border-green-500/20'}`}>
+                                    <AlertTriangle className="w-5 h-5" />
+                                </div>
+                            </div>
+                            <div>
+                                <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest mb-1">Riesgo Churn</p>
+                                <p className="text-3xl font-black text-foreground italic">{analytics.churnRiskCount ?? 0} <span className="text-base text-muted-foreground font-semibold">socios</span></p>
+                                <p className="text-xs text-muted-foreground mt-1">{analytics.churnRiskRate ?? 0}% activos sin clase en 30 días</p>
+                            </div>
+                        </div>
+                    </div>
+
                     {/* Revenue + Members 12-month chart */}
                     <div className="bg-card border border-border rounded-2xl p-5">
                         <SectionTitle>Evolución 12 Meses</SectionTitle>
@@ -300,6 +318,25 @@ export default function AnalyticsManager({ centerId, analytics, metrics, centerN
                             <p className="text-xs text-muted-foreground mt-1">Porcentaje de miembros que siguen activos después de 3 meses desde su alta.</p>
                         </div>
                     </div>
+
+                    {/* Churn Alert */}
+                    {(analytics.churnRiskCount ?? 0) > 0 && (
+                        <div className={`border rounded-2xl p-5 ${(analytics.churnRiskRate ?? 0) >= 40 ? 'bg-red-500/5 border-red-500/30' : 'bg-amber-500/5 border-amber-500/30'}`}>
+                            <div className="flex items-center gap-3 mb-3">
+                                <AlertTriangle className={`w-5 h-5 ${(analytics.churnRiskRate ?? 0) >= 40 ? 'text-red-400' : 'text-amber-400'}`} />
+                                <SectionTitle>Alerta de Churn</SectionTitle>
+                            </div>
+                            <p className={`text-4xl font-black italic mb-1 ${(analytics.churnRiskRate ?? 0) >= 40 ? 'text-red-400' : 'text-amber-400'}`}>
+                                {analytics.churnRiskCount} socios
+                            </p>
+                            <p className="text-sm text-muted-foreground">
+                                en riesgo de abandono — activos pero sin asistir en los últimos 30 días ({analytics.churnRiskRate}% del total activo).
+                            </p>
+                            <p className="text-xs text-muted-foreground mt-2 italic">
+                                Contáctalos con una campaña de reactivación para reducir el churn.
+                            </p>
+                        </div>
+                    )}
                 </div>
             )}
 
@@ -385,6 +422,37 @@ export default function AnalyticsManager({ centerId, analytics, metrics, centerN
                             </div>
                         ) : (
                             <p className="text-muted-foreground text-sm text-center py-8">Sin datos de asistencia registrados aún.</p>
+                        )}
+                    </div>
+
+                    {/* Top WODs */}
+                    <div className="bg-card border border-border rounded-2xl p-5">
+                        <SectionTitle>Top WODs por Completaciones</SectionTitle>
+                        {analytics.topWods?.length > 0 ? (
+                            <div className="space-y-3 mt-2">
+                                {analytics.topWods.map((wod: any, i: number) => (
+                                    <div key={i} className="flex items-center gap-3">
+                                        <span className="text-xs font-black text-muted-foreground w-5 text-right">{i + 1}</span>
+                                        <div className="flex-1 min-w-0">
+                                            <div className="flex justify-between mb-1">
+                                                <span className="text-sm font-bold text-foreground truncate">{wod.title}</span>
+                                                <span className="text-xs font-black text-brand-red ml-2 shrink-0">{wod.completions} <span className="font-normal text-muted-foreground">compl.</span></span>
+                                            </div>
+                                            <div className="w-full bg-muted/40 rounded-full h-1.5">
+                                                <div
+                                                    className="h-1.5 rounded-full bg-brand-red transition-all"
+                                                    style={{ width: `${Math.round((wod.completions / (analytics.topWods[0]?.completions || 1)) * 100)}%` }}
+                                                />
+                                            </div>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        ) : (
+                            <div className="flex flex-col items-center gap-2 py-8 text-center">
+                                <Dumbbell className="w-8 h-8 text-muted-foreground/40" />
+                                <p className="text-muted-foreground text-sm">Sin datos de completaciones de WODs aún.</p>
+                            </div>
                         )}
                     </div>
 

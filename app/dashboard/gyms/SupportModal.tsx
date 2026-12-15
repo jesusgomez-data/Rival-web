@@ -64,8 +64,8 @@ export default function SupportModal({ trigger }: { trigger?: React.ReactNode })
                     {trigger}
                 </div>
             ) : (
-                <button onClick={() => setOpen(true)} className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-gray-500 hover:text-white transition-colors group">
-                    <HelpCircle className="w-4 h-4 group-hover:text-brand-red transition-all" />
+                <button onClick={() => setOpen(true)} className="flex items-center gap-1.5 text-[9px] font-black uppercase tracking-widest text-gray-500 hover:text-white transition-colors group">
+                    <HelpCircle className="w-3 h-3 group-hover:text-brand-red transition-all flex-shrink-0" />
                     <span>Ayuda / Soporte</span>
                 </button>
             )}
