@@ -152,7 +152,7 @@ export default function PTMembersManager({ centerId, initialMembers, plans, orgD
         setModalError(null)
 
         if (tab === 'search' && !selected) {
-            setModalError('Selecciona un alumno de los resultados antes de continuar.')
+            setModalError('Selecciona un cliente de los resultados antes de continuar.')
             return
         }
         if (tab === 'manual' && !form.fullName.trim()) {
@@ -186,7 +186,7 @@ export default function PTMembersManager({ centerId, initialMembers, plans, orgD
 
             if (tab === 'search' && selected) {
                 payload.user_id   = selected.id
-                payload.full_name = selected.full_name || selected.username || 'Alumno'
+                payload.full_name = selected.full_name || selected.username || 'Cliente'
                 payload.email     = selected.email || `user_${selected.id.substring(0, 8)}@rival.app`
                 payload.phone     = form.phone.trim() || null
             } else {
@@ -209,19 +209,19 @@ export default function PTMembersManager({ centerId, initialMembers, plans, orgD
             await refreshMembers()
             setShowModal(false)
             resetForm()
-            showToast('Alumno añadido ✓')
+            showToast('Cliente añadido ✓')
         } catch (e: any) {
-            setModalError(e.message || 'No se pudo añadir el alumno.')
+            setModalError(e.message || 'No se pudo añadir el cliente.')
         }
         setSaving(false)
     }
 
     async function handleRemove(memberId: string) {
-        if (!confirm('¿Dar de baja a este alumno?')) return
+        if (!confirm('¿Dar de baja a este cliente?')) return
         await supabase.from('members').update({ status: 'inactive' }).eq('id', memberId).eq('center_id', centerId)
         await refreshMembers()
         setViewingMember(null)
-        showToast('Alumno dado de baja')
+        showToast('Cliente dado de baja')
     }
 
     function resetForm() {
@@ -254,7 +254,7 @@ export default function PTMembersManager({ centerId, initialMembers, plans, orgD
             supabase={supabase}
             onBack={() => setViewingMember(null)}
             onUpdated={async () => { await refreshMembers(); const updated = members.find(m => m.id === viewingMember.id); if (updated) setViewingMember(updated) }}
-            onRemoved={async () => { await refreshMembers(); setViewingMember(null); showToast('Alumno dado de baja') }}
+            onRemoved={async () => { await refreshMembers(); setViewingMember(null); showToast('Cliente dado de baja') }}
         />
     )
 
@@ -282,15 +282,15 @@ export default function PTMembersManager({ centerId, initialMembers, plans, orgD
                     <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
                     <input
                         value={search} onChange={e => setSearch(e.target.value)}
-                        placeholder="Buscar alumno…"
+                        placeholder="Buscar cliente…"
                         className="w-full bg-white/5 border border-white/10 rounded-xl pl-10 pr-4 py-2.5 text-white text-sm focus:outline-none focus:border-brand-red/50 transition-all placeholder:text-gray-600"
                     />
                 </div>
                 <button
-                    onClick={() => { if (atLimit) { showToast(`Límite de ${maxStudents} alumnos alcanzado. Actualiza tu plan.`); return } setShowModal(true) }}
+                    onClick={() => { if (atLimit) { showToast(`Límite de ${maxStudents} clientes alcanzado. Actualiza tu plan.`); return } setShowModal(true) }}
                     className={`flex items-center gap-2 px-4 py-2.5 rounded-xl font-bold text-sm transition-colors ${atLimit ? 'bg-white/5 text-gray-500 cursor-not-allowed' : 'bg-brand-red text-white hover:bg-red-600'}`}
                 >
-                    <Plus className="w-4 h-4" /> Nuevo Alumno
+                    <Plus className="w-4 h-4" /> Nuevo Cliente
                 </button>
             </div>
 
@@ -304,7 +304,7 @@ export default function PTMembersManager({ centerId, initialMembers, plans, orgD
                             : 'text-gray-500 border-transparent hover:text-gray-300'
                     }`}
                 >
-                    Mis Alumnos ({activeMembers.length})
+                    Mis Clientes ({activeMembers.length})
                 </button>
                 <button
                     onClick={() => setActiveTab('requests')}
@@ -329,7 +329,7 @@ export default function PTMembersManager({ centerId, initialMembers, plans, orgD
                     {maxStudents < Infinity && (
                         <div className="bg-white/3 border border-white/8 rounded-xl p-4">
                             <div className="flex justify-between text-xs mb-2">
-                                <span className="text-gray-400 font-bold">{activeCount} de {maxStudents} alumnos activos</span>
+                                <span className="text-gray-400 font-bold">{activeCount} de {maxStudents} clientes activos</span>
                                 {atLimit && <span className="text-yellow-400 font-bold">Límite alcanzado · Actualiza a Pro</span>}
                             </div>
                             <div className="h-1.5 bg-white/5 rounded-full overflow-hidden">
@@ -343,10 +343,10 @@ export default function PTMembersManager({ centerId, initialMembers, plans, orgD
                     {filtered.length === 0 ? (
                         <div className="flex flex-col items-center justify-center py-16 gap-3">
                             <Users className="w-12 h-12 text-gray-700" />
-                            <p className="text-gray-500 font-bold">Sin alumnos{search ? ' que coincidan' : ' registrados'}</p>
+                            <p className="text-gray-500 font-bold">Sin clientes{search ? ' que coincidan' : ' registrados'}</p>
                             {!search && (
                                 <button onClick={() => setShowModal(true)} className="text-brand-red text-sm font-bold hover:underline flex items-center gap-1">
-                                    <Plus className="w-3.5 h-3.5" /> Añadir primer alumno
+                                    <Plus className="w-3.5 h-3.5" /> Añadir primer cliente
                                 </button>
                             )}
                         </div>
@@ -354,7 +354,7 @@ export default function PTMembersManager({ centerId, initialMembers, plans, orgD
                         <div className="space-y-2">
                             {filtered.map(m => {
                                 const p      = m.user || m.profiles
-                                const name   = p?.full_name || p?.username || m.full_name || 'Alumno'
+                                const name   = p?.full_name || p?.username || m.full_name || 'Cliente'
                                 const goal   = GOALS.find(g => g.key === m.goal)
                                 const modal  = MODALITIES.find(md => md.key === m.modality)
                                 return (
@@ -476,7 +476,7 @@ export default function PTMembersManager({ centerId, initialMembers, plans, orgD
 
                         <div className="p-5 space-y-4">
                             <p className="text-gray-400 text-xs leading-relaxed">
-                                Explica al alumno el motivo por el cual no puedes aceptar la reserva. Le llegará una notificación con tu comentario.
+                                Explica al cliente el motivo por el cual no puedes aceptar la reserva. Le llegará una notificación con tu comentario.
                             </p>
 
                             <div>
@@ -524,7 +524,7 @@ export default function PTMembersManager({ centerId, initialMembers, plans, orgD
                 <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-4">
                     <div className="bg-slate-900 border border-white/10 rounded-3xl w-full max-w-md max-h-[90vh] overflow-y-auto">
                         <div className="flex items-center justify-between p-5 border-b border-white/8 sticky top-0 bg-slate-900 z-10">
-                            <h3 className="text-white font-black uppercase tracking-wider text-sm">Nuevo Alumno</h3>
+                            <h3 className="text-white font-black uppercase tracking-wider text-sm">Nuevo Cliente</h3>
                             <button onClick={() => { setShowModal(false); resetForm() }}
                                 className="p-1.5 rounded-lg hover:bg-white/8 text-gray-400 hover:text-white transition-colors">
                                 <X className="w-5 h-5" />
@@ -659,7 +659,7 @@ export default function PTMembersManager({ centerId, initialMembers, plans, orgD
 
                             <button onClick={handleAdd} disabled={saving}
                                 className="w-full bg-brand-red text-white py-3.5 rounded-xl font-black uppercase tracking-wider text-sm hover:bg-red-600 transition-colors flex items-center justify-center gap-2 disabled:opacity-60">
-                                {saving ? <><Loader2 className="w-4 h-4 animate-spin" />Añadiendo…</> : <><Plus className="w-4 h-4" />Añadir Alumno</>}
+                                {saving ? <><Loader2 className="w-4 h-4 animate-spin" />Añadiendo…</> : <><Plus className="w-4 h-4" />Añadir Cliente</>}
                             </button>
                         </div>
                     </div>
@@ -675,7 +675,7 @@ function DetailView({ member, centerId, plans, supabase, onBack, onUpdated, onRe
     onBack: () => void; onUpdated: () => void; onRemoved: () => void
 }) {
     const p              = member.user || member.profiles
-    const displayName    = p?.full_name || member.full_name || 'Alumno'
+    const displayName    = p?.full_name || member.full_name || 'Cliente'
     const initial        = displayName[0]?.toUpperCase() ?? '?'
     const fakeEmail      = member.email?.includes('@rival.app')
     const goalLabel      = GOALS.find(g => g.key === member.goal)
@@ -743,7 +743,7 @@ function DetailView({ member, centerId, plans, supabase, onBack, onUpdated, onRe
                     <button onClick={onBack} className="p-2 rounded-xl hover:bg-white/8 text-gray-400 hover:text-white transition-colors">
                         <ArrowLeft className="w-5 h-5" />
                     </button>
-                    <h3 className="text-white font-black text-sm uppercase tracking-wider">Ficha del Alumno</h3>
+                    <h3 className="text-white font-black text-sm uppercase tracking-wider">Ficha del Cliente</h3>
                 </div>
                 <button onClick={() => setPanel(panel === 'edit' ? 'none' : 'edit')}
                     className={`flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-bold transition-colors ${panel === 'edit' ? 'bg-brand-red text-white' : 'bg-white/8 text-gray-300 hover:bg-white/15'}`}>
@@ -792,7 +792,7 @@ function DetailView({ member, centerId, plans, supabase, onBack, onUpdated, onRe
             {panel === 'edit' && (
                 <div className="bg-card border border-brand-red/20 rounded-2xl p-5 space-y-4">
                     <h4 className="text-white font-black text-sm uppercase tracking-wider flex items-center gap-2">
-                        <Edit className="w-4 h-4 text-brand-red" /> Editar datos del alumno
+                        <Edit className="w-4 h-4 text-brand-red" /> Editar datos del cliente
                     </h4>
 
                     <div>
@@ -928,7 +928,7 @@ function DetailView({ member, centerId, plans, supabase, onBack, onUpdated, onRe
             {confirmRemove && (
                 <div className="p-4 rounded-xl bg-red-500/10 border border-red-500/30 space-y-3">
                     <p className="text-red-400 text-sm font-bold text-center">¿Confirmas dar de baja a {displayName}?</p>
-                    <p className="text-gray-500 text-xs text-center">El alumno pasará a estado Inactivo. Puedes reactivarlo después.</p>
+                    <p className="text-gray-500 text-xs text-center">El cliente pasará a estado Inactivo. Puedes reactivarlo después.</p>
                     <div className="flex gap-2">
                         <button onClick={() => setConfirmRemove(false)} className="flex-1 py-2.5 rounded-xl border border-white/10 text-gray-400 text-sm font-bold hover:bg-white/5 transition-colors">
                             Cancelar
