@@ -101,6 +101,7 @@ const nextConfig: NextConfig = {
       },
     ],
   },
+  serverExternalPackages: ['fluent-ffmpeg', '@ffmpeg-installer/ffmpeg'],
   experimental: {
     serverActions: {
       bodySizeLimit: '5mb',
