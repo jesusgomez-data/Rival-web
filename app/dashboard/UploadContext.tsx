@@ -6,7 +6,7 @@ import { createUserPost, createPRPost, createWodPost } from './explore/actions';
 import { Loader2, CheckCircle2, XCircle, Clock, Trash2 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import PRCelebrationModal from './training/session/PRCelebrationModal';
-import { needsVideoTranscode, transcodeToMp4 } from '@/lib/video-transcode';
+const VIDEO_EXTENSIONS = ['mp4', 'mov', 'webm', 'ogg', 'm4v', 'hevc', '3gp', 'mkv', 'avi'];
 
 interface UploadTask {
     id: string;
@@ -150,27 +150,16 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
             let mediaUrl = null;
             let mediaType = null;
 
-            // Transcoding universal via FFmpeg.wasm: convierte MOV/HEVC/WebM a H.264 MP4
-            // compatible con todos los navegadores y dispositivos.
-            let fileToUpload = data.file;
-            if (data.file && needsVideoTranscode(data.file)) {
-                setUploads(prev => prev.map(u => u.id === id ? { ...u, status: 'processing', caption: 'Optimizando vídeo para todos los dispositivos...' } : u));
-                fileToUpload = await transcodeToMp4(data.file, (p) => {
-                    setUploads(prev => prev.map(u => u.id === id ? { ...u, progress: Math.min(45, Math.round(p * 0.45)) } : u));
-                });
-                setUploads(prev => prev.map(u => u.id === id ? { ...u, status: 'uploading', caption: data.content || `${data.exercise}: ${data.weight}kg` } : u));
-            }
-
-            if (fileToUpload) {
-                // Si el archivo salió del transcoder siempre es MP4 (type = video/mp4).
-                // Para no-videos, usamos la extensión original.
-                const isVideoFile = fileToUpload.type.startsWith('video/') || fileToUpload.name.endsWith('.mp4');
-                const origExt = (fileToUpload.name.split('.').pop() || '').toLowerCase();
-                const fileExt = fileToUpload.type === 'video/mp4' ? 'mp4' : (origExt || (isVideoFile ? 'mp4' : 'jpg'));
+            if (data.file) {
+                const file = data.file;
+                const isVideoFile = file.type.startsWith('video/') || VIDEO_EXTENSIONS.some(e => file.name.toLowerCase().endsWith(`.${e}`));
+                const origExt = (file.name.split('.').pop() || '').toLowerCase();
+                const fileExt = origExt || (isVideoFile ? 'mov' : 'jpg');
                 const userId = data.currentUser?.id || 'anon';
                 const fileName = `${userId}/${Date.now()}.${fileExt}`;
-                const mimeType = fileToUpload.type || (isVideoFile ? 'video/mp4' : 'image/jpeg');
+                const mimeType = file.type || (isVideoFile ? 'video/mp4' : 'image/jpeg');
 
+                // Upload original file
                 let uploadData = null;
                 let uploadError = null;
                 let attempts = 0;
@@ -182,7 +171,7 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
                         const result = await withTimeout<{ data: any; error: any }>(
                             supabase.storage
                                 .from('posts')
-                                .upload(fileName, fileToUpload, {
+                                .upload(fileName, file, {
                                     cacheControl: '3600',
                                     upsert: true,
                                     contentType: mimeType,
@@ -204,14 +193,32 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
 
                 if (!uploadData && uploadError) throw uploadError;
 
-                const { data: { publicUrl } } = supabase.storage
-                    .from('posts')
-                    .getPublicUrl(fileName);
+                let finalFileName = fileName;
+                mediaType = isVideoFile ? 'video' : 'image';
 
-                mediaUrl = publicUrl;
-                const videoExtensions = ['mp4', 'mov', 'webm', 'ogg', 'm4v'];
-                const isVideo = mimeType.startsWith('video/') || videoExtensions.includes(fileExt.toLowerCase());
-                mediaType = isVideo ? 'video' : 'image';
+                // Server-side transcode: converts any video to H.264/AAC MP4
+                if (isVideoFile) {
+                    setUploads(prev => prev.map(u => u.id === id ? { ...u, status: 'processing', caption: 'Optimizando vídeo...', progress: 50 } : u));
+                    try {
+                        const res = await fetch('/api/transcode', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ storagePath: fileName, bucket: 'posts' }),
+                        });
+                        if (res.ok) {
+                            const json = await res.json();
+                            finalFileName = json.path;
+                            mediaUrl = json.url;
+                        }
+                    } catch {
+                        // fallback: use original url (may not play on all browsers)
+                    }
+                }
+
+                if (!mediaUrl) {
+                    const { data: { publicUrl } } = supabase.storage.from('posts').getPublicUrl(finalFileName);
+                    mediaUrl = publicUrl;
+                }
 
                 setUploads(prev => prev.map(u => u.id === id ? { ...u, progress: 60, status: 'processing' } : u));
             }
@@ -247,7 +254,7 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
                 formData.append("weight", data.weight || '');
                 formData.append("sport", data.sport || '');
                 if (mediaUrl) formData.append("media_url", mediaUrl);
-                else if (fileToUpload) formData.append("media", fileToUpload);
+                else if (data.file) formData.append("media", data.file);
                 res = await createPRPost(formData);
             } else if (data.postType === 'wod') {
                 formData.append("content", data.content);
@@ -260,8 +267,8 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
                 if (mediaUrl) {
                     formData.append("media_url", mediaUrl);
                     formData.append("media_type", mediaType!);
-                } else if (fileToUpload) {
-                    formData.append("media", fileToUpload);
+                } else if (data.file) {
+                    formData.append("media", data.file);
                 }
                 if (thumbnailUrl) formData.append("thumbnail_url", thumbnailUrl);
                 res = await createUserPost(formData);
@@ -329,14 +336,6 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
 
             if (!finalFile) throw new Error("No se pudo procesar el archivo multimedia.");
 
-            // Transcoding universal via FFmpeg.wasm para historias (si no hubo trim previo)
-            if (needsVideoTranscode(finalFile) && !data.trimRange) {
-                setUploads(prev => prev.map(u => u.id === id ? { ...u, status: 'processing', caption: 'Optimizando vídeo...' } : u));
-                finalFile = await transcodeToMp4(finalFile, (p) => {
-                    setUploads(prev => prev.map(u => u.id === id ? { ...u, progress: Math.min(45, Math.round(p * 0.45)) } : u));
-                });
-            }
-
             const storySizeError = fileTooBigError(finalFile);
             if (storySizeError) throw new Error(storySizeError);
 
@@ -351,7 +350,26 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
             );
             if (uploadError) throw uploadError;
 
-            const { data: { publicUrl } } = supabase.storage.from('posts').getPublicUrl(fileName);
+            const isStoryVideo = finalFile.type.startsWith('video/') || VIDEO_EXTENSIONS.some(e => finalFile.name.toLowerCase().endsWith(`.${e}`));
+            let storyPublicUrl = supabase.storage.from('posts').getPublicUrl(fileName).data.publicUrl;
+
+            // Server-side transcode for stories
+            if (isStoryVideo) {
+                setUploads(prev => prev.map(u => u.id === id ? { ...u, status: 'processing', caption: 'Optimizando vídeo...', progress: 50 } : u));
+                try {
+                    const res = await fetch('/api/transcode', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ storagePath: fileName, bucket: 'posts' }),
+                    });
+                    if (res.ok) {
+                        const json = await res.json();
+                        storyPublicUrl = json.url;
+                    }
+                } catch { /* fallback to original */ }
+            }
+
+            const publicUrl = storyPublicUrl;
 
             // 3. Save to DB
             setUploads(prev => prev.map(u => u.id === id ? { ...u, progress: 90, status: 'processing', caption: 'Finalizando...' } : u));
