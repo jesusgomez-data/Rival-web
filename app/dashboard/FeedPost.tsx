@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef, useEffect, useMemo, memo } from "react";
+import { useState, useRef, useEffect, useMemo, useCallback, memo } from "react";
 import { createPortal } from "react-dom";
 import Image from "next/image";
 import Link from "next/link";
@@ -955,9 +955,58 @@ const FeedPost = memo(function FeedPost({ postId, username, user, action, time, 
     const [isBuffering, setIsBuffering] = useState(false);
     const [isActuallyPlaying, setIsActuallyPlaying] = useState(false);
     const [loadError, setLoadError] = useState(false);
+    const [activeVideoUrl, setActiveVideoUrl] = useState<string | undefined>(image);
+    const [isRepairingVideo, setIsRepairingVideo] = useState(false);
+    const repairAttemptedRef = useRef(false);
     const [showPlayPauseHint, setShowPlayPauseHint] = useState<'play' | 'pause' | null>(null);
     const playPauseHintTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
     const [videoProgress, setVideoProgress] = useState(0);
+
+    useEffect(() => {
+        setActiveVideoUrl(image);
+        repairAttemptedRef.current = false;
+    }, [image]);
+
+    const attemptVideoRepair = useCallback(async (force = false) => {
+        const src = activeVideoUrl || image;
+        if (!src || (!force && repairAttemptedRef.current)) return false;
+        const match = src.match(/\/storage\/v1\/object\/public\/([^/]+)\/(.+?)(?:\?.*)?$/);
+        if (!match) return false;
+        const [, bucket, rawPath] = match;
+        const storagePath = decodeURIComponent(rawPath);
+        repairAttemptedRef.current = true;
+        setIsRepairingVideo(true);
+        setLoadError(false);
+        setIsBuffering(true);
+        try {
+            const res = await fetch('/api/transcode', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ storagePath, bucket, postId }),
+            });
+            if (res.ok) {
+                const json = await res.json();
+                if (json?.url) {
+                    setActiveVideoUrl(json.url);
+                    setIsRepairingVideo(false);
+                    setLoadError(false);
+                    setTimeout(() => {
+                        if (videoRef.current) {
+                            videoRef.current.load();
+                            videoRef.current.play().catch(() => {});
+                        }
+                    }, 100);
+                    return true;
+                }
+            }
+        } catch (err) {
+            console.error('[FeedPost] Auto video repair failed:', err);
+        }
+        setIsRepairingVideo(false);
+        setIsBuffering(false);
+        setLoadError(true);
+        return false;
+    }, [activeVideoUrl, image, postId]);
     
     // Auto-disable buffering if there's no media at all
     useEffect(() => {
@@ -1743,8 +1792,10 @@ const FeedPost = memo(function FeedPost({ postId, username, user, action, time, 
                                 <h4 className="text-lg font-black uppercase italic text-white mb-2 tracking-tighter">VIDEO_NO_DISPONIBLE</h4>
                                 <p className="text-xs text-white/40 uppercase font-bold tracking-widest leading-relaxed mb-8 max-w-[200px]">EL FORMATO NO ES COMPATIBLE O EL ARCHIVO ESTÁ DAÑADO.</p>
                                 <button 
-                                    onClick={(e) => {
+                                    onClick={async (e) => {
                                         e.stopPropagation();
+                                        const repaired = await attemptVideoRepair(true);
+                                        if (repaired) return;
                                         setLoadError(false);
                                         setIsBuffering(true);
                                         videoRetryRef.current = 0;
@@ -1760,9 +1811,14 @@ const FeedPost = memo(function FeedPost({ postId, username, user, action, time, 
                             </div>
                         )}
 
-                        {isBuffering && !loadError && (
-                            <div className="absolute inset-0 z-[45] flex items-center justify-center pointer-events-none">
+                        {(isBuffering || isRepairingVideo) && !loadError && (
+                            <div className="absolute inset-0 z-[45] flex flex-col items-center justify-center gap-3 pointer-events-none bg-black/30">
                                 <div className="w-9 h-9 border-2 border-white/20 border-t-brand-red rounded-full animate-spin" />
+                                {isRepairingVideo && (
+                                    <span className="text-[10px] font-black uppercase tracking-[0.2em] text-white/80 bg-black/70 px-3 py-1.5 rounded-full">
+                                        Optimizando vídeo...
+                                    </span>
+                                )}
                             </div>
                         )}
 
@@ -1778,7 +1834,7 @@ const FeedPost = memo(function FeedPost({ postId, username, user, action, time, 
                         {isVideo ? (
                             <video
                                 ref={videoRef}
-                                src={image}
+                                src={activeVideoUrl || image}
                                 poster={currentCoverUrl || undefined}
                                 data-feed-video="true"
                                 className="w-full h-full object-cover"
@@ -1823,7 +1879,11 @@ const FeedPost = memo(function FeedPost({ postId, username, user, action, time, 
                                         setTimeout(() => { videoRef.current?.load(); }, 1200 * videoRetryRef.current);
                                         return;
                                     }
-                                    // 3 = DECODE / 4 = SRC_NOT_SUPPORTED: error real
+                                    // 3 = DECODE / 4 = SRC_NOT_SUPPORTED: intentar auto-reparación en servidor una vez
+                                    if (!repairAttemptedRef.current) {
+                                        void attemptVideoRepair(false);
+                                        return;
+                                    }
                                     setLoadError(true);
                                     setIsBuffering(false);
                                 }}

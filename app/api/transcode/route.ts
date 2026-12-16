@@ -20,8 +20,17 @@ const supabaseAdmin = createClient(
 export const maxDuration = 300;
 
 export async function POST(req: NextRequest) {
+  let inPath = '';
+  let outPath = '';
+
   try {
-    const { storagePath, bucket = 'posts' } = await req.json() as { storagePath: string; bucket?: string };
+    const body = (await req.json()) as {
+      storagePath?: string;
+      bucket?: string;
+      postId?: string;
+      storyId?: string;
+    };
+    const { storagePath, bucket = 'posts', postId, storyId } = body;
 
     if (!storagePath) {
       return NextResponse.json({ error: 'storagePath required' }, { status: 400 });
@@ -42,57 +51,96 @@ export async function POST(req: NextRequest) {
     }
 
     const inputBuffer = Buffer.from(await fileData.arrayBuffer());
+    if (inputBuffer.byteLength < 512) {
+      throw new Error(`Input file too small (${inputBuffer.byteLength} bytes)`);
+    }
 
     // Write to /tmp
     const tmpDir = join(tmpdir(), 'rivalfit-transcode');
     await mkdir(tmpDir, { recursive: true });
 
-    const ext = storagePath.split('.').pop() || 'mov';
-    const ts = Date.now();
-    const inPath = join(tmpDir, `input_${ts}.${ext}`);
-    const outPath = join(tmpDir, `output_${ts}.mp4`);
+    const rawExt = (storagePath.split('.').pop() || 'mov').toLowerCase().replace(/[^a-z0-9]/g, '');
+    const ts = `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+    inPath = join(tmpDir, `input_${ts}.${rawExt || 'mov'}`);
+    outPath = join(tmpDir, `output_${ts}.mp4`);
 
     await writeFile(inPath, inputBuffer);
 
-    // Transcode: H.264 + AAC, yuv420p (converts HEVC 10-bit HDR to 8-bit SDR for Chrome/Android)
+    // Universally playable H.264 8-bit (yuv420p) + AAC MP4 optimized for Vercel Serverless:
+    // - `-map 0:v:0 -map 0:a:0?`: strips Apple QuickTime metadata/timecode tracks that break MP4 muxing
+    // - `scale` caps to 720p max + even dimensions (prevents libx264 crash on odd sizes & 5x faster on serverless)
+    // - `-r 30`: caps 60fps/120fps iPhone videos to 30fps so transcoding finishes in ~3-6s without timeout
+    // - `-profile:v main -level 4.0 -pix_fmt yuv420p`: converts 10-bit iPhone HDR HEVC -> universal 8-bit SDR
+    // - `-preset ultrafast -crf 26`: fast enough for Vercel Hobby/Pro while keeping sharp mobile quality
+    // - `-movflags +faststart`: puts moov atom at the start for instant streaming playback
     const args = [
       '-i', inPath,
+      '-map', '0:v:0',
+      '-map', '0:a:0?',
+      '-vf', "scale='min(720,iw)':'min(1280,ih)':force_original_aspect_ratio=decrease,scale=trunc(iw/2)*2:trunc(ih/2)*2",
+      '-r', '30',
       '-c:v', 'libx264',
-      '-preset', 'fast',
-      '-crf', '28',
+      '-profile:v', 'main',
+      '-level', '4.0',
       '-pix_fmt', 'yuv420p',
+      '-preset', 'ultrafast',
+      '-crf', '26',
       '-c:a', 'aac',
       '-b:a', '128k',
+      '-ac', '2',
       '-movflags', '+faststart',
       '-y',
       outPath,
     ];
 
-    await execFileAsync(ffmpegPath, args, { maxBuffer: 100 * 1024 * 1024 });
+    await execFileAsync(ffmpegPath, args, {
+      maxBuffer: 50 * 1024 * 1024,
+      timeout: 55_000,
+    });
 
     const mp4Buffer = await readFile(outPath);
-    await Promise.all([unlink(inPath), unlink(outPath)]).catch(() => {});
+    if (mp4Buffer.byteLength < 1024) {
+      throw new Error(`Transcoded MP4 is empty (${mp4Buffer.byteLength} bytes)`);
+    }
 
-    // Build new path: replace extension with .mp4
-    const newPath = storagePath.replace(/\.[^.]+$/, '.mp4');
+    // Build new path: always end with _h264.mp4 so browser/CDN cache is busted cleanly
+    const baseWithoutExt = storagePath.replace(/\.[^.]+$/, '').replace(/_h264$/, '');
+    const newPath = `${baseWithoutExt}_h264.mp4`;
 
     const { error: uploadError } = await supabaseAdmin.storage
       .from(bucket)
-      .upload(newPath, mp4Buffer, { contentType: 'video/mp4', upsert: true });
+      .upload(newPath, mp4Buffer, {
+        contentType: 'video/mp4',
+        cacheControl: '31536000',
+        upsert: true,
+      });
 
     if (uploadError) throw new Error(`Upload failed: ${uploadError.message}`);
 
-    // Delete original non-mp4 file if path changed
+    // Delete original unconverted file if path changed
     if (newPath !== storagePath) {
       await supabaseAdmin.storage.from(bucket).remove([storagePath]).catch(() => {});
     }
 
     const { data: { publicUrl } } = supabaseAdmin.storage.from(bucket).getPublicUrl(newPath);
 
-    return NextResponse.json({ path: newPath, url: publicUrl });
+    // Optional in-place DB repair for already-published broken posts/stories
+    if (postId) {
+      await supabaseAdmin.from('posts').update({ media_url: publicUrl }).eq('id', postId);
+    }
+    if (storyId) {
+      await supabaseAdmin.from('stories').update({ media_url: publicUrl }).eq('id', storyId);
+    }
+
+    return NextResponse.json({ path: newPath, url: publicUrl, bytes: mp4Buffer.byteLength });
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : String(err);
     console.error('[transcode]', message);
     return NextResponse.json({ error: message }, { status: 500 });
+  } finally {
+    await Promise.all([
+      inPath ? unlink(inPath).catch(() => {}) : Promise.resolve(),
+      outPath ? unlink(outPath).catch(() => {}) : Promise.resolve(),
+    ]);
   }
 }

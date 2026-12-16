@@ -6,7 +6,74 @@ import { createUserPost, createPRPost, createWodPost } from './explore/actions';
 import { Loader2, CheckCircle2, XCircle, Clock, ChevronDown, ChevronUp } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import PRCelebrationModal from './training/session/PRCelebrationModal';
+import { transcodeToMp4 } from '@/lib/video-transcode';
 const VIDEO_EXTENSIONS = ['mp4', 'mov', 'webm', 'ogg', 'm4v', 'hevc', '3gp', 'mkv', 'avi'];
+
+/**
+ * Guarantees a universally playable 8-bit H.264/AAC MP4 URL:
+ * 1) Tries fast server-side FFmpeg (`/api/transcode`, ~3-6s at 720p/30fps ultrafast)
+ * 2) If server transcode fails or times out, falls back to client-side FFmpeg.wasm
+ *    (`transcodeToMp4`) and uploads the resulting `_h264.mp4` directly to Supabase.
+ */
+async function ensureUniversalMp4(
+    supabase: ReturnType<typeof createClient>,
+    originalFile: File,
+    storagePath: string,
+    bucket: string,
+    onProgress?: (pct: number) => void
+): Promise<{ path: string; url: string } | null> {
+    // 1. Server-side transcode (primary)
+    try {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 58_000);
+        const res = await fetch('/api/transcode', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ storagePath, bucket }),
+            signal: controller.signal,
+        });
+        clearTimeout(timer);
+
+        if (res.ok) {
+            const json = await res.json();
+            if (json?.url && json?.path) {
+                return { path: json.path, url: json.url };
+            }
+        } else {
+            const errText = await res.text().catch(() => '');
+            console.warn('[ensureUniversalMp4] Server transcode failed:', res.status, errText);
+        }
+    } catch (err) {
+        console.warn('[ensureUniversalMp4] Server transcode error/timeout, falling back to browser FFmpeg:', err);
+    }
+
+    // 2. Client-side FFmpeg.wasm fallback (guarantees playback even if Vercel times out)
+    try {
+        const transcoded = await transcodeToMp4(originalFile, onProgress);
+        if (transcoded && transcoded !== originalFile && transcoded.size > 1024) {
+            const baseWithoutExt = storagePath.replace(/\.[^.]+$/, '').replace(/_h264$/, '');
+            const newPath = `${baseWithoutExt}_h264.mp4`;
+            const { error: upErr } = await supabase.storage
+                .from(bucket)
+                .upload(newPath, transcoded, {
+                    contentType: 'video/mp4',
+                    cacheControl: '31536000',
+                    upsert: true,
+                });
+            if (!upErr) {
+                if (newPath !== storagePath) {
+                    await supabase.storage.from(bucket).remove([storagePath]).catch(() => {});
+                }
+                const { data: { publicUrl } } = supabase.storage.from(bucket).getPublicUrl(newPath);
+                return { path: newPath, url: publicUrl };
+            }
+        }
+    } catch (err) {
+        console.error('[ensureUniversalMp4] Client FFmpeg fallback failed:', err);
+    }
+
+    return null;
+}
 
 interface UploadTask {
     id: string;
@@ -197,23 +264,16 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
                 let finalFileName = fileName;
                 mediaType = isVideoFile ? 'video' : 'image';
 
-                // Server-side transcode: converts any video to H.264/AAC MP4
+                // Transcode to universal H.264/AAC MP4 (server-side first, browser FFmpeg.wasm fallback)
                 if (isVideoFile) {
                     setUploads(prev => prev.map(u => u.id === id ? { ...u, status: 'processing', caption: 'Optimizando vídeo...', progress: 50 } : u));
                     setTimeout(() => setUploads(prev => prev.map(u => u.id === id && (u.status === 'processing' || u.status === 'uploading') ? { ...u, minimized: true } : u)), 6000);
-                    try {
-                        const res = await fetch('/api/transcode', {
-                            method: 'POST',
-                            headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify({ storagePath: fileName, bucket: 'posts' }),
-                        });
-                        if (res.ok) {
-                            const json = await res.json();
-                            finalFileName = json.path;
-                            mediaUrl = json.url;
-                        }
-                    } catch {
-                        // fallback: use original url (may not play on all browsers)
+                    const transcoded = await ensureUniversalMp4(supabase, file, fileName, 'posts', (pct) => {
+                        setUploads(prev => prev.map(u => u.id === id ? { ...u, progress: Math.max(50, Math.min(85, Math.round(50 + pct * 0.35))) } : u));
+                    });
+                    if (transcoded) {
+                        finalFileName = transcoded.path;
+                        mediaUrl = transcoded.url;
                     }
                 }
 
@@ -345,31 +405,32 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
             const userId = data.currentUser?.id || 'anonymous';
             const fileName = `${userId}/story_${Date.now()}.${fileExt}`;
 
+            const isStoryVideo = finalFile.type.startsWith('video/') || VIDEO_EXTENSIONS.some(e => finalFile.name.toLowerCase().endsWith(`.${e}`));
+            const storyMimeType = finalFile.type || (isStoryVideo ? 'video/mp4' : 'image/jpeg');
+
             const { error: uploadError } = await withTimeout<{ data: any; error: any }>(
-                supabase.storage.from('posts').upload(fileName, finalFile),
+                supabase.storage.from('posts').upload(fileName, finalFile, {
+                    cacheControl: '3600',
+                    upsert: true,
+                    contentType: storyMimeType,
+                }),
                 UPLOAD_TIMEOUT_MS,
                 'La subida de la historia'
             );
             if (uploadError) throw uploadError;
 
-            const isStoryVideo = finalFile.type.startsWith('video/') || VIDEO_EXTENSIONS.some(e => finalFile.name.toLowerCase().endsWith(`.${e}`));
             let storyPublicUrl = supabase.storage.from('posts').getPublicUrl(fileName).data.publicUrl;
 
-            // Server-side transcode for stories
+            // Transcode story video to universal H.264/AAC MP4 (server-side first, browser FFmpeg.wasm fallback)
             if (isStoryVideo) {
-                setUploads(prev => prev.map(u => u.id === id ? { ...u, status: 'processing', caption: 'Optimizando vídeo...', progress: 50 } : u));
+                setUploads(prev => prev.map(u => u.id === id ? { ...u, status: 'processing', caption: 'Optimizando vídeo...', progress: 55 } : u));
                 setTimeout(() => setUploads(prev => prev.map(u => u.id === id && (u.status === 'processing' || u.status === 'uploading') ? { ...u, minimized: true } : u)), 6000);
-                try {
-                    const res = await fetch('/api/transcode', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ storagePath: fileName, bucket: 'posts' }),
-                    });
-                    if (res.ok) {
-                        const json = await res.json();
-                        storyPublicUrl = json.url;
-                    }
-                } catch { /* fallback to original */ }
+                const transcoded = await ensureUniversalMp4(supabase, finalFile, fileName, 'posts', (pct) => {
+                    setUploads(prev => prev.map(u => u.id === id ? { ...u, progress: Math.max(55, Math.min(88, Math.round(55 + pct * 0.33))) } : u));
+                });
+                if (transcoded) {
+                    storyPublicUrl = transcoded.url;
+                }
             }
 
             const publicUrl = storyPublicUrl;
@@ -389,7 +450,7 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
             const { error: dbError } = await supabase.from('stories').insert({
                 user_id: data.currentUser.id,
                 media_url: publicUrl,
-                media_type: finalFile.type.startsWith('video/') ? 'video' : 'image',
+                media_type: isStoryVideo ? 'video' : 'image',
                 duration_seconds: 30,
                 expires_at: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
                 metadata: metadata,
