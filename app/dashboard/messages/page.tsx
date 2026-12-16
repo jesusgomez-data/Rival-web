@@ -61,6 +61,7 @@ function MessagesContent() {
 
     const loadConversations = useCallback(async () => {
         const data = await getConversations()
+        console.log('[RF-057 debug] conversations returned:', JSON.stringify(data.slice(0, 2)))
         setConversations(data)
     }, [])
 
