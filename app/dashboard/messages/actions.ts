@@ -41,11 +41,12 @@ export async function getConversations() {
             .select(`conversation_id, user_id`)
             .in('conversation_id', convIds)
             .neq('user_id', user.id)
+
         const otherUserIds = [...new Set((otherParts || []).map(p => p.user_id))]
         const { data: profileRows } = otherUserIds.length
             ? await admin
                 .from('profiles')
-                .select('id, username, full_name, avatar_url, last_seen_at')
+                .select('id, username, full_name, avatar_url')
                 .in('id', otherUserIds)
             : { data: [] }
 
