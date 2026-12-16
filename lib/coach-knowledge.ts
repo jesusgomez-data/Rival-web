@@ -23,7 +23,7 @@ export const COACH_KNOWLEDGE_BASE: KnowledgeChunk[] = [
         content: [
             'PRINCIPIOS DE PROGRAMACIÓN CROSS TRAINING:',
             '- Formatos válidos: AMRAP (tantas rondas/reps en tiempo fijo), EMOM / E2MOM / E3MOM (trabajo al inicio de cada intervalo), FOR TIME (completar trabajo con time cap realista), CHIPPER (lista secuencial) o FUERZA + METCON.',
-            '- Estructura recomendada: Calentamiento específico (5-8 min) -> Bloque Técnico/Fuerza (opcional, 10-12 min) -> Metcon principal (8-20 min) -> Vuelta a la calma.',
+            '- Estructura recomendada (MÍNIMO 60 MINUTOS): Calentamiento y movilidad articular (10-12 min) -> Bloque Técnico/Fuerza (15-20 min) -> Metcon principal (18-22 min) -> Core y vuelta a la calma (8-10 min).',
             '- Estímulo y escalado: Siempre ofrecer 3 niveles de carga/movimiento: Escalado (principiante, técnica prioritaria), Intermedio (carga moderada-alta manteniendo fluidez) y Avanzado (Rx).',
             '- Abreviaciones estándar: STOH (Shoulder to Overhead), TTB (Toes to Bar), C2B (Chest to Bar), HSPU (Handstand Push Up), DU (Double Unders), WBS (Wall Ball Shot), K2E (Knees to Elbows).',
             '- Si el atleta tiene fatiga alta (>70%), priorizar EMOM aeróbico controlado o técnica ligera en lugar de metcon máximo al fallo.'
@@ -44,15 +44,16 @@ export const COACH_KNOWLEDGE_BASE: KnowledgeChunk[] = [
     },
     {
         id: 'strength-hypertrophy-methodology',
-        title: 'Metodología de Fuerza, Powerlifting y Musculación (Gym)',
-        disciplines: ['Gym/Musculación', 'Strength'],
-        keywords: ['gym', 'gimnasio', 'musculacion', 'musculación', 'hipertrofia', 'fuerza', 'strength', 'powerlifting', 'pecho', 'espalda', 'pierna', 'piernas', 'hombro', 'biceps', 'triceps', 'empuje', 'push', 'traccion', 'pull', 'tren inferior', 'sentadilla', 'squat', 'press', 'peso muerto', 'deadlift', 'rir', 'rpe'],
+        title: 'Metodología de Fuerza, Powerlifting y Gimnasio Convencional (Máquinas, Poleas y Mancuernas)',
+        disciplines: ['Gym/Musculación', 'Strength', 'Powerlifting'],
+        keywords: ['gym', 'gimnasio', 'convencional', 'maquinas', 'máquinas', 'polea', 'poleas', 'prensa', 'jalon', 'jalón', 'mancuernas', 'musculacion', 'musculación', 'hipertrofia', 'fuerza', 'strength', 'powerlifting', 'pecho', 'espalda', 'pierna', 'piernas', 'hombro', 'biceps', 'triceps', 'gluteo', 'empuje', 'push', 'traccion', 'pull', 'tren inferior', 'tren superior', 'full body', 'sentadilla', 'squat', 'press', 'peso muerto', 'deadlift', 'rir', 'rpe'],
         content: [
-            'PRINCIPIOS DE FUERZA E HIPERTROFIA:',
-            '- Fuerza máxima: ejercicios multiarticulares (Squat, Deadlift, Bench Press, Overhead Press, Weighted Pull-up), 3-6 series x 2-6 reps, RIR 1-3 (RPE 7-9), descansos de 2-4 min.',
-            '- Hipertrofia (Gym): 3-4 series x 6-15 reps, RIR 1-2 (cerca del fallo técnico, sin degradar forma), descansos de 90-150s en compuestos y 60-90s en analíticos.',
-            '- Orden óptimo: Activación -> Compuesto pesado -> Compuesto secundario -> Accesorios/aislamiento -> Core.',
-            '- Sobrecarga progresiva: subir peso solo cuando se completen todas las reps con técnica sólida; usar los PRs reales del atleta si existen para sugerir porcentajes (ej. 70-80% 1RM). Si no tiene PR registrado, pautar por RPE/RIR.'
+            'PRINCIPIOS DE GIMNASIO CONVENCIONAL (MÁQUINAS, POLEAS, MANCUERNAS) Y FUERZA/HIPERTROFIA:',
+            '- Duración mínima obligatoria: 60-70 minutos completos bien distribuidos.',
+            '- Estructura completa de 60+ min: 1) Calentamiento general + movilidad + 2 series de aproximación (10-12 min) -> 2) Ejercicio compuesto principal en máquina guiada/barra/mancuerna (4 series, descanso 2-3 min) -> 3) 2-3 ejercicios multiarticulares en máquinas/poleas (Prensa de piernas, Jalón al pecho, Remo sentado en polea, Press inclinado en máquina/mancuernas, Hack Squat, Hip Thrust en máquina) -> 4) 2-3 ejercicios de aislamiento en máquinas/poleas (Extensión de cuádriceps, Curl femoral tumbado/sentado, Cruces en polea, Elevaciones laterales, Curl bíceps en polea, Extensión tríceps cuerda) -> 5) Core + vuelta a la calma/estiramientos (8-10 min).',
+            '- Parámetros de hipertrofia: 3-4 series x 8-15 reps, tempo controlado (ej. 2-1-2), descansos claros (90-120s compuestos, 60-75s analíticos) y RIR objetivo (RIR 1-2 en avanzados, RIR 2-3 en intermedios, RIR 3-4 en principiantes).',
+            '- Escalado multinivel en el mismo entreno: Avanzado (cargas altas / %1RM exigente o RPE 8.5-9), Intermedio (carga moderada-alta controlando técnica, RPE 7.5-8), Principiante / Beginner (peso ligero-cómodo que el atleta pueda mover con rango completo y control total mientras gana fuerza semana a semana, RPE 6-7).',
+            '- Si el atleta tiene PRs registrados, úsalos como referencia porcentual; si no tiene PRs, prescribe siempre por RPE/RIR y sensaciones claras.'
         ].join('\n')
     },
     {
@@ -155,10 +156,12 @@ export function detectRequestedSport(userMessage: string, fallbackSport?: string
     if (msg.includes('cross') || msg.includes('wod') || msg.includes('metcon')) return 'Cross Training';
     if (msg.includes('powerlifting') || (msg.includes('fuerza') && !msg.includes('calistenia'))) return 'Strength';
     if (
-        msg.includes('gym') || msg.includes('gimnasio') || msg.includes('musculacion') ||
-        msg.includes('hipertrofia') || msg.includes('pecho') || msg.includes('espalda') ||
-        msg.includes('pierna') || msg.includes('bicep') || msg.includes('tricep') ||
-        msg.includes('push') || msg.includes('pull') || msg.includes('tren inferior') || msg.includes('tren superior')
+        msg.includes('gym') || msg.includes('gimnasio') || msg.includes('maquina') ||
+        msg.includes('polea') || msg.includes('prensa') || msg.includes('mancuerna') ||
+        msg.includes('musculacion') || msg.includes('hipertrofia') || msg.includes('pecho') ||
+        msg.includes('espalda') || msg.includes('pierna') || msg.includes('bicep') ||
+        msg.includes('tricep') || msg.includes('push') || msg.includes('pull') ||
+        msg.includes('tren inferior') || msg.includes('tren superior') || msg.includes('full body')
     ) return 'Gym/Musculación';
     if (msg.includes('running') || msg.includes('correr') || msg.includes('carrera') || msg.includes('maraton') || msg.includes('trail') || msg.includes('5k') || msg.includes('10k')) return 'Running';
     if (msg.includes('ciclismo') || msg.includes('bici') || msg.includes('cycling')) return 'Cycling';

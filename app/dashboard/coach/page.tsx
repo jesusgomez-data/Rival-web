@@ -84,6 +84,7 @@ export default function CoachPage() {
     const [dailyLimitReached, setDailyLimitReached] = useState(false);
     const [datePickerFor, setDatePickerFor] = useState<string | null>(null);
     const [selectedDate, setSelectedDate] = useState<string>(new Date().toISOString().split('T')[0]);
+    const [selectedLevel, setSelectedLevel] = useState<'scaled' | 'intermediate' | 'rx'>('intermediate');
     const messagesEndRef = useRef<HTMLDivElement>(null);
 
     const formatTime = (date?: Date) => {
@@ -114,6 +115,10 @@ export default function CoachPage() {
             setStats(s);
             if (rag) {
                 setRagSummary(rag);
+                const lvl = (rag.level || '').toLowerCase();
+                if (/principiante|beginner|escalado|novato|iniciado/.test(lvl)) setSelectedLevel('scaled');
+                else if (/avanzado|rx|elite|pro|comp/.test(lvl)) setSelectedLevel('rx');
+                else setSelectedLevel('intermediate');
                 if (rag.remainingToday <= 0) {
                     setDailyLimitReached(true);
                 }
@@ -393,39 +398,89 @@ export default function CoachPage() {
                                     )}
 
                                     {msg.workout && (
-                                        <div className="bg-black border border-brand-red/30 rounded-xl overflow-hidden shadow-[0_4px_20px_rgba(220,38,38,0.1)] max-w-md">
-                                            <div className="bg-brand-red/10 p-4 border-b border-brand-red/10 flex justify-between items-center">
-                                                <div className="flex items-center gap-2">
-                                                    <Dumbbell className="w-4 h-4 text-brand-red" />
-                                                    <span className="font-bold text-white text-sm">{msg.workout.title}</span>
+                                        <div className="dark-section bg-[#0b0d10] border border-brand-red/30 rounded-xl overflow-hidden shadow-[0_4px_20px_rgba(220,38,38,0.12)] max-w-xl text-white">
+                                            <div className="bg-brand-red/12 p-4 border-b border-brand-red/20 flex justify-between items-center gap-3">
+                                                <div className="flex items-center gap-2 min-w-0">
+                                                    <Dumbbell className="w-4 h-4 text-brand-red shrink-0" />
+                                                    <div className="min-w-0">
+                                                        <span style={{ color: '#ffffff' }} className="font-bold text-white text-sm block truncate">{msg.workout.title}</span>
+                                                        {msg.workout.sportType && (
+                                                            <span className="text-[10px] font-mono uppercase tracking-wider text-zinc-400">
+                                                                {msg.workout.sportType} · Nivel {msg.workout.intensity}
+                                                            </span>
+                                                        )}
+                                                    </div>
                                                 </div>
-                                                <span className="text-xs bg-brand-red text-white px-2 py-0.5 rounded font-bold uppercase">{msg.workout.duration}</span>
+                                                <span style={{ color: '#ffffff' }} className="text-xs bg-brand-red text-white px-2.5 py-1 rounded font-mono font-bold uppercase shrink-0">{msg.workout.duration}</span>
                                             </div>
 
-                                            {/* Full WOD Description with Formatting */}
-                                            {(msg.workout as any).description ? (
-                                                <div className="p-4 bg-black/40">
-                                                    <pre className="text-xs text-gray-200 font-mono leading-relaxed whitespace-pre-wrap font-bold">
+                                            {/* Detailed 60+ min Workout Breakdown */}
+                                            {(msg.workout as any).description && (
+                                                <div className="p-4 bg-black/35 border-b border-white/10">
+                                                    <pre className="text-xs text-zinc-200 font-sans leading-relaxed whitespace-pre-wrap">
                                                         {(msg.workout as any).description}
                                                     </pre>
                                                 </div>
-                                            ) : (
-                                                /* Fallback to exercise list if no description */
-                                                <div className="p-4 space-y-3">
-                                                    {msg.workout.exercises.map((ex: any, idx: number) => (
-                                                        <div key={idx} className="flex justify-between items-start text-xs border-b border-white/5 pb-2 last:border-0 last:pb-0">
-                                                            <span className="text-gray-300 font-bold flex-1 pr-4">{ex.name}</span>
-                                                            <div className="text-right shrink-0">
-                                                                <span className="text-brand-red font-mono font-black">
-                                                                    {ex.sets && ex.sets !== "---" && ex.sets !== "1" ? (
-                                                                        `${ex.sets} x ${ex.reps}`
-                                                                    ) : (
-                                                                        ex.reps
+                                            )}
+
+                                            {/* Interactive Multi-Level Scaling Switcher + Exercise Table */}
+                                            {msg.workout.exercises && msg.workout.exercises.length > 0 && (
+                                                <div className="p-4 space-y-3 bg-black/20">
+                                                    <div className="flex flex-wrap items-center justify-between gap-2">
+                                                        <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-zinc-400">
+                                                            Cargas por nivel:
+                                                        </span>
+                                                        <div className="inline-flex bg-black/60 p-0.5 rounded-lg border border-white/10">
+                                                            {([
+                                                                { id: 'scaled', label: 'Principiante' },
+                                                                { id: 'intermediate', label: 'Intermedio' },
+                                                                { id: 'rx', label: 'Avanzado' },
+                                                            ] as const).map((lvl) => (
+                                                                <button
+                                                                    key={lvl.id}
+                                                                    type="button"
+                                                                    onClick={() => setSelectedLevel(lvl.id)}
+                                                                    style={{ color: selectedLevel === lvl.id ? '#ffffff' : undefined }}
+                                                                    className={clsx(
+                                                                        "px-2.5 py-1 rounded-md text-[10px] font-mono font-bold uppercase tracking-wider transition-colors cursor-pointer",
+                                                                        selectedLevel === lvl.id
+                                                                            ? "bg-brand-red text-white"
+                                                                            : "text-zinc-400 hover:text-white"
                                                                     )}
-                                                                </span>
-                                                            </div>
+                                                                >
+                                                                    {lvl.label}
+                                                                </button>
+                                                            ))}
                                                         </div>
-                                                    ))}
+                                                    </div>
+
+                                                    <div className="space-y-2.5">
+                                                        {msg.workout.exercises.map((ex: any, idx: number) => {
+                                                            const levelWeight =
+                                                                selectedLevel === 'scaled'
+                                                                    ? ex.weight_scaled
+                                                                    : selectedLevel === 'rx'
+                                                                        ? ex.weight_rx
+                                                                        : ex.weight_intermediate;
+                                                            return (
+                                                                <div key={idx} className="text-xs border-b border-white/10 pb-2.5 last:border-0 last:pb-0 space-y-1">
+                                                                    <div className="flex justify-between items-start gap-3">
+                                                                        <span style={{ color: '#f4f4f5' }} className="text-zinc-100 font-bold flex-1">{ex.name}</span>
+                                                                        <span className="text-brand-red font-mono font-black shrink-0 text-right">
+                                                                            {ex.sets && ex.sets !== "---" && ex.sets !== "1"
+                                                                                ? `${ex.sets} · ${ex.reps}`
+                                                                                : ex.reps}
+                                                                        </span>
+                                                                    </div>
+                                                                    {levelWeight && (
+                                                                        <p className="text-[11px] font-mono text-zinc-400">
+                                                                            Carga sugerida: <span style={{ color: '#ffffff' }} className="text-white font-semibold">{levelWeight}</span>
+                                                                        </p>
+                                                                    )}
+                                                                </div>
+                                                            );
+                                                        })}
+                                                    </div>
                                                 </div>
                                             )}
 
@@ -527,16 +582,16 @@ export default function CoachPage() {
                     {!dailyLimitReached && (
                         <div className="w-full max-w-full min-w-0 px-4 py-2.5 flex gap-2 overflow-x-auto no-scrollbar bg-muted/25 border-t border-border">
                             <QuickAction label="Analiza mi progreso" onClick={() => handleSend("Analiza mi progreso real según mis entrenos, PRs y fatiga de los últimos días.")} />
-                            <QuickAction label="Cross Training" onClick={() => handleSend("Dame un WOD de Cross Training del día adaptado a mi nivel.")} />
-                            <QuickAction label="HYROX / Hybrid" onClick={() => handleSend("Dame una sesión de entrenamiento estilo HYROX / Hybrid para mi nivel.")} />
-                            <QuickAction label="OCR" onClick={() => handleSend("Dame un entrenamiento de OCR con carrera y agarre.")} />
-                            <QuickAction label="Running" onClick={() => handleSend("Dame un plan de Running para hoy según mi fatiga.")} />
-                            <QuickAction label="Calistenia" onClick={() => handleSend("Entrenamiento de Calistenia solo con peso corporal.")} />
-                            <QuickAction label="Gym" onClick={() => handleSend("Rutina de Gym (Musculación) completa.")} />
+                            <QuickAction label="Mi disciplina (60 min)" onClick={() => handleSend("Diseña mi entrenamiento completo de hoy de mínimo 60 minutos según mi disciplina y perfil, explicado paso a paso con escalado para Principiante, Intermedio y Avanzado.")} />
+                            <QuickAction label="Gym Máquinas (60 min)" onClick={() => handleSend("Diseña un entrenamiento completo de mínimo 60 minutos para gimnasio convencional con máquinas, poleas y mancuernas, explicado al detalle y adaptado a Principiante, Intermedio y Avanzado.")} />
+                            <QuickAction label="Cross Training" onClick={() => handleSend("Dame un entrenamiento completo de Cross Training de mínimo 60 minutos con calentamiento, fuerza, WOD y vuelta a la calma, escalado a Principiante, Intermedio y Avanzado.")} />
+                            <QuickAction label="HYROX / Hybrid" onClick={() => handleSend("Dame una sesión completa de mínimo 60 minutos estilo HYROX / Hybrid detallada y adaptada a Principiante, Intermedio y Avanzado.")} />
+                            <QuickAction label="Running" onClick={() => handleSend("Dame un plan completo de Running de 60 minutos para hoy según mi fatiga y nivel.")} />
+                            <QuickAction label="Calistenia" onClick={() => handleSend("Entrenamiento completo de Calistenia de mínimo 60 minutos solo con peso corporal, adaptado a todos los niveles.")} />
                             <div className="w-px h-6 bg-border mx-1 shrink-0 self-center" />
-                            <QuickAction label="Tren Inferior" onClick={() => handleSend("Dame un entrenamiento de piernas adaptado a mis marcas.")} />
-                            <QuickAction label="Empuje (Push)" onClick={() => handleSend("Crea un entrenamiento de pecho, hombros y tríceps.")} />
-                            <QuickAction label="Tracción (Pull)" onClick={() => handleSend("Entrenamiento de espalda y bíceps.")} />
+                            <QuickAction label="Pierna en Máquinas" onClick={() => handleSend("Entrenamiento completo de 60 minutos de piernas en gimnasio convencional con máquinas y poleas, adaptado a mi nivel y con opciones Principiante, Intermedio y Avanzado.")} />
+                            <QuickAction label="Empuje (Push)" onClick={() => handleSend("Crea un entrenamiento completo de 60 minutos de pecho, hombros y tríceps en gimnasio con máquinas y mancuernas.")} />
+                            <QuickAction label="Tracción (Pull)" onClick={() => handleSend("Entrenamiento completo de 60 minutos de espalda y bíceps en gimnasio con máquinas y poleas.")} />
                         </div>
                     )}
 

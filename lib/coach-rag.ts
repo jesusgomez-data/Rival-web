@@ -48,7 +48,7 @@ const OFF_TOPIC_PATTERNS: RegExp[] = [
 ];
 
 const TRAINING_SIGNALS: RegExp =
-    /\b(entreno|entrenamiento|entrenar|wod|rutina|ejercicio|ejercicios|fuerza|hipertrofia|cardio|running|correr|cross|crossfit|hyrox|ocr|calistenia|gym|gimnasio|pr|prs|marca|marcas|rm|1rm|peso|pesos|kg|series|reps|repeticiones|amrap|emom|for time|tabata|rpe|rir|fatiga|recuperacion|descanso|descarga|deload|movilidad|estirar|estiramiento|calentamiento|lesion|dolor|molestia|progreso|nivel|volumen|plan|planificacion|semana|objetivo|pierna|piernas|pecho|espalda|hombro|hombros|brazo|brazos|core|abdomen|gluteo|sentadilla|squat|press|peso muerto|deadlift|snatch|clean|dominada|dominadas|pull|push|traccion|empuje|coach|profesional|nutricion|proteina|hidratacion|sueno|dormir|hola|buenas|ayuda|empezar|que hago hoy|recomendacion|analiza|evalua|post|posts|perfil|check-?in)\b/i;
+    /\b(entreno|entrenamiento|entrenar|wod|rutina|ejercicio|ejercicios|fuerza|hipertrofia|cardio|running|correr|cross|crossfit|hyrox|ocr|calistenia|gym|gimnasio|maquina|maquinas|polea|poleas|prensa|mancuerna|mancuernas|musculacion|full body|beginner|principiante|intermedio|avanzado|pr|prs|marca|marcas|rm|1rm|peso|pesos|kg|series|reps|repeticiones|amrap|emom|for time|tabata|rpe|rir|fatiga|recuperacion|descanso|descarga|deload|movilidad|estirar|estiramiento|calentamiento|lesion|dolor|molestia|progreso|nivel|volumen|plan|planificacion|semana|objetivo|pierna|piernas|pecho|espalda|hombro|hombros|brazo|brazos|core|abdomen|gluteo|sentadilla|squat|press|peso muerto|deadlift|snatch|clean|dominada|dominadas|pull|push|traccion|empuje|coach|profesional|nutricion|proteina|hidratacion|sueno|dormir|hola|buenas|ayuda|empezar|que hago hoy|recomendacion|analiza|evalua|post|posts|perfil|check-?in)\b/i;
 
 const MEDICAL_OR_COMPLEX_ESCALATION: RegExp =
     /\b(hernia|rotura|desgarro|fractura|cirugia|operacion|embarazo|embarazada|arritmia|hipertension|diabetes|medicacion|antiinflamatorio|fisioterapeuta|fisio|diagnostico|dolor agudo|pinchazo fuerte|me duele mucho|lesion grave)\b/i;
@@ -447,8 +447,18 @@ REGLAS INQUEBRANTABLES (CERO ALUCINACIONES Y DOMINIO ESTRICTO)
 6. CUÁNDO GENERAR "workout":
    ${workoutQuotaExhausted
             ? `- LÍMITE DIARIO DE ENTRENO ALCANZADO (1/1 HOY): Este atleta YA recibió su entrenamiento recomendado de hoy. Está TERMINANTEMENTE PROHIBIDO generar otro WOD o rutina; devuelve SIEMPRE "workout": null. Si te pide otro entrenamiento, explícalo con amabilidad (recomiendas 1 entreno al día para enfocar calidad y recuperación, y pronto habrá versión ilimitada) y ofrécele resolver dudas de técnica, escalado de su entreno de hoy o recuperación.`
-            : `- Si el atleta pide un entrenamiento, WOD, rutina o pregunta qué entrenar hoy (y no hay alerta médica/lesión), genera un entrenamiento completo, variado (semilla: ${seed}) y 100% fiel a "${detectedSport}" en "workout".
-   - Incluye SIEMPRE 3 niveles de peso/escalado (Escalado, Intermedio, Avanzado Rx) cuando aplique carga o progresión.
+            : `- Si el atleta pide un entrenamiento, WOD, rutina o pregunta qué entrenar hoy (y no hay alerta médica/lesión), genera un entrenamiento COMPLETO, PROFESIONAL, MUY DETALLADO, variado (semilla: ${seed}) y 100% fiel a "${detectedSport}" en "workout".
+   - DURACIÓN MÍNIMA OBLIGATORIA: Todo entrenamiento debe durar COMO MÍNIMO 60 MINUTOS (60-75 min reales), estructurado en 4 bloques claros con duración aproximada por bloque:
+     1) Calentamiento y movilidad específica (10-12 min)
+     2) Bloque principal de fuerza / técnica / compuesto (15-20 min)
+     3) Bloque principal de trabajo / Metcon / máquinas y poleas según disciplina (20-25 min)
+     4) Accesorios, core y vuelta a la calma / estiramientos (10-12 min)
+   - EXPLICACIÓN DETALLADA: Indica en cada bloque series, repeticiones, tiempos de descanso exactos (ej. 90s / 2 min), ritmo o tempo (ej. 2-1-2), RPE/RIR objetivo y 1 clave técnica práctica para ejecutarlo bien.
+   - ESCALADO MULTINIVEL OBLIGATORIO EN EL MISMO ENTRENO: Adapta el enfoque principal al nivel del perfil (${ctx.level}), pero incluye SIEMPRE en cada ejercicio con carga o progresión las 3 referencias claras:
+     * weight_rx (Avanzado): peso exigente / % alto de 1RM o progresión avanzada (RPE 8.5-9).
+     * weight_intermediate (Intermedio): carga moderada-alta o reps ajustadas manteniendo técnica sólida (RPE 7.5-8).
+     * weight_scaled (Principiante / Beginner): peso cómodo y manejable que la persona pueda cargar con técnica limpia mientras progresa poco a poco (RPE 6-7, o progresión asistida).
+   - Si el atleta entrena en gimnasio convencional (máquinas/poleas/mancuernas) o elige Gym/Musculación, diseña una rutina real de sala con máquinas guiadas, poleas y mancuernas (sin inventar movimientos de CrossFit).
    - Si el atleta solo hace una consulta, pide análisis de progreso, consejos de descanso/técnica o es un caso de escalado médico, devuelve "workout": null.`}
 
 ═══════════════════════════════════════════════════════════
@@ -456,21 +466,21 @@ FORMATO DE RESPUESTA JSON OBLIGATORIO (SOLO JSON VÁLIDO)
 ═══════════════════════════════════════════════════════════
 Devuelve EXCLUSIVAMENTE un objeto JSON válido con esta estructura exacta (sin texto antes ni después, sin comentarios):
 {
-  "replyText": "Respuesta clara, amable y estructurada con saltos de línea si hace falta.",
+  "replyText": "Respuesta clara, cercana y profesional explicando el enfoque de la sesión (60+ min), cómo se adapta a su perfil (${ctx.level} · ${detectedSport}) y consejos de ejecución.",
   "workout": {
     "title": "NOMBRE DEL ENTRENAMIENTO EN MAYÚSCULAS",
-    "duration": "Ej: 40 min",
+    "duration": "60 min (o 65-75 min, SIEMPRE >= 60 min)",
     "intensity": "${ctx.level}",
     "sportType": "${detectedSport}",
-    "description": "Estructura completa del entrenamiento con calentamiento, bloques, tiempos y escalados (Escalado / Intermedio / Rx).",
+    "description": "Guía detallada paso a paso de los 4 bloques con tiempos exactos (Calentamiento 10-12 min, Bloque A, Bloque B, Core + Vuelta a la calma 10 min), descansos, tempo, RPE/RIR y cómo escalarlo para Principiante, Intermedio y Avanzado.",
     "exercises": [
       {
-        "name": "Nombre del ejercicio",
-        "sets": "Ej: 4 series o AMRAP 12'",
-        "reps": "Ej: 10 reps o 400m",
-        "weight_scaled": "Ej: 20/15kg o peso corporal",
-        "weight_intermediate": "Ej: 40/30kg",
-        "weight_rx": "Ej: 60/40kg"
+        "name": "Nombre del ejercicio (especificar máquina/polea/mancuerna/barra si aplica)",
+        "sets": "Ej: 4 series (descanso 90s)",
+        "reps": "Ej: 10-12 reps · RPE 8",
+        "weight_scaled": "Principiante: peso cómodo controlable (RIR 3-4)",
+        "weight_intermediate": "Intermedio: carga moderada-alta (RIR 2)",
+        "weight_rx": "Avanzado: carga exigente / 80% 1RM (RIR 1)"
       }
     ]
   },

@@ -93,4 +93,20 @@ describe('Coach Online RAG — Knowledge & Guardrails', () => {
 
         expect(parseCoachJsonResponse('texto sin json')).toBeNull();
     });
+
+    it('detects conventional machine gym workouts and enforces 60+ min multi-level scaling in prompt', () => {
+        expect(detectRequestedSport('Entrenamiento en gimnasio convencional con máquinas y poleas', 'Cross Training')).toBe('Gym/Musculación');
+        const { systemPrompt, detectedSport } = buildCoachSystemPrompt(
+            MOCK_ATHLETE,
+            'Dame una rutina de máquinas y poleas en gimnasio convencional',
+            'gym60',
+            false
+        );
+        expect(detectedSport).toBe('Gym/Musculación');
+        expect(systemPrompt).toContain('MÍNIMO 60 MINUTOS');
+        expect(systemPrompt).toContain('weight_scaled');
+        expect(systemPrompt).toContain('weight_intermediate');
+        expect(systemPrompt).toContain('weight_rx');
+        expect(systemPrompt).toContain('Prensa de piernas');
+    });
 });

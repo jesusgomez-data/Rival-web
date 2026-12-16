@@ -85,7 +85,7 @@ export function parseCoachJsonResponse(rawText: string): ParsedCoachOutput | nul
 
             workout = {
                 title: String(parsed.workout.title).trim(),
-                duration: String(parsed.workout.duration || '35 min').trim(),
+                duration: String(parsed.workout.duration || '60 min').trim(),
                 intensity: String(parsed.workout.intensity || 'Intermedio').trim(),
                 sportType: parsed.workout.sportType ? String(parsed.workout.sportType).trim() : undefined,
                 description: parsed.workout.description ? String(parsed.workout.description).trim() : undefined,
@@ -132,7 +132,7 @@ async function callGroqModel(
                     { role: 'user', content: userMessage },
                 ],
                 temperature: 0.45,
-                max_tokens: 1400,
+                max_tokens: 2600,
                 response_format: { type: 'json_object' },
             }),
             signal: controller.signal,
