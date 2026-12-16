@@ -41,12 +41,29 @@ export async function POST(req: NextRequest) {
       throw new Error('FFmpeg binary not found — check @ffmpeg-installer/ffmpeg installation');
     }
 
-    // Download original from Supabase storage
+    // Download original from Supabase storage.
+    // If the original was already deleted by an earlier transcode that finished after
+    // the client timed out, check if the transcoded .mp4 / _h264.mp4 already exists and recover it!
+    const baseWithoutExt = storagePath.replace(/\.[^.]+$/, '').replace(/_h264$/, '');
     const { data: fileData, error: downloadError } = await supabaseAdmin.storage
       .from(bucket)
       .download(storagePath);
 
     if (downloadError || !fileData) {
+      for (const candidate of [`${baseWithoutExt}_h264.mp4`, `${baseWithoutExt}.mp4`]) {
+        if (candidate === storagePath) continue;
+        const { data: { publicUrl: candidateUrl } } = supabaseAdmin.storage.from(bucket).getPublicUrl(candidate);
+        const head = await fetch(candidateUrl, { method: 'HEAD' }).catch(() => null);
+        if (head?.ok) {
+          if (postId) {
+            await supabaseAdmin.from('posts').update({ media_url: candidateUrl }).eq('id', postId);
+          }
+          if (storyId) {
+            await supabaseAdmin.from('stories').update({ media_url: candidateUrl }).eq('id', storyId);
+          }
+          return NextResponse.json({ path: candidate, url: candidateUrl, recovered: true });
+        }
+      }
       throw new Error(`Download failed: ${downloadError?.message ?? 'no data'}`);
     }
 
@@ -104,7 +121,6 @@ export async function POST(req: NextRequest) {
     }
 
     // Build new path: always end with _h264.mp4 so browser/CDN cache is busted cleanly
-    const baseWithoutExt = storagePath.replace(/\.[^.]+$/, '').replace(/_h264$/, '');
     const newPath = `${baseWithoutExt}_h264.mp4`;
 
     const { error: uploadError } = await supabaseAdmin.storage
@@ -117,10 +133,9 @@ export async function POST(req: NextRequest) {
 
     if (uploadError) throw new Error(`Upload failed: ${uploadError.message}`);
 
-    // Delete original unconverted file if path changed
-    if (newPath !== storagePath) {
-      await supabaseAdmin.storage.from(bucket).remove([storagePath]).catch(() => {});
-    }
+    // IMPORTANT: Do NOT delete the original file here. If the client timed out waiting
+    // for /api/transcode and saved the original URL in DB, deleting the original causes
+    // an immediate 404 (VIDEO_NO_DISPONIBLE). Keeping it guarantees zero broken URLs.
 
     const { data: { publicUrl } } = supabaseAdmin.storage.from(bucket).getPublicUrl(newPath);
 
