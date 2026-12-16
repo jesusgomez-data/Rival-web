@@ -276,17 +276,52 @@ function ShareButton({
 }
 
 
+function withFirstFrameFragment(url?: string, hasPoster?: boolean): string | undefined {
+    if (!url) return url;
+    if (hasPoster || url.includes('#') || url.startsWith('blob:') || url.startsWith('data:')) return url;
+    return `${url}#t=0.001`;
+}
+
+function formatShortDuration(sec: number): string {
+    if (!sec || !isFinite(sec)) return '';
+    const total = Math.max(0, Math.round(sec));
+    const m = Math.floor(total / 60);
+    const s = total % 60;
+    return `${m}:${String(s).padStart(2, '0')}`;
+}
+
 function RepostVideoPlayer({ src, poster }: { src: string; poster?: string }) {
+    const containerRef = useRef<HTMLDivElement>(null);
     const videoRef = useRef<HTMLVideoElement>(null);
     const [isPlaying, setIsPlaying] = useState(false);
     const [progress, setProgress] = useState(0);
+    const [duration, setDuration] = useState(0);
     const { isMuted, toggleMute } = useVideo();
+
+    const videoSrc = withFirstFrameFragment(src, Boolean(poster)) || src;
+
+    // Auto-pause reposted video when scrolled out of viewport
+    useEffect(() => {
+        const el = containerRef.current;
+        if (!el) return;
+        const observer = new IntersectionObserver(
+            ([entry]) => {
+                if (!entry.isIntersecting && videoRef.current && !videoRef.current.paused) {
+                    videoRef.current.pause();
+                }
+            },
+            { threshold: 0.2 }
+        );
+        observer.observe(el);
+        return () => observer.disconnect();
+    }, []);
 
     const handleTogglePlay = (e: React.MouseEvent) => {
         e.stopPropagation();
         e.preventDefault();
         if (!videoRef.current) return;
         if (videoRef.current.paused) {
+            pauseAllMedia(videoRef.current);
             videoRef.current.play().catch(() => {});
         } else {
             videoRef.current.pause();
@@ -301,18 +336,29 @@ function RepostVideoPlayer({ src, poster }: { src: string; poster?: string }) {
 
     return (
         <div
+            ref={containerRef}
             onClick={handleTogglePlay}
-            className="relative w-full max-h-[620px] bg-black overflow-hidden flex items-center justify-center group/repost-video cursor-pointer border-t border-white/[0.04]"
+            style={{ backgroundColor: '#09090b' }}
+            className="dark-section relative w-full min-h-[260px] max-h-[620px] bg-black overflow-hidden flex items-center justify-center group/repost-video cursor-pointer border-t border-white/[0.06]"
         >
             <video
                 ref={videoRef}
-                src={src}
-                poster={poster}
-                className="w-full max-h-[620px] h-auto object-contain mx-auto"
+                src={videoSrc}
+                poster={poster || undefined}
+                data-feed-video="true"
+                preload="metadata"
+                className="w-full max-h-[620px] h-auto object-contain mx-auto block"
                 playsInline
                 loop
                 muted={isMuted}
-                onPlay={() => setIsPlaying(true)}
+                onLoadedMetadata={(e) => {
+                    const d = e.currentTarget.duration;
+                    if (d && isFinite(d)) setDuration(d);
+                }}
+                onPlay={(e) => {
+                    pauseAllMedia(e.currentTarget);
+                    setIsPlaying(true);
+                }}
                 onPause={() => setIsPlaying(false)}
                 onTimeUpdate={(e) => {
                     const v = e.currentTarget;
@@ -320,17 +366,30 @@ function RepostVideoPlayer({ src, poster }: { src: string; poster?: string }) {
                 }}
             />
 
-            {/* Play overlay */}
+            {/* Crisp paused overlay (no blur, preserves clear video frame) */}
             {!isPlaying && (
-                <div className="absolute inset-0 flex items-center justify-center bg-black/40 backdrop-blur-[2px] transition-opacity">
-                    <div className="w-14 h-14 rounded-full bg-brand-red/90 text-white flex items-center justify-center shadow-[0_0_25px_rgba(239,68,68,0.6)] transform group-hover/repost-video:scale-110 transition-transform">
-                        <Play className="w-6 h-6 fill-white ml-0.5" />
+                <div className="dark-section absolute inset-0 flex items-center justify-center bg-gradient-to-t from-black/55 via-transparent to-black/15 pointer-events-none transition-opacity">
+                    <div
+                        style={{ backgroundColor: 'rgba(9, 9, 11, 0.72)', color: '#ffffff' }}
+                        className="w-14 h-14 rounded-full border border-white/25 flex items-center justify-center shadow-lg transform group-hover/repost-video:scale-105 transition-transform"
+                    >
+                        <Play className="w-6 h-6 ml-0.5" fill="#ffffff" color="#ffffff" />
                     </div>
                 </div>
             )}
 
+            {/* Duration badge when paused */}
+            {!isPlaying && duration > 0 && (
+                <div
+                    style={{ backgroundColor: 'rgba(9, 9, 11, 0.72)', color: '#ffffff' }}
+                    className="dark-section absolute bottom-4 left-3 px-2 py-0.5 rounded-md border border-white/15 font-mono text-[10px] font-bold tracking-wider tabular-nums pointer-events-none z-20"
+                >
+                    {formatShortDuration(duration)}
+                </div>
+            )}
+
             {/* Progress bar */}
-            <div className="absolute bottom-0 left-0 right-0 h-[3px] bg-white/10 z-20">
+            <div className="dark-section absolute bottom-0 left-0 right-0 h-[3px] bg-white/15 z-20 pointer-events-none">
                 <div className="h-full bg-brand-red transition-all duration-100" style={{ width: `${progress}%` }} />
             </div>
 
@@ -338,10 +397,16 @@ function RepostVideoPlayer({ src, poster }: { src: string; poster?: string }) {
             <button
                 type="button"
                 onClick={handleMute}
-                className="absolute bottom-5 right-3 p-2 rounded-full bg-black/60 hover:bg-black/80 text-white border border-white/10 backdrop-blur-md transition-all active:scale-95 z-20"
+                style={{ backgroundColor: 'rgba(9, 9, 11, 0.72)', color: '#ffffff' }}
+                className="dark-section absolute bottom-4 right-3 p-2 rounded-full hover:opacity-90 border border-white/20 transition-all active:scale-95 z-20 cursor-pointer"
                 title={isMuted ? "Activar sonido" : "Silenciar"}
+                aria-label={isMuted ? "Activar sonido" : "Silenciar"}
             >
-                {isMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4 text-brand-red" />}
+                {isMuted ? (
+                    <VolumeX className="w-4 h-4" color="#ffffff" />
+                ) : (
+                    <Volume2 className="w-4 h-4 text-brand-red" />
+                )}
             </button>
         </div>
     );
@@ -463,7 +528,7 @@ function RepostCard({ image, caption, prefetchedPost }: { image?: string; captio
                             </div>
                         ) : null}
 
-                        <div className="px-4 pb-3.5 text-[9px] font-extrabold text-brand-red/60 uppercase tracking-widest flex items-center gap-1 group-hover:text-brand-red transition-colors">
+                        <div className="px-4 pt-3 pb-3.5 text-[9px] font-extrabold text-brand-red/70 uppercase tracking-widest flex items-center gap-1 group-hover:text-brand-red transition-colors">
                             <ExternalLink className="w-3 h-3" /> Ver publicación original
                         </div>
                     </>
@@ -954,6 +1019,7 @@ const FeedPost = memo(function FeedPost({ postId, username, user, action, time, 
     // Combined state for buffering/loading
     const [isBuffering, setIsBuffering] = useState(false);
     const [isActuallyPlaying, setIsActuallyPlaying] = useState(false);
+    const [hasFirstFrame, setHasFirstFrame] = useState(false);
     const [loadError, setLoadError] = useState(false);
     const [activeVideoUrl, setActiveVideoUrl] = useState<string | undefined>(image);
     const [isRepairingVideo, setIsRepairingVideo] = useState(false);
@@ -1825,11 +1891,14 @@ const FeedPost = memo(function FeedPost({ postId, username, user, action, time, 
                             </div>
                         )}
 
-                        {/* Placeholder: evita tarjetas 100% negras en vídeos sin miniatura */}
-                        {isVideo && !currentCoverUrl && !isActuallyPlaying && !loadError && (
-                            <div className="absolute inset-0 z-[1] bg-gradient-to-br from-zinc-900 via-black to-zinc-950 flex items-center justify-center pointer-events-none">
-                                <div className="w-16 h-16 rounded-full bg-white/[0.04] border border-white/10 flex items-center justify-center">
-                                    <Play className="w-7 h-7 text-white/30 ml-0.5" />
+                        {/* Placeholder: solo mientras no hay miniatura ni primer fotograma decodificado */}
+                        {isVideo && !currentCoverUrl && !hasFirstFrame && !isActuallyPlaying && !loadError && (
+                            <div
+                                style={{ backgroundColor: '#09090b' }}
+                                className="dark-section absolute inset-0 z-[1] bg-gradient-to-br from-zinc-900 via-black to-zinc-950 flex items-center justify-center pointer-events-none"
+                            >
+                                <div className="w-16 h-16 rounded-full bg-white/[0.06] border border-white/15 flex items-center justify-center">
+                                    <Play className="w-7 h-7 ml-0.5" color="#ffffff" fill="#ffffff" style={{ opacity: 0.55 }} />
                                 </div>
                             </div>
                         )}
@@ -1837,7 +1906,7 @@ const FeedPost = memo(function FeedPost({ postId, username, user, action, time, 
                         {isVideo ? (
                             <video
                                 ref={videoRef}
-                                src={activeVideoUrl || image}
+                                src={withFirstFrameFragment(activeVideoUrl || image, Boolean(currentCoverUrl))}
                                 poster={currentCoverUrl || undefined}
                                 data-feed-video="true"
                                 className="w-full h-full object-cover"
@@ -1845,6 +1914,7 @@ const FeedPost = memo(function FeedPost({ postId, username, user, action, time, 
                                 playsInline
                                 muted={isMuted || !isVisible || (typeof document !== 'undefined' && document.hidden) || !!music_url}
                                 preload={isNearViewport ? "auto" : "metadata"}
+                                onLoadedData={() => setHasFirstFrame(true)}
                                 onCanPlay={() => {
                                     setIsBuffering(false);
                                     if (isVisible && !userPausedRef.current && document.body.style.overflow !== 'hidden' && videoRef.current) {
