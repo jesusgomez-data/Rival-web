@@ -20,7 +20,7 @@ export default function TrophyCabinet({ combatStats, profileLevel }: TrophyCabin
     ];
 
     return (
-        <div className="bg-brand-gray/5 md:bg-transparent border md:border-none border-white/5 rounded-3xl p-5 md:p-0 transition-all">
+        <div className="bg-card/50 md:bg-transparent border md:border-none border-border rounded-3xl p-5 md:p-0 transition-all">
             <button
                 onClick={() => setIsExpanded(!isExpanded)}
                 className="w-full flex items-center justify-between md:hidden"
@@ -41,12 +41,12 @@ export default function TrophyCabinet({ combatStats, profileLevel }: TrophyCabin
                 isExpanded ? "mt-6 max-h-[1000px] opacity-100" : "max-h-0 md:max-h-none opacity-0 md:opacity-100 md:mt-0"
             )}>
                 {trophies.map((t) => (
-                    <div key={t.id} className={`group relative p-6 rounded-[32px] border transition-all duration-500 flex flex-col items-center justify-center text-center ${t.active ? 'bg-brand-red/5 border-brand-red/20 shadow-[0_0_20px_rgba(220,38,38,0.1)]' : 'bg-white/5 border-white/5 opacity-40 grayscale'}`}>
-                        <div className={`p-4 rounded-2xl mb-4 ${t.active ? 'bg-brand-red/10 text-brand-red' : 'bg-white/5 text-gray-600'}`}>
+                    <div key={t.id} className={`group relative p-6 rounded-[32px] border transition-all duration-500 flex flex-col items-center justify-center text-center ${t.active ? 'bg-brand-red/5 border-brand-red/20 shadow-[0_0_20px_rgba(220,38,38,0.1)]' : 'bg-muted/50 dark:bg-white/5 border-border opacity-50 grayscale'}`}>
+                        <div className={`p-4 rounded-2xl mb-4 ${t.active ? 'bg-brand-red/10 text-brand-red' : 'bg-muted dark:bg-white/5 text-muted-foreground'}`}>
                             {t.icon}
                         </div>
-                        <p className="text-[10px] font-black uppercase text-white tracking-widest">{t.name}</p>
-                        <p className="text-[8px] text-gray-500 font-bold mt-1 uppercase leading-tight">{t.desc}</p>
+                        <p className="text-[10px] font-black uppercase text-foreground tracking-widest">{t.name}</p>
+                        <p className="text-[8px] text-muted-foreground font-bold mt-1 uppercase leading-tight">{t.desc}</p>
 
                         {t.active && (
                             <div className="absolute -top-1 -right-1">

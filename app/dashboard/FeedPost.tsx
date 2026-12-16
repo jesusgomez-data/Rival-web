@@ -1754,7 +1754,8 @@ const FeedPost = memo(function FeedPost({ postId, username, user, action, time, 
                                             }
                                         }}
                                         aria-label={isUserPaused ? 'Reproducir vídeo' : 'Pausar vídeo'}
-                                        className="w-9 h-9 rounded-full bg-black/60 hover:bg-black/80 flex items-center justify-center text-white border border-white/15 transition-all active:scale-90 cursor-pointer"
+                                        style={{ color: '#ffffff' }}
+                                        className="dark-section w-9 h-9 rounded-full bg-black/70 hover:bg-black/90 flex items-center justify-center text-white border border-white/20 transition-all active:scale-90 cursor-pointer"
                                     >
                                         {isUserPaused ? <Play className="w-4 h-4 fill-white ml-0.5" /> : <Pause className="w-4 h-4 fill-white" />}
                                     </button>
@@ -1762,7 +1763,8 @@ const FeedPost = memo(function FeedPost({ postId, username, user, action, time, 
                                         type="button"
                                         onClick={(e) => { e.stopPropagation(); toggleMute(); setLastActiveVideoId(postId); }}
                                         aria-label={isMuted ? 'Activar sonido' : 'Silenciar'}
-                                        className="w-9 h-9 rounded-full bg-black/60 hover:bg-black/80 flex items-center justify-center text-white border border-white/15 transition-all active:scale-90 cursor-pointer"
+                                        style={{ color: isMuted ? '#ffffff' : undefined }}
+                                        className="dark-section w-9 h-9 rounded-full bg-black/70 hover:bg-black/90 flex items-center justify-center text-white border border-white/20 transition-all active:scale-90 cursor-pointer"
                                     >
                                         {isMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4 text-brand-red" />}
                                     </button>
@@ -1777,7 +1779,8 @@ const FeedPost = memo(function FeedPost({ postId, username, user, action, time, 
                                         }));
                                     }}
                                     aria-label="Pantalla completa"
-                                    className="w-9 h-9 rounded-full bg-black/60 hover:bg-black/80 flex items-center justify-center text-white border border-white/15 transition-all active:scale-90 cursor-pointer"
+                                    style={{ color: '#ffffff' }}
+                                    className="dark-section w-9 h-9 rounded-full bg-black/70 hover:bg-black/90 flex items-center justify-center text-white border border-white/20 transition-all active:scale-90 cursor-pointer"
                                 >
                                     <Maximize2 className="w-4 h-4" />
                                 </button>

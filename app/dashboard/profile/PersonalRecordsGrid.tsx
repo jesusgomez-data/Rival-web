@@ -207,12 +207,12 @@ export default function PersonalRecordsGrid({
 
     return (
         <div className="space-y-4">
-            {/* Header Title - Exact Match to Screenshot */}
+            {/* Header Title */}
             <div className="flex items-center justify-between pt-1">
-                <label className="text-[10px] font-black font-outfit uppercase tracking-[0.2em] text-gray-500 ml-1">
+                <label className="text-[10px] font-black font-outfit uppercase tracking-[0.2em] text-muted-foreground ml-1">
                     RÉCORDS PERSONALES DESTACADOS
                 </label>
-                <span className="text-[9px] font-black font-outfit uppercase tracking-wider text-gray-600">
+                <span className="text-[9px] font-black font-outfit uppercase tracking-wider text-muted-foreground">
                     {filteredRecords.length} {filteredRecords.length === 1 ? 'Marca' : 'Marcas'}
                 </span>
             </div>
@@ -234,7 +234,7 @@ export default function PersonalRecordsGrid({
                             className={`px-3 py-1.5 rounded-xl text-[10px] font-bold font-outfit uppercase tracking-wider whitespace-nowrap transition-all border ${
                                 isActive
                                     ? 'bg-[#DC2626] border-red-500 text-white shadow-[0_0_12px_rgba(220,38,38,0.3)]'
-                                    : 'bg-black/40 border-white/[0.06] text-gray-400 hover:text-white hover:bg-white/[0.04]'
+                                    : 'bg-muted/60 dark:bg-black/40 border-border text-muted-foreground hover:text-foreground hover:bg-muted dark:hover:bg-white/[0.04]'
                             }`}
                         >
                             {cat.label}
@@ -243,7 +243,7 @@ export default function PersonalRecordsGrid({
                 })}
             </div>
 
-            {/* List of Records - Exact Row Design from Screenshot */}
+            {/* List of Records */}
             <div className="space-y-2">
                 <AnimatePresence initial={false}>
                     {filteredRecords.map((rm) => {
@@ -257,7 +257,7 @@ export default function PersonalRecordsGrid({
                                 initial={{ opacity: 0, y: 4 }}
                                 animate={{ opacity: 1, y: 0 }}
                                 exit={{ opacity: 0, scale: 0.98 }}
-                                className="flex items-center justify-between bg-black/40 p-3.5 rounded-2xl border border-white/[0.06] hover:border-white/10 transition-colors group"
+                                className="flex items-center justify-between bg-card dark:bg-black/40 p-3.5 rounded-2xl border border-border hover:border-foreground/20 transition-colors group"
                             >
                                 <div className="flex items-center gap-3 min-w-0">
                                     <div className="w-9 h-9 bg-[#DC2626]/10 rounded-xl flex items-center justify-center text-[#DC2626] shrink-0">
@@ -268,10 +268,10 @@ export default function PersonalRecordsGrid({
                                         )}
                                     </div>
                                     <div className="min-w-0">
-                                        <p className="text-sm font-bold text-white font-outfit truncate leading-tight">
+                                        <p className="text-sm font-bold text-foreground font-outfit truncate leading-tight">
                                             {rm.exercise}
                                         </p>
-                                        <p className="text-[10px] text-gray-500 font-bold uppercase tracking-wider mt-0.5">
+                                        <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-wider mt-0.5">
                                             {rm.weight} {rm.unit || 'KG'}
                                         </p>
                                     </div>
@@ -281,7 +281,7 @@ export default function PersonalRecordsGrid({
                                     <button
                                         type="button"
                                         onClick={() => handleRemoveRm(rm.id!)}
-                                        className="p-2 text-gray-600 hover:text-[#DC2626] transition-colors shrink-0"
+                                        className="p-2 text-muted-foreground hover:text-[#DC2626] transition-colors shrink-0"
                                         title="Eliminar marca"
                                     >
                                         <X className="w-4 h-4" />
@@ -293,23 +293,23 @@ export default function PersonalRecordsGrid({
                 </AnimatePresence>
 
                 {filteredRecords.length === 0 && (
-                    <div className="text-center py-8 bg-black/30 rounded-2xl border border-white/[0.06] text-gray-500 text-xs font-outfit">
+                    <div className="text-center py-8 bg-muted/40 dark:bg-black/30 rounded-2xl border border-border text-muted-foreground text-xs font-outfit">
                         No hay marcas registradas en esta categoría aún.
                     </div>
                 )}
             </div>
 
-            {/* Inline Add Record Row - Exact Match to Settings Layout */}
+            {/* Inline Add Record Row */}
             {isOwner && (
                 <div className="pt-2">
                     <div className="flex gap-2">
                         <select
                             value={newRm.exercise}
                             onChange={(e) => setNewRm({ ...newRm, exercise: e.target.value })}
-                            className="flex-1 bg-black/40 border border-white/10 rounded-xl p-3 text-white text-xs font-bold outline-none focus:border-[#DC2626]/50 min-w-0 transition-colors"
+                            className="flex-1 bg-background dark:bg-black/40 border border-border rounded-xl p-3 text-foreground text-xs font-bold outline-none focus:border-[#DC2626]/50 min-w-0 transition-colors"
                         >
                             {PRESET_EXERCISES.map(ex => (
-                                <option key={ex} value={ex} className="bg-black text-white">{ex}</option>
+                                <option key={ex} value={ex} className="bg-card text-foreground">{ex}</option>
                             ))}
                         </select>
                         <input
@@ -323,17 +323,17 @@ export default function PersonalRecordsGrid({
                                     handleAddRm();
                                 }
                             }}
-                            className="w-16 md:w-20 bg-black/40 border border-white/10 rounded-xl p-3 text-white text-center text-xs font-bold outline-none focus:border-[#DC2626]/50 transition-colors"
+                            className="w-16 md:w-20 bg-background dark:bg-black/40 border border-border rounded-xl p-3 text-foreground text-center text-xs font-bold outline-none focus:border-[#DC2626]/50 transition-colors"
                         />
                         <select
                             value={newRm.unit}
                             onChange={(e) => setNewRm({ ...newRm, unit: e.target.value })}
-                            className="w-16 md:w-20 bg-black/40 border border-white/10 rounded-xl p-3 text-white text-xs font-bold outline-none focus:border-[#DC2626]/50 transition-colors"
+                            className="w-16 md:w-20 bg-background dark:bg-black/40 border border-border rounded-xl p-3 text-foreground text-xs font-bold outline-none focus:border-[#DC2626]/50 transition-colors"
                         >
-                            <option value="KG" className="bg-black text-white">KG</option>
-                            <option value="LB" className="bg-black text-white">LB</option>
-                            <option value="MIN" className="bg-black text-white">MIN</option>
-                            <option value="TIME" className="bg-black text-white">TIME</option>
+                            <option value="KG" className="bg-card text-foreground">KG</option>
+                            <option value="LB" className="bg-card text-foreground">LB</option>
+                            <option value="MIN" className="bg-card text-foreground">MIN</option>
+                            <option value="TIME" className="bg-card text-foreground">TIME</option>
                         </select>
                         <button
                             type="button"

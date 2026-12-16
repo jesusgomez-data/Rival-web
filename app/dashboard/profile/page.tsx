@@ -917,10 +917,10 @@ export default function ProfilePage() {
                 </div>
             )}
             {/* ═════════ OFFICIAL UNIFIED RIVALFIT ID HERO ═════════ */}
-            <div className="dark-section relative rounded-2xl md:rounded-[32px] overflow-hidden border border-white/[0.08] shadow-2xl bg-[#0b0d10] mb-4">
+            <div className="relative rounded-2xl md:rounded-[32px] overflow-hidden border border-border shadow-xl bg-card mb-4">
                 {/* Cover Backdrop with Reposition / Upload Controls */}
                 <div
-                    className="h-44 md:h-56 relative group/cover select-none overflow-hidden"
+                    className="h-44 md:h-56 relative group/cover select-none overflow-hidden bg-zinc-900"
                     onMouseDown={handleMouseDown}
                     onMouseMove={handleMouseMove}
                     onMouseUp={handleMouseUp}
@@ -938,18 +938,19 @@ export default function ProfilePage() {
                                 className="object-cover pointer-events-none"
                                 style={{ objectPosition: `center ${coverPosition}%` }}
                             />
-                            <div className="absolute inset-0 bg-gradient-to-t from-[#0b0d10] via-[#0b0d10]/40 to-black/30" />
+                            <div className="absolute inset-0 bg-gradient-to-t from-card via-card/35 to-black/30" />
                         </>
                     ) : (
-                        <div className="absolute inset-0 bg-gradient-to-br from-red-950/40 via-zinc-900 to-[#0b0d10]" />
+                        <div className="absolute inset-0 bg-gradient-to-br from-red-950/30 via-muted to-card dark:from-red-950/40 dark:via-zinc-900 dark:to-[#0b0d10]" />
                     )}
 
                     {!isRepositioning ? (
-                        <div className="absolute top-3 right-3 flex items-center gap-1.5 z-20">
+                        <div className="dark-section absolute top-3 right-3 flex items-center gap-1.5 z-20">
                             {profile?.cover_url && (
                                 <button
                                     onClick={startRepositioning}
-                                    className="bg-black/60 hover:bg-brand-red text-white p-2 rounded-xl backdrop-blur-md transition-all text-[10px] font-bold"
+                                    style={{ color: '#ffffff' }}
+                                    className="bg-black/70 hover:bg-brand-red text-white p-2 rounded-xl backdrop-blur-md transition-all text-[10px] font-bold border border-white/15"
                                     title="Reposicionar Portada"
                                 >
                                     <Move className="w-3.5 h-3.5" />
@@ -957,7 +958,8 @@ export default function ProfilePage() {
                             )}
                             <button
                                 onClick={() => fileInputCoverRef.current?.click()}
-                                className="bg-black/60 hover:bg-brand-red text-white p-2 rounded-xl backdrop-blur-md transition-all"
+                                style={{ color: '#ffffff' }}
+                                className="bg-black/70 hover:bg-brand-red text-white p-2 rounded-xl backdrop-blur-md transition-all border border-white/15"
                                 disabled={uploadingCover}
                                 title="Cambiar Portada"
                             >
@@ -966,7 +968,8 @@ export default function ProfilePage() {
                             {profile?.cover_url && (
                                 <button
                                     onClick={handleRemoveCover}
-                                    className="bg-black/60 hover:bg-red-600 text-white p-2 rounded-xl backdrop-blur-md transition-all"
+                                    style={{ color: '#ffffff' }}
+                                    className="bg-black/70 hover:bg-red-600 text-white p-2 rounded-xl backdrop-blur-md transition-all border border-white/15"
                                     title="Eliminar Portada"
                                 >
                                     <Trash2 className="w-3.5 h-3.5" />
@@ -974,7 +977,7 @@ export default function ProfilePage() {
                             )}
                         </div>
                     ) : (
-                        <div className="absolute inset-0 flex items-center justify-center bg-black/40 backdrop-blur-sm z-20">
+                        <div className="dark-section absolute inset-0 flex items-center justify-center bg-black/40 backdrop-blur-sm z-20">
                             <div className="bg-black/90 p-2 rounded-2xl flex gap-2 border border-white/10 shadow-2xl">
                                 <button
                                     onClick={savePosition}
@@ -1001,13 +1004,13 @@ export default function ProfilePage() {
                             }
                         }}
                         title="Click para copiar RivalFit ID"
-                        className="absolute top-3 left-3 z-20 flex items-center gap-1.5 sm:gap-2 bg-black/75 hover:bg-black/90 backdrop-blur-md px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-full border border-white/15 hover:border-red-500/50 shadow-lg cursor-pointer transition-all active:scale-95"
+                        className="dark-section absolute top-3 left-3 z-20 flex items-center gap-1.5 sm:gap-2 bg-black/80 hover:bg-black/95 backdrop-blur-md px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-full border border-white/20 hover:border-red-500/50 shadow-lg cursor-pointer transition-all active:scale-95"
                     >
-                        <span className="font-outfit font-black tracking-widest text-[9px] sm:text-[10px] text-white uppercase italic">
-                            Rival<span className="text-[#DC2626]">Fit</span> ID
+                        <span style={{ color: '#ffffff' }} className="font-outfit font-black tracking-widest text-[9px] sm:text-[10px] text-white uppercase italic">
+                            Rival<span className="text-[#EF4444]">Fit</span> ID
                         </span>
-                        <span className="text-gray-500 text-xs">|</span>
-                        <span className="font-mono text-[9px] sm:text-[10px] text-gray-300 tracking-wider">
+                        <span style={{ color: 'rgba(255,255,255,0.4)' }} className="text-xs">|</span>
+                        <span style={{ color: '#e4e4e7' }} className="font-mono text-[9px] sm:text-[10px] tracking-wider">
                             {athleteSerial}
                         </span>
                     </div>
@@ -1030,14 +1033,14 @@ export default function ProfilePage() {
                                 <div
                                     onClick={handleAvatarClick}
                                     className={clsx(
-                                        "w-20 h-20 sm:w-28 sm:h-28 rounded-2xl sm:rounded-3xl border-4 overflow-hidden relative shadow-2xl transition-all cursor-pointer bg-black",
-                                        hasActiveStory ? "border-brand-red shadow-[0_0_25px_rgba(239,68,68,0.5)]" : "border-[#0b0d10] hover:scale-[1.02]"
+                                        "w-20 h-20 sm:w-28 sm:h-28 rounded-2xl sm:rounded-3xl border-4 overflow-hidden relative shadow-xl transition-all cursor-pointer bg-muted",
+                                        hasActiveStory ? "border-brand-red shadow-[0_0_25px_rgba(239,68,68,0.5)]" : "border-card hover:scale-[1.02]"
                                     )}
                                 >
                                     {profile?.avatar_url ? (
                                         <Image src={profile.avatar_url} alt="Profile" fill className="object-cover" />
                                     ) : (
-                                        <div className="w-full h-full flex items-center justify-center bg-gray-800 text-white font-black text-xl sm:text-2xl">
+                                        <div className="w-full h-full flex items-center justify-center bg-muted text-foreground font-black text-xl sm:text-2xl">
                                             {(profile?.full_name || 'A')[0]}
                                         </div>
                                     )}
@@ -1051,7 +1054,7 @@ export default function ProfilePage() {
 
                                 <button
                                     onClick={() => fileInputRef.current?.click()}
-                                    className="absolute -bottom-1 -right-1 sm:-bottom-1.5 sm:-right-1.5 p-1.5 sm:p-2 bg-[#DC2626] text-white rounded-lg sm:rounded-xl shadow-xl hover:bg-red-700 transition-all border-2 border-black z-10"
+                                    className="absolute -bottom-1 -right-1 sm:-bottom-1.5 sm:-right-1.5 p-1.5 sm:p-2 bg-[#DC2626] text-white rounded-lg sm:rounded-xl shadow-xl hover:bg-red-700 transition-all border-2 border-card z-10"
                                     title="Cambiar Foto de Perfil"
                                 >
                                     <Camera className="w-3.5 h-3.5" />
@@ -1076,24 +1079,26 @@ export default function ProfilePage() {
 
                             <div className="space-y-1 min-w-0 flex-1">
                                 <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-                                    <h1 className="text-xl sm:text-3xl font-outfit font-black text-white italic uppercase tracking-tight leading-tight">
+                                    <h1 className="text-xl sm:text-3xl font-outfit font-black text-foreground italic uppercase tracking-tight leading-tight">
                                         {profile?.full_name || 'Anonymous Athlete'}
                                     </h1>
                                     {/* RivalFit Authentic Level Badge */}
-                                    <span className="inline-flex items-center gap-1 sm:gap-1.5 bg-gradient-to-r from-red-600 to-rose-700 text-white font-black text-[9px] sm:text-[10px] tracking-wider uppercase px-2 sm:px-2.5 py-0.5 rounded-md shadow-[0_0_12px_rgba(220,38,38,0.4)] border border-red-500/30 shrink-0">
-                                        <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
+                                    <span
+                                        style={{ color: '#ffffff' }}
+                                        className="dark-section inline-flex items-center bg-[#DC2626] text-white font-mono font-bold text-[9px] sm:text-[10px] tracking-widest uppercase px-2 sm:px-2.5 py-0.5 rounded-md shrink-0"
+                                    >
                                         {athleteLevel}
                                     </span>
                                 </div>
 
                                 <div className="flex items-center gap-2.5 flex-wrap">
-                                    <p className="text-gray-300 font-mono font-bold text-xs tracking-wider">
+                                    <p className="text-muted-foreground font-mono font-bold text-xs tracking-wider">
                                         @{profile?.username || 'user'}
                                     </p>
                                     {profile?.username && (
                                         <Link
                                             href={`/dashboard/profile/${profile.username}`}
-                                            className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-gray-400 hover:text-white transition-colors"
+                                            className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-muted-foreground hover:text-foreground transition-colors"
                                             title="Ver mi perfil público"
                                         >
                                             <span>Perfil público</span>
@@ -1103,7 +1108,7 @@ export default function ProfilePage() {
                                 </div>
 
                                 {formData.bio && (
-                                    <p className="text-xs text-gray-300 italic line-clamp-2 max-w-lg pt-0.5">
+                                    <p className="text-xs text-foreground/80 italic line-clamp-2 max-w-lg pt-0.5">
                                         &ldquo;{formData.bio}&rdquo;
                                     </p>
                                 )}
@@ -1115,8 +1120,8 @@ export default function ProfilePage() {
                                         onClick={() => setIdentityTab('activity')}
                                         className="flex items-baseline gap-1.5 text-left hover:opacity-80 transition-opacity cursor-pointer"
                                     >
-                                        <span className="text-sm font-heading font-black text-white tabular-nums">{workouts.length}</span>
-                                        <span className="text-[11px] font-medium text-gray-400">WODs</span>
+                                        <span className="text-sm font-heading font-black text-foreground tabular-nums">{workouts.length}</span>
+                                        <span className="text-[11px] font-medium text-muted-foreground">WODs</span>
                                     </button>
                                     <button
                                         type="button"
@@ -1124,7 +1129,7 @@ export default function ProfilePage() {
                                         className="flex items-baseline gap-1.5 text-left hover:opacity-80 transition-opacity cursor-pointer"
                                     >
                                         <span className="text-sm font-heading font-black text-brand-red tabular-nums">{(identityData?.prs?.length || 0) + (featuredRms?.length || 0)}</span>
-                                        <span className="text-[11px] font-medium text-gray-400">PRs</span>
+                                        <span className="text-[11px] font-medium text-muted-foreground">PRs</span>
                                     </button>
                                     <button
                                         type="button"
@@ -1142,8 +1147,8 @@ export default function ProfilePage() {
                                         }}
                                         className="flex items-baseline gap-1.5 text-left hover:opacity-80 transition-opacity cursor-pointer"
                                     >
-                                        <span className="text-sm font-heading font-black text-white tabular-nums">{followersCount}</span>
-                                        <span className="text-[11px] font-medium text-gray-400">Seguidores</span>
+                                        <span className="text-sm font-heading font-black text-foreground tabular-nums">{followersCount}</span>
+                                        <span className="text-[11px] font-medium text-muted-foreground">Seguidores</span>
                                     </button>
                                     <button
                                         type="button"
@@ -1161,27 +1166,27 @@ export default function ProfilePage() {
                                         }}
                                         className="flex items-baseline gap-1.5 text-left hover:opacity-80 transition-opacity cursor-pointer"
                                     >
-                                        <span className="text-sm font-heading font-black text-white tabular-nums">{followingCount}</span>
-                                        <span className="text-[11px] font-medium text-gray-400">Seguidos</span>
+                                        <span className="text-sm font-heading font-black text-foreground tabular-nums">{followingCount}</span>
+                                        <span className="text-[11px] font-medium text-muted-foreground">Seguidos</span>
                                     </button>
                                 </div>
                             </div>
                         </div>
 
-                        {/* Top ID Actions — Clean editorial 3-button bar (zero generic tinted pills, no confusing OVR/Rating) */}
+                        {/* Top ID Actions — Clean editorial 3-button bar */}
                         <div className="grid grid-cols-3 sm:flex sm:flex-wrap items-stretch sm:items-center gap-2 w-full sm:w-auto justify-start sm:justify-end pt-2 sm:pt-0">
                             {/* QR Pass */}
                             <button
                                 type="button"
                                 onClick={() => setShowQrModal(true)}
-                                className="flex items-center justify-center gap-1.5 bg-zinc-900 hover:bg-zinc-800 text-white text-[10px] font-mono font-bold uppercase tracking-widest px-3.5 py-2.5 rounded-lg border border-white/15 hover:border-white/25 transition-colors active:scale-95 cursor-pointer"
+                                className="flex items-center justify-center gap-1.5 bg-muted hover:bg-muted/80 dark:bg-zinc-900 dark:hover:bg-zinc-800 text-foreground text-[10px] font-mono font-bold uppercase tracking-widest px-3.5 py-2.5 rounded-lg border border-border hover:border-foreground/30 transition-colors active:scale-95 cursor-pointer"
                                 title="Mostrar mi código QR de atleta"
                             >
                                 <QrCode className="w-3.5 h-3.5 text-brand-red shrink-0" />
                                 <span>QR Pass</span>
                             </button>
 
-                            {/* Editar ID (solid editorial CTA, no generic translucent red pill) */}
+                            {/* Editar ID */}
                             <button
                                 type="button"
                                 onClick={handleOpenEditId}
@@ -1199,8 +1204,8 @@ export default function ProfilePage() {
                                 className={clsx(
                                     "flex items-center justify-center gap-1.5 text-[10px] font-mono font-bold uppercase tracking-widest px-3.5 py-2.5 rounded-lg border transition-colors active:scale-95 cursor-pointer",
                                     identityTab === 'settings'
-                                        ? "bg-white text-black border-white"
-                                        : "bg-zinc-900 hover:bg-zinc-800 text-zinc-200 hover:text-white border-white/15 hover:border-white/25"
+                                        ? "bg-foreground text-background border-foreground"
+                                        : "bg-muted hover:bg-muted/80 dark:bg-zinc-900 dark:hover:bg-zinc-800 text-foreground border-border hover:border-foreground/30"
                                 )}
                                 title="Editar perfil, privacidad y ajustes"
                             >
@@ -1211,12 +1216,12 @@ export default function ProfilePage() {
                     </div>
 
                     {/* Integrated Discipline, Home Box & Coach — All clickable, clean monochrome editorial */}
-                    <div className="mt-3 pt-2.5 border-t border-white/[0.08] flex items-center gap-2 overflow-x-auto no-scrollbar whitespace-nowrap">
+                    <div className="mt-3 pt-2.5 border-t border-border flex items-center gap-2 overflow-x-auto no-scrollbar whitespace-nowrap">
                         {/* Disciplina Principal -> abre Editar ID */}
                         <button
                             type="button"
                             onClick={handleOpenEditId}
-                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[10px] font-mono font-bold uppercase tracking-wider bg-white/[0.04] hover:bg-white/[0.09] text-zinc-200 hover:text-white border border-white/10 transition-colors shrink-0 cursor-pointer"
+                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[10px] font-mono font-bold uppercase tracking-wider bg-muted/60 hover:bg-muted dark:bg-white/[0.04] dark:hover:bg-white/[0.09] text-foreground border border-border transition-colors shrink-0 cursor-pointer"
                             title="Cambiar disciplina principal"
                         >
                             <Zap className="w-3 h-3 text-brand-red" />
@@ -1228,10 +1233,10 @@ export default function ProfilePage() {
                             <button
                                 type="button"
                                 onClick={() => setIdentityTab('affiliations')}
-                                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[10px] font-mono font-bold uppercase tracking-wider bg-white/[0.04] hover:bg-white/[0.09] text-zinc-200 hover:text-white border border-white/10 transition-colors shrink-0 cursor-pointer"
+                                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[10px] font-mono font-bold uppercase tracking-wider bg-muted/60 hover:bg-muted dark:bg-white/[0.04] dark:hover:bg-white/[0.09] text-foreground border border-border transition-colors shrink-0 cursor-pointer"
                                 title="Ver mi pasaporte de centros y boxes"
                             >
-                                <Building2 className="w-3 h-3 text-zinc-400" />
+                                <Building2 className="w-3 h-3 text-muted-foreground" />
                                 {formData.gym_home}
                             </button>
                         )}
@@ -1241,7 +1246,7 @@ export default function ProfilePage() {
                             <button
                                 type="button"
                                 onClick={() => setIdentityTab('affiliations')}
-                                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[10px] font-mono font-bold uppercase tracking-wider bg-white/[0.04] hover:bg-white/[0.09] text-zinc-200 hover:text-white border border-white/10 transition-colors shrink-0 cursor-pointer"
+                                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[10px] font-mono font-bold uppercase tracking-wider bg-muted/60 hover:bg-muted dark:bg-white/[0.04] dark:hover:bg-white/[0.09] text-foreground border border-border transition-colors shrink-0 cursor-pointer"
                             >
                                 <HeartHandshake className="w-3 h-3 text-brand-red" />
                                 COACH: {activeCoach.professional?.full_name}
@@ -1250,7 +1255,7 @@ export default function ProfilePage() {
                             <button
                                 type="button"
                                 onClick={() => setIdentityTab('affiliations')}
-                                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[10px] font-mono font-bold uppercase tracking-wider text-zinc-400 hover:text-white bg-transparent hover:bg-white/[0.06] border border-dashed border-white/15 hover:border-white/30 transition-colors cursor-pointer shrink-0"
+                                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[10px] font-mono font-bold uppercase tracking-wider text-muted-foreground hover:text-foreground bg-transparent hover:bg-muted/60 border border-dashed border-border hover:border-foreground/30 transition-colors cursor-pointer shrink-0"
                             >
                                 <HeartHandshake className="w-3 h-3 text-brand-red" /> + Vincular Coach
                             </button>
@@ -1299,26 +1304,26 @@ export default function ProfilePage() {
 
             {/* ── Trial Banner ── */}
             {upcomingTrial && (
-                <div className="dark-section bg-gradient-to-r from-[#DC2626]/20 to-black border border-[#DC2626]/50 rounded-3xl p-6 relative overflow-hidden flex flex-col md:flex-row items-center justify-between gap-6 animate-in slide-in-from-top-4 fade-in duration-500 my-4">
+                <div className="bg-card bg-gradient-to-r from-[#DC2626]/15 via-card to-card border border-[#DC2626]/40 rounded-3xl p-6 relative overflow-hidden flex flex-col md:flex-row items-center justify-between gap-6 animate-in slide-in-from-top-4 fade-in duration-500 my-4">
                     <div className="relative z-10 flex-1">
                         <div className="flex items-center gap-3 mb-2">
-                            <span className="bg-[#DC2626] text-white text-[10px] font-black uppercase tracking-widest px-2 py-1 rounded shadow-[0_0_10px_rgba(220,38,38,0.5)] animate-pulse">Clase de Prueba Confirmada</span>
+                            <span className="bg-[#DC2626] text-white text-[10px] font-black uppercase tracking-widest px-2 py-1 rounded shadow-[0_0_10px_rgba(220,38,38,0.5)]">Clase de Prueba Confirmada</span>
                         </div>
-                        <h3 className="text-2xl font-outfit font-black italic text-white uppercase">{upcomingTrial.class?.name || 'Clase'}</h3>
-                        <div className="flex items-center gap-2 text-gray-300">
+                        <h3 className="text-2xl font-outfit font-black italic text-foreground uppercase">{upcomingTrial.class?.name || 'Clase'}</h3>
+                        <div className="flex items-center gap-2 text-muted-foreground">
                             <MapPin className="w-4 h-4 text-[#DC2626]" />
                             <p className="font-bold text-sm tracking-wide">{upcomingTrial.organization?.name}</p>
                         </div>
                     </div>
-                    <div className="relative z-10 flex flex-col items-center md:items-end gap-0 bg-black/40 p-4 rounded-xl border border-white/[0.06] backdrop-blur-md shrink-0">
-                        <div className="text-3xl font-black text-white tabular-nums tracking-tight">
+                    <div className="relative z-10 flex flex-col items-center md:items-end gap-0 bg-muted/60 dark:bg-black/40 p-4 rounded-xl border border-border backdrop-blur-md shrink-0">
+                        <div className="text-3xl font-black text-foreground tabular-nums tracking-tight">
                             {new Date(upcomingTrial.scheduled_date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                         </div>
                         <div className="text-[#DC2626] font-bold uppercase tracking-widest text-xs">
                             {new Date(upcomingTrial.scheduled_date).toLocaleDateString("es-ES", { weekday: 'long', day: 'numeric', month: 'long' })}
                         </div>
                     </div>
-                    <div className="absolute -right-4 -bottom-4 opacity-10 pointer-events-none rotate-12">
+                    <div className="absolute -right-4 -bottom-4 opacity-10 pointer-events-none rotate-12 text-foreground">
                         <Calendar size={180} />
                     </div>
                 </div>

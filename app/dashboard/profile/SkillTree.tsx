@@ -21,7 +21,7 @@ export default function SkillTree({ stats }: SkillTreeProps) {
     ];
 
     return (
-        <div className="bg-brand-gray/30 rounded-[32px] p-6 border border-white/5 backdrop-blur-md relative overflow-hidden group">
+        <div className="bg-card dark:bg-brand-gray/30 rounded-[32px] p-6 border border-border backdrop-blur-md relative overflow-hidden group">
             {/* Header */}
             <div className="flex items-center justify-between mb-6">
                 <div className="flex items-center gap-2">
@@ -76,12 +76,12 @@ export default function SkillTree({ stats }: SkillTreeProps) {
 
 function StatItem({ label, value, icon, color }: { label: string, value: number, icon: React.ReactNode, color: string }) {
     return (
-        <div className="bg-black/40 border border-white/5 rounded-2xl p-3 flex items-center justify-between group-hover:border-white/10 transition-colors">
+        <div className="bg-muted/50 dark:bg-black/40 border border-border rounded-2xl p-3 flex items-center justify-between group-hover:border-foreground/20 transition-colors">
             <div className="flex items-center gap-2">
-                <div className={`${color} opacity-70`}>{icon}</div>
-                <span className="text-[9px] font-bold uppercase tracking-widest text-gray-500">{label}</span>
+                <div className={`${color} opacity-80`}>{icon}</div>
+                <span className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground">{label}</span>
             </div>
-            <span className="text-sm font-heading italic font-black text-white">{value}</span>
+            <span className="text-sm font-heading italic font-black text-foreground">{value}</span>
         </div>
     );
 }

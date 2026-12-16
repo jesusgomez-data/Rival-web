@@ -214,26 +214,26 @@ export default function LinkedProfessionalsCard({
                             initial={{ opacity: 0, scale: 0.95 }}
                             animate={{ opacity: 1, scale: 1 }}
                             exit={{ opacity: 0, scale: 0.95 }}
-                            className="w-full max-w-md bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl text-slate-100 space-y-4"
+                            className="w-full max-w-md bg-card border border-border rounded-3xl p-6 shadow-2xl text-foreground space-y-4"
                         >
-                            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-                                <h3 className="text-base font-bold flex items-center gap-2">
-                                    <HeartHandshake className="w-4 h-4 text-emerald-400" /> Vincular Profesional al Equipo
+                            <div className="flex items-center justify-between border-b border-border pb-3">
+                                <h3 className="text-base font-bold flex items-center gap-2 text-foreground">
+                                    <HeartHandshake className="w-4 h-4 text-emerald-500" /> Vincular Profesional al Equipo
                                 </h3>
-                                <button onClick={() => setIsAddModalOpen(false)} className="text-slate-400 hover:text-white">
+                                <button onClick={() => setIsAddModalOpen(false)} className="text-muted-foreground hover:text-foreground">
                                     <X className="w-5 h-5" />
                                 </button>
                             </div>
 
                             <div className="space-y-4">
                                 <div>
-                                    <label className="text-xs font-semibold text-slate-400 uppercase tracking-wider block mb-1">
+                                    <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block mb-1">
                                         Rol del Profesional
                                     </label>
                                     <select
                                         value={selectedRole}
                                         onChange={(e) => setSelectedRole(e.target.value)}
-                                        className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500"
+                                        className="w-full bg-background border border-border rounded-xl px-3 py-2 text-sm text-foreground focus:outline-none focus:border-emerald-500"
                                     >
                                         <option value="coach">Head Coach / Entrenador Principal</option>
                                         <option value="personal_trainer">Personal Trainer (PT)</option>
@@ -243,7 +243,7 @@ export default function LinkedProfessionalsCard({
                                 </div>
 
                                 <div>
-                                    <label className="text-xs font-semibold text-slate-400 uppercase tracking-wider block mb-1">
+                                    <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block mb-1">
                                         Buscar Atleta o Profesional por Nombre / Username
                                     </label>
                                     <div className="relative">
@@ -252,35 +252,35 @@ export default function LinkedProfessionalsCard({
                                             value={searchQuery}
                                             onChange={(e) => handleSearch(e.target.value)}
                                             placeholder="Escribe un nombre o @username..."
-                                            className="w-full bg-slate-950 border border-slate-800 rounded-xl pl-9 pr-4 py-2 text-sm text-white focus:outline-none focus:border-emerald-500"
+                                            className="w-full bg-background border border-border rounded-xl pl-9 pr-4 py-2 text-sm text-foreground focus:outline-none focus:border-emerald-500"
                                         />
-                                        <Search className="w-4 h-4 text-slate-500 absolute left-3 top-2.5" />
+                                        <Search className="w-4 h-4 text-muted-foreground absolute left-3 top-2.5" />
                                     </div>
                                 </div>
 
                                 {/* Results List */}
-                                <div className="max-h-48 overflow-y-auto space-y-2 border border-slate-800 rounded-xl p-2 bg-slate-950/60">
+                                <div className="max-h-48 overflow-y-auto space-y-2 border border-border rounded-xl p-2 bg-muted/40">
                                     {searching ? (
-                                        <div className="text-center py-4 text-xs text-slate-500">Buscando...</div>
+                                        <div className="text-center py-4 text-xs text-muted-foreground">Buscando...</div>
                                     ) : searchResults.length > 0 ? (
                                         searchResults.map((user) => (
                                             <div
                                                 key={user.id}
-                                                className="flex items-center justify-between p-2 rounded-lg hover:bg-slate-900 transition-colors"
+                                                className="flex items-center justify-between p-2 rounded-lg hover:bg-muted transition-colors"
                                             >
                                                 <div className="flex items-center gap-2">
-                                                    <div className="w-8 h-8 rounded-full bg-slate-800 relative overflow-hidden">
+                                                    <div className="w-8 h-8 rounded-full bg-muted relative overflow-hidden">
                                                         {user.avatar_url ? (
                                                             <Image src={user.avatar_url} alt={user.full_name} fill className="object-cover" />
                                                         ) : (
-                                                            <div className="w-full h-full flex items-center justify-center font-bold text-xs text-slate-300">
+                                                            <div className="w-full h-full flex items-center justify-center font-bold text-xs text-foreground">
                                                                 {user.full_name[0]}
                                                             </div>
                                                         )}
                                                     </div>
                                                     <div>
-                                                        <div className="text-xs font-bold text-white">{user.full_name}</div>
-                                                        <div className="text-[10px] text-slate-400">@{user.username}</div>
+                                                        <div className="text-xs font-bold text-foreground">{user.full_name}</div>
+                                                        <div className="text-[10px] text-muted-foreground">@{user.username}</div>
                                                     </div>
                                                 </div>
 
@@ -294,9 +294,9 @@ export default function LinkedProfessionalsCard({
                                             </div>
                                         ))
                                     ) : searchQuery.length >= 2 ? (
-                                        <div className="text-center py-4 text-xs text-slate-500">No se encontraron resultados</div>
+                                        <div className="text-center py-4 text-xs text-muted-foreground">No se encontraron resultados</div>
                                     ) : (
-                                        <div className="text-center py-4 text-xs text-slate-500">Ingresa al menos 2 caracteres para buscar</div>
+                                        <div className="text-center py-4 text-xs text-muted-foreground">Ingresa al menos 2 caracteres para buscar</div>
                                     )}
                                 </div>
                             </div>

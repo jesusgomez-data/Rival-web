@@ -93,11 +93,11 @@ export default function CompetitionsTimeline({ competitions: initialComps, isOwn
         <div className="space-y-6">
             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                 <div>
-                    <h3 className="text-xl font-extrabold text-white flex items-center gap-2">
-                        <Award className="w-5 h-5 text-amber-400" />
+                    <h3 className="text-xl font-extrabold text-foreground flex items-center gap-2">
+                        <Award className="w-5 h-5 text-amber-500" />
                         Historial de Competencias & Eventos
                     </h3>
-                    <p className="text-xs text-slate-400">
+                    <p className="text-xs text-muted-foreground">
                         Resultados oficiales y clasificación en carreras y torneos de atletismo/fitness.
                     </p>
                 </div>
@@ -115,35 +115,35 @@ export default function CompetitionsTimeline({ competitions: initialComps, isOwn
 
             {/* Timeline */}
             {competitions.length > 0 ? (
-                <div className="relative border-l-2 border-slate-800 ml-4 space-y-6">
+                <div className="relative border-l-2 border-border ml-4 space-y-6">
                     {competitions.map((comp) => (
                         <div key={comp.id} className="relative pl-6 group">
                             {/* Dot indicator */}
-                            <div className="absolute -left-[9px] top-1.5 w-4 h-4 rounded-full bg-slate-900 border-2 border-red-500 flex items-center justify-center">
-                                <div className="w-1.5 h-1.5 rounded-full bg-red-400" />
+                            <div className="absolute -left-[9px] top-1.5 w-4 h-4 rounded-full bg-card border-2 border-red-500 flex items-center justify-center">
+                                <div className="w-1.5 h-1.5 rounded-full bg-red-500" />
                             </div>
 
-                            <div className="bg-slate-900/90 border border-slate-800/90 hover:border-red-500/30 rounded-2xl p-5 shadow-lg transition-all space-y-3">
-                                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-800 pb-3">
+                            <div className="bg-card border border-border hover:border-red-500/30 rounded-2xl p-5 shadow-sm transition-all space-y-3">
+                                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-border pb-3">
                                     <div>
                                         <div className="flex items-center gap-2">
-                                            <span className="text-xs font-semibold text-red-400 bg-red-500/10 px-2.5 py-0.5 rounded-full border border-red-500/20">
+                                            <span className="text-xs font-semibold text-red-600 dark:text-red-400 bg-red-500/10 px-2.5 py-0.5 rounded-full border border-red-500/20">
                                                 {comp.division || 'Open'}
                                             </span>
                                             {comp.event_date && (
-                                                <span className="text-xs text-slate-400 flex items-center gap-1">
+                                                <span className="text-xs text-muted-foreground flex items-center gap-1">
                                                     <Calendar className="w-3 h-3" />
                                                     {comp.event_date}
                                                 </span>
                                             )}
                                         </div>
-                                        <h4 className="text-lg font-bold text-white mt-1">
+                                        <h4 className="text-lg font-bold text-foreground mt-1">
                                             {comp.event_name}
                                         </h4>
                                     </div>
 
                                     <div className="text-right">
-                                        <div className="text-xl font-black text-amber-400 font-mono">
+                                        <div className="text-xl font-black text-amber-600 dark:text-amber-400 font-mono">
                                             {comp.formatted_result}
                                         </div>
                                     </div>
@@ -152,15 +152,15 @@ export default function CompetitionsTimeline({ competitions: initialComps, isOwn
                                 {/* Rankings & Badges */}
                                 <div className="flex flex-wrap items-center gap-4 text-xs">
                                     {comp.category_rank && (
-                                        <div className="flex items-center gap-1.5 text-slate-300 font-semibold bg-slate-950 px-3 py-1.5 rounded-xl border border-slate-800">
-                                            <Medal className="w-4 h-4 text-amber-400" />
+                                        <div className="flex items-center gap-1.5 text-foreground font-semibold bg-muted/60 px-3 py-1.5 rounded-xl border border-border">
+                                            <Medal className="w-4 h-4 text-amber-500" />
                                             Categoría: #{comp.category_rank}
                                         </div>
                                     )}
 
                                     {comp.overall_rank && (
-                                        <div className="flex items-center gap-1.5 text-slate-300 font-semibold bg-slate-950 px-3 py-1.5 rounded-xl border border-slate-800">
-                                            <Trophy className="w-4 h-4 text-orange-400" />
+                                        <div className="flex items-center gap-1.5 text-foreground font-semibold bg-muted/60 px-3 py-1.5 rounded-xl border border-border">
+                                            <Trophy className="w-4 h-4 text-orange-500" />
                                             General: #{comp.overall_rank} {comp.total_participants && `de ${comp.total_participants}`}
                                         </div>
                                     )}
@@ -170,7 +170,7 @@ export default function CompetitionsTimeline({ competitions: initialComps, isOwn
                                             href={comp.certificate_url}
                                             target="_blank"
                                             rel="noreferrer"
-                                            className="text-red-400 hover:text-red-300 font-semibold flex items-center gap-1 ml-auto"
+                                            className="text-red-600 dark:text-red-400 hover:underline font-semibold flex items-center gap-1 ml-auto"
                                         >
                                             Ver Diploma Oficial <ExternalLink className="w-3 h-3" />
                                         </a>
@@ -179,7 +179,7 @@ export default function CompetitionsTimeline({ competitions: initialComps, isOwn
                                     {isOwner && (
                                         <button
                                             onClick={() => handleDelete(comp.id)}
-                                            className="text-slate-500 hover:text-red-400 p-1 ml-auto"
+                                            className="text-muted-foreground hover:text-red-500 p-1 ml-auto"
                                             title="Eliminar competencia"
                                         >
                                             <Trash2 className="w-4 h-4" />
@@ -191,7 +191,7 @@ export default function CompetitionsTimeline({ competitions: initialComps, isOwn
                     ))}
                 </div>
             ) : (
-                <div className="text-center py-12 bg-slate-900/50 rounded-2xl border border-slate-800 text-slate-500 text-sm">
+                <div className="text-center py-12 bg-card rounded-2xl border border-dashed border-border text-muted-foreground text-sm">
                     No hay competencias ni carreras registradas aún.
                 </div>
             )}
@@ -204,20 +204,20 @@ export default function CompetitionsTimeline({ competitions: initialComps, isOwn
                             initial={{ opacity: 0, scale: 0.95 }}
                             animate={{ opacity: 1, scale: 1 }}
                             exit={{ opacity: 0, scale: 0.95 }}
-                            className="w-full max-w-md bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl text-slate-100 space-y-4"
+                            className="w-full max-w-md bg-card border border-border rounded-3xl p-6 shadow-2xl text-foreground space-y-4"
                         >
-                            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-                                <h3 className="text-base font-bold flex items-center gap-2">
-                                    <Award className="w-4 h-4 text-amber-400" /> Registrar Competencia / Evento
+                            <div className="flex items-center justify-between border-b border-border pb-3">
+                                <h3 className="text-base font-bold flex items-center gap-2 text-foreground">
+                                    <Award className="w-4 h-4 text-amber-500" /> Registrar Competencia / Evento
                                 </h3>
-                                <button onClick={() => setIsAddModalOpen(false)} className="text-slate-400 hover:text-white">
+                                <button onClick={() => setIsAddModalOpen(false)} className="text-muted-foreground hover:text-foreground">
                                     <X className="w-5 h-5" />
                                 </button>
                             </div>
 
                             <form onSubmit={handleAddCompetition} className="space-y-4">
                                 <div>
-                                    <label className="text-xs font-semibold text-slate-400 uppercase tracking-wider block mb-1">
+                                    <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block mb-1">
                                         Nombre del Evento
                                     </label>
                                     <input
@@ -226,13 +226,13 @@ export default function CompetitionsTimeline({ competitions: initialComps, isOwn
                                         onChange={(e) => setEventName(e.target.value)}
                                         placeholder="Ej. Hyrox Madrid 2026, Campeonato España CrossFit"
                                         required
-                                        className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-red-500"
+                                        className="w-full bg-background border border-border rounded-xl px-3 py-2 text-sm text-foreground focus:outline-none focus:border-red-500"
                                     />
                                 </div>
 
                                 <div className="grid grid-cols-2 gap-2">
                                     <div>
-                                        <label className="text-xs font-semibold text-slate-400 uppercase tracking-wider block mb-1">
+                                        <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block mb-1">
                                             División / Categoría
                                         </label>
                                         <input
@@ -240,12 +240,12 @@ export default function CompetitionsTimeline({ competitions: initialComps, isOwn
                                             value={division}
                                             onChange={(e) => setDivision(e.target.value)}
                                             placeholder="Ej. Open Men, Pro Doubles"
-                                            className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-red-500"
+                                            className="w-full bg-background border border-border rounded-xl px-3 py-2 text-sm text-foreground focus:outline-none focus:border-red-500"
                                         />
                                     </div>
 
                                     <div>
-                                        <label className="text-xs font-semibold text-slate-400 uppercase tracking-wider block mb-1">
+                                        <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block mb-1">
                                             Resultado / Tiempo
                                         </label>
                                         <input
@@ -254,14 +254,14 @@ export default function CompetitionsTimeline({ competitions: initialComps, isOwn
                                             onChange={(e) => setFormattedResult(e.target.value)}
                                             placeholder="Ej. 1h 08m 42s"
                                             required
-                                            className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-red-500"
+                                            className="w-full bg-background border border-border rounded-xl px-3 py-2 text-sm text-foreground focus:outline-none focus:border-red-500"
                                         />
                                     </div>
                                 </div>
 
                                 <div className="grid grid-cols-2 gap-2">
                                     <div>
-                                        <label className="text-xs font-semibold text-slate-400 uppercase tracking-wider block mb-1">
+                                        <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block mb-1">
                                             Puesto Categoría
                                         </label>
                                         <input
@@ -269,12 +269,12 @@ export default function CompetitionsTimeline({ competitions: initialComps, isOwn
                                             value={categoryRank}
                                             onChange={(e) => setCategoryRank(e.target.value)}
                                             placeholder="Ej. 14"
-                                            className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-red-500"
+                                            className="w-full bg-background border border-border rounded-xl px-3 py-2 text-sm text-foreground focus:outline-none focus:border-red-500"
                                         />
                                     </div>
 
                                     <div>
-                                        <label className="text-xs font-semibold text-slate-400 uppercase tracking-wider block mb-1">
+                                        <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block mb-1">
                                             Puesto General
                                         </label>
                                         <input
@@ -282,26 +282,26 @@ export default function CompetitionsTimeline({ competitions: initialComps, isOwn
                                             value={overallRank}
                                             onChange={(e) => setOverallRank(e.target.value)}
                                             placeholder="Ej. 42"
-                                            className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-red-500"
+                                            className="w-full bg-background border border-border rounded-xl px-3 py-2 text-sm text-foreground focus:outline-none focus:border-red-500"
                                         />
                                     </div>
                                 </div>
 
                                 <div className="grid grid-cols-2 gap-2">
                                     <div>
-                                        <label className="text-xs font-semibold text-slate-400 uppercase tracking-wider block mb-1">
+                                        <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block mb-1">
                                             Fecha del Evento
                                         </label>
                                         <input
                                             type="date"
                                             value={eventDate}
                                             onChange={(e) => setEventDate(e.target.value)}
-                                            className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-red-500"
+                                            className="w-full bg-background border border-border rounded-xl px-3 py-2 text-sm text-foreground focus:outline-none focus:border-red-500"
                                         />
                                     </div>
 
                                     <div>
-                                        <label className="text-xs font-semibold text-slate-400 uppercase tracking-wider block mb-1">
+                                        <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block mb-1">
                                             Diploma / Enlace
                                         </label>
                                         <input
@@ -309,16 +309,16 @@ export default function CompetitionsTimeline({ competitions: initialComps, isOwn
                                             value={certificateUrl}
                                             onChange={(e) => setCertificateUrl(e.target.value)}
                                             placeholder="https://..."
-                                            className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-red-500"
+                                            className="w-full bg-background border border-border rounded-xl px-3 py-2 text-sm text-foreground focus:outline-none focus:border-red-500"
                                         />
                                     </div>
                                 </div>
 
-                                <div className="flex justify-end gap-2 pt-3 border-t border-slate-800">
+                                <div className="flex justify-end gap-2 pt-3 border-t border-border">
                                     <button
                                         type="button"
                                         onClick={() => setIsAddModalOpen(false)}
-                                        className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-400 hover:bg-slate-800"
+                                        className="px-4 py-2 rounded-xl text-xs font-semibold text-muted-foreground hover:bg-muted"
                                     >
                                         Cancelar
                                     </button>

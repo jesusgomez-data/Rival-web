@@ -2,7 +2,7 @@ export default function PublicProfileLoading() {
     return (
         <div className="max-w-5xl mx-auto space-y-6 md:space-y-12 animate-pulse px-0 md:px-4">
             {/* Cover + avatar */}
-            <div className="rounded-[2rem] md:rounded-[3rem] overflow-hidden border border-white/10">
+            <div className="rounded-[2rem] md:rounded-[3rem] overflow-hidden border border-border">
                 <div className="h-48 md:h-64 bg-white/5" />
                 <div className="p-6 md:p-8 lg:p-12 pt-0 flex flex-col md:flex-row items-center md:items-start gap-6 md:gap-10 -mt-16 md:-mt-24">
                     <div className="w-28 h-28 md:w-32 md:h-32 lg:w-40 lg:h-40 rounded-full bg-white/10 border-4 border-black shrink-0" />

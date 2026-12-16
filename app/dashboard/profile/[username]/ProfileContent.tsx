@@ -178,15 +178,16 @@ export default function ProfileContent({
             <StoryBar currentUser={user} hideBar={true} />
             
             {/* New Premium Profile Header with Cover Photo */}
-            <section className="glass-dark border border-white/10 rounded-[2rem] md:rounded-[3rem] overflow-hidden relative mb-8 shadow-2xl">
+            <section className="bg-card dark:glass-dark border border-border rounded-[2rem] md:rounded-[3rem] overflow-hidden relative mb-8 shadow-xl">
                 {/* Cover Photo Banner */}
-                <div className="h-48 md:h-64 relative w-full select-none overflow-hidden border-b border-white/10"
+                <div className="h-48 md:h-64 relative w-full select-none overflow-hidden border-b border-border"
                     style={profile.is_official ? { background: 'linear-gradient(135deg, #000 0%, #0a0a0a 40%, #1a0000 70%, #000 100%)' } : { background: 'linear-gradient(to right, #dc2626, rgba(220,38,38,0.8), #111)' }}>
                     
                     {/* Back Arrow Button */}
                     <button
                         onClick={() => router.back()}
-                        className="absolute top-5 left-5 w-10 h-10 bg-black/60 border border-white/10 hover:bg-black/80 hover:border-brand-red/50 text-white rounded-full flex items-center justify-center backdrop-blur-md transition-all shadow-lg hover:scale-105 active:scale-95 group z-30"
+                        style={{ color: '#ffffff' }}
+                        className="dark-section absolute top-5 left-5 w-10 h-10 bg-black/70 border border-white/20 hover:bg-black/90 hover:border-brand-red/50 text-white rounded-full flex items-center justify-center backdrop-blur-md transition-all shadow-lg hover:scale-105 active:scale-95 group z-30"
                         title="Volver"
                     >
                         <ChevronLeft className="w-5 h-5 group-hover:-translate-x-0.5 transition-transform" />
@@ -230,10 +231,10 @@ export default function ProfileContent({
                         <button
                             onClick={() => setAvatarModalOpen(true)}
                             className={clsx(
-                                "relative w-28 h-28 md:w-32 md:h-32 lg:w-40 lg:h-40 rounded-full border-4 overflow-hidden bg-black transition-transform active:scale-95",
+                                "relative w-28 h-28 md:w-32 md:h-32 lg:w-40 lg:h-40 rounded-full border-4 overflow-hidden bg-muted dark:bg-black transition-transform active:scale-95",
                                 profile.is_official
                                     ? "border-blue-500 shadow-[0_0_30px_rgba(59,130,246,0.5)]"
-                                    : "border-[#020202] shadow-glow-red"
+                                    : "border-card shadow-glow-red"
                             )}
                         >
                             {profile.avatar_url ? (
@@ -246,17 +247,17 @@ export default function ProfileContent({
                                     )}
                                 />
                             ) : (
-                                <div className="flex items-center justify-center w-full h-full text-2xl md:text-4xl font-black text-white italic">
+                                <div className="flex items-center justify-center w-full h-full text-2xl md:text-4xl font-black text-foreground italic">
                                     {profile.full_name?.charAt(0)}
                                 </div>
                             )}
                         </button>
                         {profile.is_official ? (
-                            <div className="absolute bottom-1 right-1 w-6 h-6 md:w-8 md:h-8 bg-blue-500 rounded-full flex items-center justify-center border-2 border-[#020202] shadow-[0_0_15px_rgba(59,130,246,0.5)] z-20">
+                            <div className="absolute bottom-1 right-1 w-6 h-6 md:w-8 md:h-8 bg-blue-500 rounded-full flex items-center justify-center border-2 border-card shadow-[0_0_15px_rgba(59,130,246,0.5)] z-20">
                                 <ShieldCheck className="w-3 h-3 md:w-4 md:h-4 text-white" />
                             </div>
                         ) : (
-                            <div className="absolute bottom-1 right-1 w-6 h-6 md:w-8 md:h-8 bg-brand-red rounded-full flex items-center justify-center border-2 border-[#020202] shadow-glow-red z-20">
+                            <div className="absolute bottom-1 right-1 w-6 h-6 md:w-8 md:h-8 bg-brand-red rounded-full flex items-center justify-center border-2 border-card shadow-glow-red z-20">
                                 <Activity className="w-3 h-3 md:w-4 md:h-4 text-white fill-white" />
                             </div>
                         )}
@@ -276,14 +277,16 @@ export default function ProfileContent({
                                 </div>
                             )}
                             <div className="flex flex-col md:flex-row items-center justify-center md:justify-start gap-2 md:gap-3">
-                                <h1 className="text-3xl md:text-4xl lg:text-5xl font-black italic uppercase tracking-tighter text-white">
+                                <h1 className="text-3xl md:text-4xl lg:text-5xl font-black italic uppercase tracking-tighter text-foreground">
                                     {profile.full_name}
                                 </h1>
                                 {!profile.is_official && (
                                     <div className="flex items-center gap-2">
                                         {/* Athlete Level Badge */}
-                                        <span className="inline-flex items-center gap-1.5 bg-gradient-to-r from-red-600 to-rose-700 text-white font-black text-[10px] tracking-wider uppercase px-2.5 py-0.5 rounded-md shadow-[0_0_12px_rgba(220,38,38,0.4)] border border-red-500/30">
-                                            <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
+                                        <span
+                                            style={{ color: '#ffffff' }}
+                                            className="dark-section inline-flex items-center bg-[#DC2626] text-white font-mono font-bold text-[10px] tracking-widest uppercase px-2.5 py-0.5 rounded-md"
+                                        >
                                             {currentIdentity?.profileData?.athlete_level || 'Rx'}
                                         </span>
 
@@ -295,10 +298,10 @@ export default function ProfileContent({
                                                 alert(`Matrícula RivalFit copiada: ${idCode}`);
                                             }}
                                             title="Click para copiar RivalFit ID"
-                                            className="group/rfid flex items-center gap-1.5 bg-[#0e1217] hover:bg-black text-gray-300 hover:text-white px-2.5 py-0.5 rounded-md border border-white/10 hover:border-red-500/40 font-mono text-[9px] tracking-wider cursor-pointer transition-all shadow-inner"
+                                            className="group/rfid flex items-center gap-1.5 bg-muted hover:bg-muted/80 dark:bg-[#0e1217] dark:hover:bg-black text-foreground px-2.5 py-0.5 rounded-md border border-border hover:border-red-500/40 font-mono text-[9px] tracking-wider cursor-pointer transition-all shadow-inner"
                                         >
                                             <span className="text-red-500 font-black">ID</span>
-                                            <span className="text-gray-400 group-hover/rfid:text-gray-200">
+                                            <span className="text-muted-foreground group-hover/rfid:text-foreground">
                                                 #RF-{(profile.username || 'ATHL').slice(0, 4).toUpperCase()}-{(profile.id || '2026').slice(0, 4).toUpperCase()}
                                             </span>
                                         </div>
@@ -307,19 +310,19 @@ export default function ProfileContent({
                             </div>
                         </div>
                         <div className="flex items-center justify-center md:justify-start gap-2 text-brand-red font-black tracking-[0.15em] text-[10px] uppercase flex-wrap">
-                            <span className="text-white hover:text-brand-red transition-colors">@{profile.username}</span>
+                            <span className="text-foreground hover:text-brand-red transition-colors">@{profile.username}</span>
                             {!profile.is_official && (
                                 <>
-                                    <span className="text-white/20">•</span>
-                                    <span className="inline-flex items-center gap-1.5 bg-black/60 border border-white/[0.08] hover:border-white/20 text-gray-200 px-2.5 py-1 rounded-md text-[9px] font-bold tracking-wider transition-all">
+                                    <span className="text-muted-foreground/40">•</span>
+                                    <span className="inline-flex items-center gap-1.5 bg-muted/70 dark:bg-black/60 border border-border hover:border-foreground/20 text-foreground px-2.5 py-1 rounded-md text-[9px] font-bold tracking-wider transition-all">
                                         <Activity className="w-3 h-3 text-red-500" />
                                         <span>{currentIdentity?.profileData?.primary_discipline || profile.main_sport || 'Functional Fitness'}</span>
                                     </span>
                                     {profile.gym_home && (
                                         <>
-                                            <span className="text-white/20">•</span>
-                                            <span className="inline-flex items-center gap-1.5 bg-black/60 border border-amber-500/25 hover:border-amber-500/40 text-amber-300 px-2.5 py-1 rounded-md text-[9px] font-bold tracking-wider transition-all">
-                                                <Building2 className="w-3 h-3 text-amber-400" />
+                                            <span className="text-muted-foreground/40">•</span>
+                                            <span className="inline-flex items-center gap-1.5 bg-amber-500/10 dark:bg-black/60 border border-amber-500/30 text-amber-700 dark:text-amber-300 px-2.5 py-1 rounded-md text-[9px] font-bold tracking-wider transition-all">
+                                                <Building2 className="w-3 h-3 text-amber-500 dark:text-amber-400" />
                                                 <span>{profile.gym_home}</span>
                                             </span>
                                         </>
@@ -328,9 +331,9 @@ export default function ProfileContent({
                             )}
                             {profile.location && (
                                 <>
-                                    <span className="text-white/20">•</span>
-                                    <span className="inline-flex items-center gap-1 text-gray-400 hover:text-gray-300 text-[9px] font-semibold tracking-normal normal-case">
-                                        <MapPin className="w-3 h-3 text-gray-500" />
+                                    <span className="text-muted-foreground/40">•</span>
+                                    <span className="inline-flex items-center gap-1 text-muted-foreground text-[9px] font-semibold tracking-normal normal-case">
+                                        <MapPin className="w-3 h-3 text-muted-foreground" />
                                         {profile.location}
                                     </span>
                                 </>
@@ -350,37 +353,37 @@ export default function ProfileContent({
                         {profile.is_official ? (
                             /* Official profile: show content stats, no follower/following counts */
                             <>
-                                <button onClick={() => scrollToSection('activity-feed', 'feed')} className="glass px-2.5 sm:px-4 md:px-6 py-2 md:py-3 rounded-xl md:rounded-2xl border-blue-500/10 text-center flex-1 md:flex-none min-w-0 hover:border-blue-500/30 transition-colors cursor-pointer">
-                                    <div className="text-lg sm:text-xl md:text-2xl font-black italic text-white">{stats.wods}</div>
-                                    <div className="text-[7.5px] sm:text-[8.5px] md:text-[9px] font-black uppercase tracking-wider text-blue-400/60 truncate">WODs</div>
+                                <button onClick={() => scrollToSection('activity-feed', 'feed')} className="bg-muted/60 dark:glass px-2.5 sm:px-4 md:px-6 py-2 md:py-3 rounded-xl md:rounded-2xl border border-blue-500/20 text-center flex-1 md:flex-none min-w-0 hover:border-blue-500/40 transition-colors cursor-pointer">
+                                    <div className="text-lg sm:text-xl md:text-2xl font-black italic text-foreground">{stats.wods}</div>
+                                    <div className="text-[7.5px] sm:text-[8.5px] md:text-[9px] font-black uppercase tracking-wider text-blue-600 dark:text-blue-400/70 truncate">WODs</div>
                                 </button>
-                                <button onClick={() => scrollToSection('activity-feed', 'feed')} className="glass px-2.5 sm:px-4 md:px-6 py-2 md:py-3 rounded-xl md:rounded-2xl border-blue-500/10 text-center flex-1 md:flex-none min-w-0 hover:border-blue-500/30 transition-colors cursor-pointer">
+                                <button onClick={() => scrollToSection('activity-feed', 'feed')} className="bg-muted/60 dark:glass px-2.5 sm:px-4 md:px-6 py-2 md:py-3 rounded-xl md:rounded-2xl border border-blue-500/20 text-center flex-1 md:flex-none min-w-0 hover:border-blue-500/40 transition-colors cursor-pointer">
                                     <div className="text-lg sm:text-xl md:text-2xl font-black italic text-brand-red">{stats.prs}</div>
-                                    <div className="text-[7.5px] sm:text-[8.5px] md:text-[9px] font-black uppercase tracking-wider text-blue-400/60 truncate">Posts</div>
+                                    <div className="text-[7.5px] sm:text-[8.5px] md:text-[9px] font-black uppercase tracking-wider text-blue-600 dark:text-blue-400/70 truncate">Posts</div>
                                 </button>
-                                <div className="glass px-2.5 sm:px-4 md:px-6 py-2 md:py-3 rounded-xl md:rounded-2xl border-blue-500/10 text-center flex-1 md:flex-none min-w-0">
-                                    <div className="text-lg sm:text-xl md:text-2xl font-black italic text-blue-400">∞</div>
-                                    <div className="text-[7.5px] sm:text-[8.5px] md:text-[9px] font-black uppercase tracking-wider text-blue-400/60 truncate">Miembros</div>
+                                <div className="bg-muted/60 dark:glass px-2.5 sm:px-4 md:px-6 py-2 md:py-3 rounded-xl md:rounded-2xl border border-blue-500/20 text-center flex-1 md:flex-none min-w-0">
+                                    <div className="text-lg sm:text-xl md:text-2xl font-black italic text-blue-500">∞</div>
+                                    <div className="text-[7.5px] sm:text-[8.5px] md:text-[9px] font-black uppercase tracking-wider text-blue-600 dark:text-blue-400/70 truncate">Miembros</div>
                                 </div>
                             </>
                         ) : (
                             /* Regular profile */
                             <>
-                                <button onClick={() => scrollToSection('activity-feed', 'feed')} className="glass px-2 sm:px-3.5 md:px-6 py-1.5 sm:py-2 md:py-3 rounded-xl md:rounded-2xl border-white/5 text-center flex-1 md:flex-none min-w-0 hover:border-brand-red/30 transition-colors cursor-pointer">
-                                    <div className="text-base sm:text-xl md:text-2xl font-black italic text-white">{stats.wods}</div>
-                                    <div className="text-[7.5px] sm:text-[8.5px] md:text-[9px] font-black uppercase tracking-wider text-white/40 truncate">WODs</div>
+                                <button onClick={() => scrollToSection('activity-feed', 'feed')} className="bg-muted/60 dark:glass px-2 sm:px-3.5 md:px-6 py-1.5 sm:py-2 md:py-3 rounded-xl md:rounded-2xl border border-border text-center flex-1 md:flex-none min-w-0 hover:border-brand-red/30 transition-colors cursor-pointer">
+                                    <div className="text-base sm:text-xl md:text-2xl font-black italic text-foreground">{stats.wods}</div>
+                                    <div className="text-[7.5px] sm:text-[8.5px] md:text-[9px] font-black uppercase tracking-wider text-muted-foreground truncate">WODs</div>
                                 </button>
-                                <button onClick={() => scrollToSection('personal-records', 'prs')} className="glass px-2 sm:px-3.5 md:px-6 py-1.5 sm:py-2 md:py-3 rounded-xl md:rounded-2xl border-white/5 text-center flex-1 md:flex-none min-w-0 hover:border-brand-red/30 transition-colors cursor-pointer">
+                                <button onClick={() => scrollToSection('personal-records', 'prs')} className="bg-muted/60 dark:glass px-2 sm:px-3.5 md:px-6 py-1.5 sm:py-2 md:py-3 rounded-xl md:rounded-2xl border border-border text-center flex-1 md:flex-none min-w-0 hover:border-brand-red/30 transition-colors cursor-pointer">
                                     <div className="text-base sm:text-xl md:text-2xl font-black italic text-brand-red">{stats.prs}</div>
-                                    <div className="text-[7.5px] sm:text-[8.5px] md:text-[9px] font-black uppercase tracking-wider text-white/40 truncate">PRs</div>
+                                    <div className="text-[7.5px] sm:text-[8.5px] md:text-[9px] font-black uppercase tracking-wider text-muted-foreground truncate">PRs</div>
                                 </button>
-                                <button onClick={() => handleOpenModal('followers')} className="glass px-2 sm:px-3.5 md:px-6 py-1.5 sm:py-2 md:py-3 rounded-xl md:rounded-2xl border-white/5 text-center flex-1 md:flex-none min-w-0 hover:border-brand-red/30 transition-colors cursor-pointer">
-                                    <div className="text-base sm:text-xl md:text-2xl font-black italic text-white">{stats.followers}</div>
-                                    <div className="text-[7.5px] sm:text-[8.5px] md:text-[9px] font-black uppercase tracking-wider text-white/40 truncate">Seguidores</div>
+                                <button onClick={() => handleOpenModal('followers')} className="bg-muted/60 dark:glass px-2 sm:px-3.5 md:px-6 py-1.5 sm:py-2 md:py-3 rounded-xl md:rounded-2xl border border-border text-center flex-1 md:flex-none min-w-0 hover:border-brand-red/30 transition-colors cursor-pointer">
+                                    <div className="text-base sm:text-xl md:text-2xl font-black italic text-foreground">{stats.followers}</div>
+                                    <div className="text-[7.5px] sm:text-[8.5px] md:text-[9px] font-black uppercase tracking-wider text-muted-foreground truncate">Seguidores</div>
                                 </button>
-                                <button onClick={() => handleOpenModal('following')} className="glass px-2 sm:px-3.5 md:px-6 py-1.5 sm:py-2 md:py-3 rounded-xl md:rounded-2xl border-white/5 text-center flex-1 md:flex-none min-w-0 hover:border-brand-red/30 transition-colors cursor-pointer">
-                                    <div className="text-base sm:text-xl md:text-2xl font-black italic text-white">{stats.following}</div>
-                                    <div className="text-[7.5px] sm:text-[8.5px] md:text-[9px] font-black uppercase tracking-wider text-white/40 truncate">Seguidos</div>
+                                <button onClick={() => handleOpenModal('following')} className="bg-muted/60 dark:glass px-2 sm:px-3.5 md:px-6 py-1.5 sm:py-2 md:py-3 rounded-xl md:rounded-2xl border border-border text-center flex-1 md:flex-none min-w-0 hover:border-brand-red/30 transition-colors cursor-pointer">
+                                    <div className="text-base sm:text-xl md:text-2xl font-black italic text-foreground">{stats.following}</div>
+                                    <div className="text-[7.5px] sm:text-[8.5px] md:text-[9px] font-black uppercase tracking-wider text-muted-foreground truncate">Seguidos</div>
                                 </button>
                             </>
                         )}
@@ -398,7 +401,7 @@ export default function ProfileContent({
                                 <DuelButton targetId={profile.id} isRival={following} hasActiveDuel={hasActiveDuel} />
                                 {following && (
                                     <Link href={`/dashboard/messages?userId=${profile.id}`}
-                                        className="p-2.5 bg-white/5 border border-white/10 rounded-xl text-gray-400 hover:bg-brand-red hover:text-white hover:border-brand-red transition-all flex items-center justify-center"
+                                        className="p-2.5 bg-muted dark:bg-white/5 border border-border rounded-xl text-muted-foreground hover:bg-brand-red hover:text-white hover:border-brand-red transition-all flex items-center justify-center"
                                         title="Enviar mensaje">
                                         <MessageCircle className="w-4 h-4" />
                                     </Link>
@@ -432,7 +435,7 @@ export default function ProfileContent({
 
                     {/* Bio inline — just below buttons */}
                     {!profile.is_official && profile.bio && (
-                        <p className="text-sm text-gray-300 font-medium italic leading-relaxed border-l-2 border-brand-red/60 pl-4 py-1 whitespace-pre-wrap mt-3">
+                        <p className="text-sm text-foreground/85 font-medium italic leading-relaxed border-l-2 border-brand-red/60 pl-4 py-1 whitespace-pre-wrap mt-3">
                             {profile.bio}
                         </p>
                     )}
@@ -441,7 +444,7 @@ export default function ProfileContent({
             </section>
 
             {/* ── UNIFIED RIVALFIT PROFILE NAVIGATION (ICON-ONLY STYLE) ── */}
-            <div className="sticky top-16 md:top-20 z-30 -mx-4 md:mx-0 bg-black/95 backdrop-blur-xl border-b border-white/[0.08] my-4">
+            <div className="sticky top-16 md:top-20 z-30 -mx-4 md:mx-0 bg-card/95 backdrop-blur-xl border-b border-border md:rounded-2xl md:border my-4">
                 <div className="grid grid-cols-4 w-full">
                     {[
                         { id: 'feed', label: 'WODs & Actividad', icon: List },
@@ -456,7 +459,7 @@ export default function ProfileContent({
                                 key={tab.id}
                                 onClick={() => setActiveTab(tab.id as any)}
                                 className={`relative flex items-center justify-center py-4 transition-colors cursor-pointer group ${
-                                    isActive ? 'text-white' : 'text-gray-500 hover:text-gray-300'
+                                    isActive ? 'text-foreground' : 'text-muted-foreground hover:text-foreground'
                                 }`}
                                 title={tab.label}
                             >
@@ -505,12 +508,12 @@ export default function ProfileContent({
             )}
 
             {!canViewContent ? (
-                <div className="bg-brand-gray/30 border border-white/5 p-12 rounded-[40px] backdrop-blur-xl text-center flex flex-col items-center justify-center space-y-4 min-h-[360px] my-6">
-                    <div className="w-20 h-20 bg-white/5 rounded-full flex items-center justify-center mb-4">
-                        <Lock className="w-8 h-8 text-gray-400" />
+                <div className="bg-card border border-border p-12 rounded-[40px] text-center flex flex-col items-center justify-center space-y-4 min-h-[360px] my-6">
+                    <div className="w-20 h-20 bg-muted rounded-full flex items-center justify-center mb-4">
+                        <Lock className="w-8 h-8 text-muted-foreground" />
                     </div>
-                    <h3 className="text-xl font-black text-white italic uppercase font-outfit">Esta Cuenta es Privada</h3>
-                    <p className="text-gray-400 max-w-sm mx-auto text-xs">Sigue a este atleta para ver sus fotos, videos e historial de entrenamiento.</p>
+                    <h3 className="text-xl font-black text-foreground italic uppercase font-outfit">Esta Cuenta es Privada</h3>
+                    <p className="text-muted-foreground max-w-sm mx-auto text-xs">Sigue a este atleta para ver sus fotos, videos e historial de entrenamiento.</p>
                     {user?.id !== profile.id && (
                         <div className="pt-4">
                             <FollowButton targetId={profile.id} isFollowingInitial={following} onToggle={setFollowing} variant="large" />
@@ -558,9 +561,9 @@ export default function ProfileContent({
                                         ))}
                                     </div>
                                 ) : (
-                                    <div className="bg-[#0b0d10] border border-white/[0.08] p-12 rounded-3xl text-center space-y-3">
-                                        <ImageIcon className="w-8 h-8 text-gray-600 mx-auto" />
-                                        <p className="text-xs font-black font-outfit text-gray-400 uppercase tracking-widest">Sin publicaciones todavía</p>
+                                    <div className="bg-card border border-border p-12 rounded-3xl text-center space-y-3">
+                                        <ImageIcon className="w-8 h-8 text-muted-foreground mx-auto" />
+                                        <p className="text-xs font-black font-outfit text-muted-foreground uppercase tracking-widest">Sin publicaciones todavía</p>
                                     </div>
                                 )}
                             </div>
@@ -570,10 +573,10 @@ export default function ProfileContent({
                     {/* ── TAB 2: GALERÍA DE MOMENTOS (LAYOUTGRID) ── */}
                     {activeTab === 'gallery' && (
                         <div className="space-y-6 py-2">
-                            <div className="bg-[#0b0d10] border border-white/[0.08] rounded-3xl p-5">
+                            <div className="bg-card border border-border rounded-3xl p-5">
                                 <div className="flex items-center gap-2 mb-4 px-1">
                                     <LayoutGrid className="w-4 h-4 text-brand-red" />
-                                    <span className="text-[10px] font-black font-outfit uppercase tracking-widest text-white">Galería de Momentos</span>
+                                    <span className="text-[10px] font-black font-outfit uppercase tracking-widest text-foreground">Galería de Momentos</span>
                                 </div>
                                 <UserMediaGallery userId={profile.id} />
                             </div>
@@ -593,43 +596,43 @@ export default function ProfileContent({
 
                             {/* Rendimiento & Salud */}
                             {!profile.is_official && (
-                                <div id="combat-history" className="bg-[#0b0d10] border border-brand-red/20 rounded-3xl p-6 relative overflow-hidden shadow-2xl">
+                                <div id="combat-history" className="bg-card border border-brand-red/25 rounded-3xl p-6 relative overflow-hidden shadow-lg">
                                     <div className="absolute top-0 right-0 p-6 text-brand-red/5 pointer-events-none">
                                         <Swords className="w-28 h-28 rotate-12" />
                                     </div>
                                     <div className="relative z-10">
-                                        <h3 className="font-outfit font-black text-white italic uppercase tracking-wider mb-6 flex items-center gap-3">
+                                        <h3 className="font-outfit font-black text-foreground italic uppercase tracking-wider mb-6 flex items-center gap-3">
                                             <TrendingUp className="w-5 h-5 text-brand-red" /> Registro de Combate
                                         </h3>
                                         <div className="grid grid-cols-3 gap-2">
-                                            <div className="text-center p-3 bg-black/40 rounded-2xl border border-white/[0.04]">
-                                                <p className="text-3xl font-black font-outfit text-white italic">{combatStats.wins}</p>
-                                                <p className="text-[8px] font-black uppercase text-green-500 tracking-widest mt-1">Wins</p>
+                                            <div className="text-center p-3 bg-muted/50 dark:bg-black/40 rounded-2xl border border-border">
+                                                <p className="text-3xl font-black font-outfit text-foreground italic">{combatStats.wins}</p>
+                                                <p className="text-[8px] font-black uppercase text-green-600 dark:text-green-500 tracking-widest mt-1">Wins</p>
                                             </div>
-                                            <div className="text-center p-3 bg-black/40 rounded-2xl border border-white/[0.04]">
-                                                <p className="text-3xl font-black font-outfit text-white italic">{combatStats.losses}</p>
+                                            <div className="text-center p-3 bg-muted/50 dark:bg-black/40 rounded-2xl border border-border">
+                                                <p className="text-3xl font-black font-outfit text-foreground italic">{combatStats.losses}</p>
                                                 <p className="text-[8px] font-black uppercase text-brand-red tracking-widest mt-1">Losses</p>
                                             </div>
-                                            <div className="text-center p-3 bg-black/40 rounded-2xl border border-white/[0.04]">
-                                                <p className="text-3xl font-black font-outfit text-white italic">{combatStats.draws}</p>
-                                                <p className="text-[8px] font-black uppercase text-gray-500 tracking-widest mt-1">Draws</p>
+                                            <div className="text-center p-3 bg-muted/50 dark:bg-black/40 rounded-2xl border border-border">
+                                                <p className="text-3xl font-black font-outfit text-foreground italic">{combatStats.draws}</p>
+                                                <p className="text-[8px] font-black uppercase text-muted-foreground tracking-widest mt-1">Draws</p>
                                             </div>
                                         </div>
                                     </div>
                                 </div>
                             )}
 
-                            <div className="bg-[#0b0d10] border border-white/[0.08] p-6 rounded-3xl">
-                                <h3 className="text-xs font-black font-outfit text-gray-400 uppercase tracking-widest mb-4 flex items-center gap-2">
+                            <div className="bg-card border border-border p-6 rounded-3xl">
+                                <h3 className="text-xs font-black font-outfit text-muted-foreground uppercase tracking-widest mb-4 flex items-center gap-2">
                                     <Activity className="w-4 h-4 text-brand-red" /> Mapa de Actividad
                                 </h3>
                                 <ActivityHeatmap workouts={workouts} userId={profile.id} />
                             </div>
 
                             {badges.length > 0 && (
-                                <div className="bg-[#0b0d10] border border-white/[0.08] p-6 rounded-3xl">
+                                <div className="bg-card border border-border p-6 rounded-3xl">
                                     <div className="flex items-center justify-between mb-4">
-                                        <h3 className="text-xs font-black font-outfit text-gray-400 uppercase tracking-widest flex items-center gap-2">
+                                        <h3 className="text-xs font-black font-outfit text-muted-foreground uppercase tracking-widest flex items-center gap-2">
                                             <Award className="w-4 h-4 text-brand-red" /> Medallas Desbloqueadas
                                         </h3>
                                         <span className="text-[10px] font-black text-brand-red bg-brand-red/10 px-2.5 py-0.5 rounded-full border border-brand-red/20">
@@ -638,15 +641,15 @@ export default function ProfileContent({
                                     </div>
                                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                                         {badges.map((ub: any) => (
-                                            <div key={ub.id} className="bg-black/50 border border-white/[0.06] p-4 rounded-2xl flex flex-col justify-between">
+                                            <div key={ub.id} className="bg-muted/50 dark:bg-black/50 border border-border p-4 rounded-2xl flex flex-col justify-between">
                                                 <div>
                                                     <div className="w-9 h-9 bg-brand-red/10 rounded-xl flex items-center justify-center text-brand-red mb-2">
                                                         <Award className="w-4 h-4" />
                                                     </div>
-                                                    <h4 className="text-[11px] font-black text-white uppercase tracking-wider mb-1 line-clamp-1">{ub.badges.name}</h4>
-                                                    <p className="text-[9px] text-gray-400 font-bold uppercase line-clamp-2">{ub.badges.description}</p>
+                                                    <h4 className="text-[11px] font-black text-foreground uppercase tracking-wider mb-1 line-clamp-1">{ub.badges.name}</h4>
+                                                    <p className="text-[9px] text-muted-foreground font-bold uppercase line-clamp-2">{ub.badges.description}</p>
                                                 </div>
-                                                <div className="mt-3 pt-2 border-t border-white/5 text-[8px] text-brand-red font-black tracking-wider">
+                                                <div className="mt-3 pt-2 border-t border-border text-[8px] text-brand-red font-black tracking-wider">
                                                     +{ub.badges.xp_reward} XP
                                                 </div>
                                             </div>
@@ -656,31 +659,31 @@ export default function ProfileContent({
                             )}
 
                             {profile.is_official && (
-                                <div className="bg-gradient-to-br from-brand-red/10 to-purple-600/10 border border-white/[0.08] rounded-3xl p-6">
-                                    <h3 className="text-xs font-black font-outfit text-white uppercase tracking-[0.4em] mb-4 flex items-center gap-2">
+                                <div className="bg-card bg-gradient-to-br from-brand-red/10 to-purple-600/10 border border-border rounded-3xl p-6">
+                                    <h3 className="text-xs font-black font-outfit text-foreground uppercase tracking-[0.4em] mb-4 flex items-center gap-2">
                                         Explora el Ecosistema RivalFit
                                     </h3>
                                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                                        <Link href="/dashboard/explore" className="p-4 bg-black/40 border border-white/[0.06] rounded-2xl flex items-center justify-between group hover:border-brand-red/40 transition-colors">
+                                        <Link href="/dashboard/explore" className="p-4 bg-card/80 dark:bg-black/40 border border-border rounded-2xl flex items-center justify-between group hover:border-brand-red/40 transition-colors">
                                             <div>
-                                                <p className="text-xs font-black text-white uppercase">WODs del Día</p>
-                                                <p className="text-[9px] text-gray-400">Entrenamientos diarios</p>
+                                                <p className="text-xs font-black text-foreground uppercase">WODs del Día</p>
+                                                <p className="text-[9px] text-muted-foreground">Entrenamientos diarios</p>
                                             </div>
                                             <ArrowRight className="w-4 h-4 text-brand-red group-hover:translate-x-1 transition-transform" />
                                         </Link>
-                                        <Link href="/dashboard/competitions" className="p-4 bg-black/40 border border-white/[0.06] rounded-2xl flex items-center justify-between group hover:border-brand-red/40 transition-colors">
+                                        <Link href="/dashboard/competitions" className="p-4 bg-card/80 dark:bg-black/40 border border-border rounded-2xl flex items-center justify-between group hover:border-brand-red/40 transition-colors">
                                             <div>
-                                                <p className="text-xs font-black text-white uppercase">Retos Globales</p>
-                                                <p className="text-[9px] text-gray-400">Compite con la comunidad</p>
+                                                <p className="text-xs font-black text-foreground uppercase">Retos Globales</p>
+                                                <p className="text-[9px] text-muted-foreground">Compite con la comunidad</p>
                                             </div>
-                                            <ArrowRight className="w-4 h-4 text-purple-400 group-hover:translate-x-1 transition-transform" />
+                                            <ArrowRight className="w-4 h-4 text-purple-500 group-hover:translate-x-1 transition-transform" />
                                         </Link>
-                                        <Link href="/dashboard/leaderboard" className="p-4 bg-black/40 border border-white/[0.06] rounded-2xl flex items-center justify-between group hover:border-brand-red/40 transition-colors">
+                                        <Link href="/dashboard/leaderboard" className="p-4 bg-card/80 dark:bg-black/40 border border-border rounded-2xl flex items-center justify-between group hover:border-brand-red/40 transition-colors">
                                             <div>
-                                                <p className="text-xs font-black text-white uppercase">Ranking Élite</p>
-                                                <p className="text-[9px] text-gray-400">Top atletas RivalFit</p>
+                                                <p className="text-xs font-black text-foreground uppercase">Ranking Élite</p>
+                                                <p className="text-[9px] text-muted-foreground">Top atletas RivalFit</p>
                                             </div>
-                                            <ArrowRight className="w-4 h-4 text-green-400 group-hover:translate-x-1 transition-transform" />
+                                            <ArrowRight className="w-4 h-4 text-green-500 group-hover:translate-x-1 transition-transform" />
                                         </Link>
                                     </div>
                                 </div>
@@ -692,7 +695,7 @@ export default function ProfileContent({
                     {activeTab === 'calendar' && (
                         <div className="space-y-6 py-2">
                             {medals && medals.length > 0 && (
-                                <div className="bg-[#0b0d10] border border-white/[0.08] p-6 rounded-3xl backdrop-blur-xl">
+                                <div className="bg-card border border-border p-6 rounded-3xl">
                                     <MedalShelf medals={medals} />
                                 </div>
                             )}
@@ -703,21 +706,20 @@ export default function ProfileContent({
                                 onCompetitionsUpdated={(updated) => setCurrentIdentity((prev: any) => ({ ...prev, competitions: updated }))}
                             />
 
-                            <div className="bg-[#0b0d10] border border-white/[0.08] p-6 rounded-3xl">
+                            <div className="bg-card border border-border p-6 rounded-3xl">
                                 <div className="flex items-center justify-between mb-8">
                                     <div className="flex items-center gap-3">
                                         <div className="w-10 h-10 bg-gradient-to-br from-brand-red to-orange-600 rounded-2xl flex items-center justify-center shadow-lg shadow-brand-red/20">
                                             <Calendar className="w-5 h-5 text-white" />
                                         </div>
                                         <div>
-                                            <h3 className="text-sm font-black font-outfit text-white uppercase tracking-wider">Agenda de Entrenamientos</h3>
-                                            <p className="text-[9px] font-bold text-gray-500 uppercase tracking-[0.3em]">Sesiones y WODs Programados</p>
+                                            <h3 className="text-sm font-black font-outfit text-foreground uppercase tracking-wider">Agenda de Entrenamientos</h3>
+                                            <p className="text-[9px] font-bold text-muted-foreground uppercase tracking-[0.3em]">Sesiones y WODs Programados</p>
                                         </div>
                                     </div>
                                     {scheduledWorkouts.length > 0 && (
-                                        <div className="flex items-center gap-2 bg-white/5 border border-white/10 px-3 py-1.5 rounded-full">
-                                            <div className="w-1.5 h-1.5 rounded-full bg-brand-red animate-pulse" />
-                                            <span className="text-[9px] font-black font-outfit text-white/80 uppercase tracking-widest">
+                                        <div className="flex items-center gap-2 bg-muted dark:bg-white/5 border border-border px-3 py-1.5 rounded-full">
+                                            <span className="text-[9px] font-black font-outfit text-foreground uppercase tracking-widest">
                                                 {scheduledWorkouts.filter((w: any) => !w.is_completed).length} Activos
                                             </span>
                                         </div>
@@ -762,28 +764,28 @@ export default function ProfileContent({
                                                                     ? "bg-brand-red border-red-400 scale-125"
                                                                     : isPast
                                                                         ? "bg-amber-500 border-amber-400"
-                                                                        : "bg-white/20 border-white/30"
+                                                                        : "bg-muted-foreground/30 border-border"
                                                         )} />
 
                                                         <div className={clsx(
                                                             "rounded-2xl border transition-all duration-300 overflow-hidden",
                                                             workout.is_completed
-                                                                ? "bg-emerald-500/[0.03] border-emerald-500/10 opacity-60"
+                                                                ? "bg-emerald-500/[0.05] border-emerald-500/20 opacity-70"
                                                                 : isToday
-                                                                    ? "bg-gradient-to-r from-brand-red/[0.08] to-transparent border-brand-red/20 shadow-[0_0_30px_rgba(220,38,38,0.06)]"
+                                                                    ? "bg-gradient-to-r from-brand-red/[0.08] to-transparent border-brand-red/25 shadow-[0_0_30px_rgba(220,38,38,0.06)]"
                                                                     : isPast
-                                                                        ? "bg-amber-500/[0.04] border-amber-500/15"
-                                                                        : "bg-black/40 border-white/[0.06] hover:border-white/[0.12]"
+                                                                        ? "bg-amber-500/[0.05] border-amber-500/20"
+                                                                        : "bg-muted/40 dark:bg-black/40 border-border hover:border-foreground/20"
                                                         )}>
                                                             <div className="flex items-stretch">
-                                                                <div className="w-16 md:w-20 shrink-0 flex flex-col items-center justify-center py-4 border-r border-white/[0.06]">
-                                                                    <span className={clsx("text-[8px] font-black uppercase tracking-[0.2em] mb-0.5", isToday ? "text-brand-red" : "text-gray-600")}>
+                                                                <div className="w-16 md:w-20 shrink-0 flex flex-col items-center justify-center py-4 border-r border-border">
+                                                                    <span className={clsx("text-[8px] font-black uppercase tracking-[0.2em] mb-0.5", isToday ? "text-brand-red" : "text-muted-foreground")}>
                                                                         {isToday ? 'HOY' : dayName}
                                                                     </span>
-                                                                    <span className={clsx("text-2xl md:text-3xl font-black font-outfit leading-none", workout.is_completed ? "text-emerald-500/40" : isToday ? "text-white" : "text-white/40")}>
+                                                                    <span className={clsx("text-2xl md:text-3xl font-black font-outfit leading-none", workout.is_completed ? "text-emerald-600/60 dark:text-emerald-500/40" : isToday ? "text-foreground" : "text-foreground/60")}>
                                                                         {dayNum}
                                                                     </span>
-                                                                    <span className="text-[7px] font-bold uppercase tracking-widest text-gray-600 mt-0.5">
+                                                                    <span className="text-[7px] font-bold uppercase tracking-widest text-muted-foreground mt-0.5">
                                                                         {monthName}
                                                                     </span>
                                                                 </div>
@@ -791,7 +793,7 @@ export default function ProfileContent({
                                                                 <div className="flex-1 min-w-0 p-4 md:p-5">
                                                                     <div className="flex items-start justify-between gap-3 mb-2.5">
                                                                         <div className="min-w-0">
-                                                                            <h4 className={clsx("text-sm md:text-base font-black uppercase tracking-wide leading-tight truncate font-outfit", workout.is_completed ? "text-emerald-400/60 line-through" : "text-white")}>
+                                                                            <h4 className={clsx("text-sm md:text-base font-black uppercase tracking-wide leading-tight truncate font-outfit", workout.is_completed ? "text-emerald-600/70 dark:text-emerald-400/60 line-through" : "text-foreground")}>
                                                                                 {workout.title}
                                                                             </h4>
                                                                             {workout.sport_type && (
@@ -818,14 +820,14 @@ export default function ProfileContent({
                                                                     {workout.exercises && workout.exercises.length > 0 && (
                                                                         <div className="flex flex-wrap gap-1.5 mb-3">
                                                                             {workout.exercises.slice(0, 5).map((ex: any, idx: number) => (
-                                                                                <span key={idx} className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[9px] font-bold border bg-white/[0.03] border-white/[0.06] text-gray-300">
-                                                                                    <Dumbbell className="w-2.5 h-2.5 text-brand-red/60" />
+                                                                                <span key={idx} className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[9px] font-bold border bg-muted/60 dark:bg-white/[0.03] border-border text-foreground">
+                                                                                    <Dumbbell className="w-2.5 h-2.5 text-brand-red/70" />
                                                                                     {ex.name}
-                                                                                    {ex.reps && <span className="text-gray-500 font-normal">×{ex.reps}</span>}
+                                                                                    {ex.reps && <span className="text-muted-foreground font-normal">×{ex.reps}</span>}
                                                                                 </span>
                                                                             ))}
                                                                             {workout.exercises.length > 5 && (
-                                                                                <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[9px] font-bold text-gray-500 bg-white/[0.02] border border-white/[0.04]">
+                                                                                <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[9px] font-bold text-muted-foreground bg-muted/40 border border-border">
                                                                                     +{workout.exercises.length - 5}
                                                                                 </span>
                                                                             )}
@@ -844,7 +846,7 @@ export default function ProfileContent({
                                                                                     "flex items-center gap-1.5 px-4 py-1.5 rounded-lg text-[9px] font-black uppercase tracking-wider transition-all active:scale-95",
                                                                                     isToday
                                                                                         ? "bg-gradient-to-r from-brand-red to-orange-600 text-white shadow-lg shadow-brand-red/20"
-                                                                                        : "bg-white/10 text-white hover:bg-white/15"
+                                                                                        : "bg-muted dark:bg-white/10 text-foreground hover:bg-muted/80 dark:hover:bg-white/15 border border-border"
                                                                                 )}
                                                                             >
                                                                                 <Play className="w-3 h-3 fill-current" /> Iniciar
@@ -876,10 +878,10 @@ export default function ProfileContent({
                                         </div>
                                     </div>
                                 ) : (
-                                    <div className="flex flex-col items-center justify-center py-14 px-6 bg-white/[0.02] border border-dashed border-white/[0.08] rounded-3xl">
-                                        <Calendar className="w-8 h-8 text-gray-600 mb-2 opacity-60" />
-                                        <p className="text-xs font-black font-outfit uppercase tracking-wider text-gray-400 mb-1">Sin entrenamientos programados</p>
-                                        <p className="text-[10px] text-gray-600 font-medium">No hay sesiones en la agenda de este atleta</p>
+                                    <div className="flex flex-col items-center justify-center py-14 px-6 bg-muted/30 border border-dashed border-border rounded-3xl">
+                                        <Calendar className="w-8 h-8 text-muted-foreground mb-2 opacity-60" />
+                                        <p className="text-xs font-black font-outfit uppercase tracking-wider text-muted-foreground mb-1">Sin entrenamientos programados</p>
+                                        <p className="text-[10px] text-muted-foreground/80 font-medium">No hay sesiones en la agenda de este atleta</p>
                                     </div>
                                 )}
                             </div>
@@ -918,32 +920,32 @@ export default function ProfileContent({
 
             {modalOpen && (
                 <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fade-in" onClick={() => setModalOpen(null)}>
-                    <div className="bg-[#0a0a0a] border border-white/10 rounded-3xl w-full max-w-md max-h-[80vh] flex flex-col shadow-2xl overflow-hidden" onClick={e => e.stopPropagation()}>
-                        <div className="p-4 border-b border-white/5 flex items-center justify-between bg-white/5">
-                            <h3 className="text-white font-heading font-black italic uppercase tracking-wider text-lg flex items-center gap-2">
+                    <div className="bg-card border border-border rounded-3xl w-full max-w-md max-h-[80vh] flex flex-col shadow-2xl overflow-hidden" onClick={e => e.stopPropagation()}>
+                        <div className="p-4 border-b border-border flex items-center justify-between bg-muted/40">
+                            <h3 className="text-foreground font-heading font-black italic uppercase tracking-wider text-lg flex items-center gap-2">
                                 <Users className="w-5 h-5 text-brand-red" />
                                 {modalOpen === 'followers' ? 'Seguidores' : 'Siguiendo'}
-                                {!loadingModal && <span className="text-white/40 font-normal text-sm">({modalData.filter(p => p?.id).length})</span>}
+                                {!loadingModal && <span className="text-muted-foreground font-normal text-sm">({modalData.filter(p => p?.id).length})</span>}
                             </h3>
-                            <button onClick={() => setModalOpen(null)} className="text-gray-400 hover:text-white transition-colors text-2xl">&times;</button>
+                            <button onClick={() => setModalOpen(null)} className="text-muted-foreground hover:text-foreground transition-colors text-2xl">&times;</button>
                         </div>
                         <div className="overflow-y-auto p-4 space-y-2 flex-1 scrollbar-hide">
                             {loadingModal ? (
                                 <div className="flex justify-center py-8"><Activity className="w-8 h-8 text-brand-red animate-spin" /></div>
                             ) : modalData.filter((person) => person && person.id).length > 0 ? (
                                 modalData.filter((person) => person && person.id).map((person) => (
-                                    <Link key={person.id} href={`/dashboard/profile/${person.username || ''}`} className="flex items-center gap-3 p-3 hover:bg-white/5 rounded-xl transition-colors group" onClick={() => setModalOpen(null)}>
-                                        <div className="w-10 h-10 rounded-full bg-brand-gray overflow-hidden relative border border-white/10">
+                                    <Link key={person.id} href={`/dashboard/profile/${person.username || ''}`} className="flex items-center gap-3 p-3 hover:bg-muted rounded-xl transition-colors group" onClick={() => setModalOpen(null)}>
+                                        <div className="w-10 h-10 rounded-full bg-muted overflow-hidden relative border border-border">
                                             <Image src={person.avatar_url || `https://ui-avatars.com/api/?name=${encodeURIComponent(person.full_name || person.username || 'User')}&background=random`} alt={person.full_name || person.username || 'Usuario'} fill className="object-cover" />
                                         </div>
                                         <div>
-                                            <p className="text-white font-bold text-sm group-hover:text-brand-red transition-colors">{person.full_name || person.username || 'Usuario'}</p>
-                                            <p className="text-gray-500 text-xs">@{person.username || '—'}</p>
+                                            <p className="text-foreground font-bold text-sm group-hover:text-brand-red transition-colors">{person.full_name || person.username || 'Usuario'}</p>
+                                            <p className="text-muted-foreground text-xs">@{person.username || '—'}</p>
                                         </div>
                                     </Link>
                                 ))
                             ) : (
-                                <div className="text-center py-12"><p className="text-gray-500 italic text-sm">No hay usuarios en esta lista aún.</p></div>
+                                <div className="text-center py-12"><p className="text-muted-foreground italic text-sm">No hay usuarios en esta lista aún.</p></div>
                             )}
                         </div>
                     </div>

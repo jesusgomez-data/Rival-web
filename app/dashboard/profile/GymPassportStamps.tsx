@@ -301,28 +301,28 @@ export default function GymPassportStamps({ stamps: initialStamps, isOwner, onSt
                             initial={{ opacity: 0, scale: 0.96, y: 10 }}
                             animate={{ opacity: 1, scale: 1, y: 0 }}
                             exit={{ opacity: 0, scale: 0.96, y: 10 }}
-                            className="w-full max-w-md bg-[#0c0f14] border border-white/10 rounded-3xl p-6 shadow-2xl text-white space-y-5 relative overflow-hidden"
+                            className="w-full max-w-md bg-card border border-border rounded-3xl p-6 shadow-2xl text-foreground space-y-5 relative overflow-hidden"
                         >
                             {/* Accent Glow Header */}
                             <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-red-600 via-rose-500 to-amber-500" />
 
-                            <div className="flex items-center justify-between border-b border-white/[0.08] pb-3">
+                            <div className="flex items-center justify-between border-b border-border pb-3">
                                 <div className="flex items-center gap-2.5">
-                                    <div className="w-8 h-8 rounded-xl bg-red-500/10 border border-red-500/20 flex items-center justify-center text-red-400">
+                                    <div className="w-8 h-8 rounded-xl bg-red-500/10 border border-red-500/20 flex items-center justify-center text-red-500">
                                         <Compass className="w-4 h-4" />
                                     </div>
                                     <div>
-                                        <h3 className="text-base font-outfit font-black italic uppercase tracking-tight text-white">
+                                        <h3 className="text-base font-outfit font-black italic uppercase tracking-tight text-foreground">
                                             Añadir Sello de Centro
                                         </h3>
-                                        <p className="text-[10px] text-gray-400 uppercase tracking-widest font-mono">
+                                        <p className="text-[10px] text-muted-foreground uppercase tracking-widest font-mono">
                                             RivalFit Athlete Passport
                                         </p>
                                     </div>
                                 </div>
                                 <button
                                     onClick={() => setIsAddModalOpen(false)}
-                                    className="p-1.5 rounded-lg text-gray-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+                                    className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
                                 >
                                     <X className="w-5 h-5" />
                                 </button>
@@ -331,14 +331,14 @@ export default function GymPassportStamps({ stamps: initialStamps, isOwner, onSt
                             <form onSubmit={handleAddStamp} className="space-y-4">
                                 {/* Stamp Type */}
                                 <div>
-                                    <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest block mb-1.5">
+                                    <label className="text-[10px] font-black text-muted-foreground uppercase tracking-widest block mb-1.5">
                                         Tipo de Sello
                                     </label>
                                     <div className="relative">
                                         <select
                                             value={stampType}
                                             onChange={(e: any) => setStampType(e.target.value)}
-                                            className="w-full bg-[#12161f] border border-white/10 rounded-xl px-3.5 py-2.5 text-xs font-semibold text-white focus:outline-none focus:border-red-500/60 transition-colors cursor-pointer appearance-none"
+                                            className="w-full bg-background border border-border rounded-xl px-3.5 py-2.5 text-xs font-semibold text-foreground focus:outline-none focus:border-red-500/60 transition-colors cursor-pointer appearance-none"
                                         >
                                             <option value="home_box">⭐ Home Box / Gimnasio Principal</option>
                                             <option value="visited">📍 Gimnasio / Box Visitado</option>
@@ -351,11 +351,11 @@ export default function GymPassportStamps({ stamps: initialStamps, isOwner, onSt
                                 {/* Gym Name with Dual Live Search / Manual Input */}
                                 <div ref={searchRef} className="relative">
                                     <div className="flex items-center justify-between mb-1.5">
-                                        <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest">
+                                        <label className="text-[10px] font-black text-muted-foreground uppercase tracking-widest">
                                             Nombre del Centro / Box
                                         </label>
                                         {selectedGymId && (
-                                            <span className="text-[9px] font-black text-emerald-400 flex items-center gap-1 uppercase tracking-wider">
+                                            <span className="text-[9px] font-black text-emerald-600 dark:text-emerald-400 flex items-center gap-1 uppercase tracking-wider">
                                                 <Check className="w-3 h-3" /> Centro Oficial
                                             </span>
                                         )}
@@ -371,9 +371,9 @@ export default function GymPassportStamps({ stamps: initialStamps, isOwner, onSt
                                             }}
                                             placeholder="Busca centro en RivalFit o escríbelo libremente..."
                                             required
-                                            className="w-full bg-[#12161f] border border-white/10 rounded-xl pl-9 pr-8 py-2.5 text-xs font-semibold text-white placeholder-gray-500 focus:outline-none focus:border-red-500/60 transition-colors"
+                                            className="w-full bg-background border border-border rounded-xl pl-9 pr-8 py-2.5 text-xs font-semibold text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-red-500/60 transition-colors"
                                         />
-                                        <Search className="w-4 h-4 text-gray-500 absolute left-3 top-1/2 -translate-y-1/2" />
+                                        <Search className="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2" />
                                         {isSearchingGym && (
                                             <Loader2 className="w-4 h-4 text-red-500 animate-spin absolute right-3 top-1/2 -translate-y-1/2" />
                                         )}
@@ -381,8 +381,8 @@ export default function GymPassportStamps({ stamps: initialStamps, isOwner, onSt
 
                                     {/* Dropdown with Registered Centers and Manual Selection */}
                                     {showDropdown && (
-                                        <div className="absolute top-full left-0 right-0 mt-1.5 bg-[#12161f] border border-white/10 rounded-2xl shadow-2xl z-50 max-h-56 overflow-y-auto p-1.5 space-y-1 backdrop-blur-xl">
-                                            <div className="px-2.5 py-1 text-[9px] font-black uppercase tracking-wider text-gray-400">
+                                        <div className="absolute top-full left-0 right-0 mt-1.5 bg-card border border-border rounded-2xl shadow-2xl z-50 max-h-56 overflow-y-auto p-1.5 space-y-1 backdrop-blur-xl">
+                                            <div className="px-2.5 py-1 text-[9px] font-black uppercase tracking-wider text-muted-foreground">
                                                 Centros Registrados en RivalFit
                                             </div>
 
@@ -391,10 +391,10 @@ export default function GymPassportStamps({ stamps: initialStamps, isOwner, onSt
                                                     key={gym.id}
                                                     type="button"
                                                     onClick={() => handleSelectRegisteredGym(gym)}
-                                                    className="w-full text-left flex items-center justify-between px-3 py-2 rounded-xl hover:bg-white/[0.06] transition-colors group/item cursor-pointer"
+                                                    className="w-full text-left flex items-center justify-between px-3 py-2 rounded-xl hover:bg-muted transition-colors group/item cursor-pointer"
                                                 >
                                                     <div className="flex items-center gap-2.5 min-w-0">
-                                                        <div className="w-8 h-8 rounded-lg bg-red-500/10 border border-red-500/20 flex items-center justify-center shrink-0 overflow-hidden text-red-400">
+                                                        <div className="w-8 h-8 rounded-lg bg-red-500/10 border border-red-500/20 flex items-center justify-center shrink-0 overflow-hidden text-red-500">
                                                             {gym.logo_url ? (
                                                                 <img src={gym.logo_url} alt="" className="w-full h-full object-cover" />
                                                             ) : (
@@ -402,24 +402,24 @@ export default function GymPassportStamps({ stamps: initialStamps, isOwner, onSt
                                                             )}
                                                         </div>
                                                         <div className="min-w-0">
-                                                            <div className="text-xs font-bold text-white group-hover/item:text-red-400 truncate">
+                                                            <div className="text-xs font-bold text-foreground group-hover/item:text-brand-red truncate">
                                                                 {gym.name}
                                                             </div>
                                                             {gym.location && (
-                                                                <div className="text-[10px] text-gray-400 truncate">
+                                                                <div className="text-[10px] text-muted-foreground truncate">
                                                                     {gym.location}
                                                                 </div>
                                                             )}
                                                         </div>
                                                     </div>
-                                                    <span className="text-[9px] font-black uppercase text-emerald-400 bg-emerald-500/10 px-1.5 py-0.5 rounded border border-emerald-500/20 shrink-0 ml-2">
+                                                    <span className="text-[9px] font-black uppercase text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-1.5 py-0.5 rounded border border-emerald-500/20 shrink-0 ml-2">
                                                         Registrado
                                                     </span>
                                                 </button>
                                             ))}
 
                                             {/* Manual Entry Option inside dropdown */}
-                                            <div className="border-t border-white/5 pt-1 mt-1">
+                                            <div className="border-t border-border pt-1 mt-1">
                                                 <button
                                                     type="button"
                                                     onClick={() => {
@@ -428,10 +428,10 @@ export default function GymPassportStamps({ stamps: initialStamps, isOwner, onSt
                                                         setSelectedLogoUrl(null);
                                                         setShowDropdown(false);
                                                     }}
-                                                    className="w-full text-left px-3 py-2 rounded-xl hover:bg-white/[0.04] text-[11px] text-gray-300 flex items-center justify-between cursor-pointer"
+                                                    className="w-full text-left px-3 py-2 rounded-xl hover:bg-muted text-[11px] text-muted-foreground flex items-center justify-between cursor-pointer"
                                                 >
-                                                    <span>Usar centro manual: <strong className="text-white font-bold">&ldquo;{gymQuery}&rdquo;</strong></span>
-                                                    <span className="text-[9px] font-black uppercase text-gray-500">Manual</span>
+                                                    <span>Usar centro manual: <strong className="text-foreground font-bold">&ldquo;{gymQuery}&rdquo;</strong></span>
+                                                    <span className="text-[9px] font-black uppercase text-muted-foreground">Manual</span>
                                                 </button>
                                             </div>
                                         </div>
@@ -440,7 +440,7 @@ export default function GymPassportStamps({ stamps: initialStamps, isOwner, onSt
 
                                 {/* Location */}
                                 <div>
-                                    <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest block mb-1.5">
+                                    <label className="text-[10px] font-black text-muted-foreground uppercase tracking-widest block mb-1.5">
                                         Ubicación / Ciudad
                                     </label>
                                     <input
@@ -448,16 +448,16 @@ export default function GymPassportStamps({ stamps: initialStamps, isOwner, onSt
                                         value={location}
                                         onChange={(e) => setLocation(e.target.value)}
                                         placeholder="Ej. Madrid, España"
-                                        className="w-full bg-[#12161f] border border-white/10 rounded-xl px-3.5 py-2.5 text-xs font-semibold text-white placeholder-gray-500 focus:outline-none focus:border-red-500/60 transition-colors"
+                                        className="w-full bg-background border border-border rounded-xl px-3.5 py-2.5 text-xs font-semibold text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-red-500/60 transition-colors"
                                     />
                                 </div>
 
                                 {/* Actions */}
-                                <div className="flex items-center justify-end gap-3 pt-4 border-t border-white/[0.08]">
+                                <div className="flex items-center justify-end gap-3 pt-4 border-t border-border">
                                     <button
                                         type="button"
                                         onClick={() => setIsAddModalOpen(false)}
-                                        className="px-4 py-2.5 rounded-xl text-xs font-black uppercase tracking-widest text-gray-300 bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 transition-all cursor-pointer active:scale-95"
+                                        className="px-4 py-2.5 rounded-xl text-xs font-black uppercase tracking-widest text-foreground bg-muted hover:bg-muted/80 border border-border transition-all cursor-pointer active:scale-95"
                                     >
                                         CANCELAR
                                     </button>
