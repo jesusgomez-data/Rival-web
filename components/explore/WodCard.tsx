@@ -580,53 +580,57 @@ function WodCard({ data, userName, publishDate, postId, completionsCount = 0, ha
     return (
         <div className="w-full bg-[#111111] border border-white/5 rounded-[32px] overflow-hidden group hover:border-brand-red/30 transition-all shadow-2xl relative">
             {/* Header / Backdrop Image */}
-            <div className={cn("relative h-32 md:h-40 overflow-hidden bg-gradient-to-br dark-section", getCategoryConfig(data.category).gradient)}>
+            <div className={cn("relative min-h-[156px] overflow-hidden bg-gradient-to-br dark-section flex flex-col justify-between gap-4 p-5 md:p-6", getCategoryConfig(data.category).gradient)}>
                 {data.media_url ? (
-                    <img src={data.media_url} alt="WOD" className="w-full h-full object-cover opacity-60 mix-blend-overlay" />
+                    <img src={data.media_url} alt="WOD" className="absolute inset-0 w-full h-full object-cover opacity-60 mix-blend-overlay pointer-events-none" />
                 ) : (
-                    <div className="absolute inset-0 flex items-center justify-center">
-                        <div className="text-8xl transform -rotate-12 opacity-30 select-none">
+                    <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                        <div className="text-8xl transform -rotate-12 opacity-25 select-none">
                             {getCategoryConfig(data.category).icon}
                         </div>
                     </div>
                 )}
-                <div className="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-transparent" />
+                <div className="absolute inset-0 bg-gradient-to-t from-black via-black/45 to-black/10 pointer-events-none" />
 
-                <div className="absolute top-4 left-6 right-6 flex items-center justify-between gap-2 z-10">
-                    <div className="backdrop-blur-md rounded-full px-3 py-1 flex items-center gap-2" style={{ backgroundColor: 'rgba(0,0,0,0.4)', border: '1px solid rgba(255,255,255,0.1)' }}>
-                        <Activity className="w-3 h-3 text-brand-red" />
+                <div className="relative z-10 flex items-center justify-between gap-2 flex-wrap">
+                    <div className="backdrop-blur-md rounded-full px-3 py-1 flex items-center gap-2" style={{ backgroundColor: 'rgba(0,0,0,0.45)', border: '1px solid rgba(255,255,255,0.12)' }}>
+                        <Activity className="w-3 h-3 text-brand-red shrink-0" />
                         <span className="text-[9px] font-black uppercase tracking-widest" style={{ color: '#fff' }}>{completionsCount} ATLETAS</span>
                     </div>
                     {centerName && (
                         <div className="bg-brand-red/20 backdrop-blur-md border border-brand-red/30 rounded-full px-3 py-1 flex items-center gap-1.5 shrink-0">
-                            <MapPin className="w-3 h-3 text-brand-red" />
-                            <span className="text-[9px] font-black uppercase tracking-widest truncate max-w-[140px]" style={{ color: '#fff' }}>{centerName}</span>
+                            <MapPin className="w-3 h-3 text-brand-red shrink-0" />
+                            <span className="text-[9px] font-black uppercase tracking-widest truncate max-w-[160px]" style={{ color: '#fff' }}>{centerName}</span>
                         </div>
                     )}
                 </div>
 
-                <div className="absolute bottom-4 left-6 right-6 flex items-end justify-between">
+                <div className="relative z-10 flex items-end justify-between gap-4">
                     <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-2 mb-1">
+                        <div className="flex items-center gap-2 mb-1.5 flex-wrap">
                             <span className={cn("text-[8px] font-black uppercase tracking-[0.2em] px-2 py-0.5 rounded", getCategoryConfig(data.category).color)} style={{ color: '#fff' }}>
                                 {getCategoryConfig(data.category).label}
                             </span>
-                            <span className="text-[8px] font-bold uppercase tracking-widest" style={{ color: 'rgba(255,255,255,0.6)' }}>{data.blocks.length} BLOQUES</span>
+                            <span className="text-[8px] font-bold uppercase tracking-widest" style={{ color: 'rgba(255,255,255,0.65)' }}>
+                                {data.blocks.length} {data.blocks.length === 1 ? 'BLOQUE' : 'BLOQUES'}
+                            </span>
                         </div>
-                        <h3 className="text-xl md:text-3xl font-heading font-black italic uppercase tracking-tighter drop-shadow-lg leading-tight truncate" style={{ color: '#fff' }}>
+                        <h3 className="text-lg sm:text-xl md:text-2xl font-heading font-black italic uppercase tracking-tight drop-shadow-lg leading-snug break-words" style={{ color: '#fff' }}>
                             {data.title || 'WORKOUT OF THE DAY'}
                         </h3>
                         {publishDate && (
-                            <p className="text-[8px] md:text-[10px] font-bold uppercase tracking-[0.2em] mt-0.5" style={{ color: 'rgba(255,255,255,0.4)' }}>
+                            <p className="text-[8px] md:text-[10px] font-bold uppercase tracking-[0.2em] mt-1" style={{ color: 'rgba(255,255,255,0.5)' }}>
                                 {publishDate}
                             </p>
                         )}
                     </div>
 
                     <button
+                        type="button"
                         onClick={() => setIsExpanded(!isExpanded)}
-                        className="w-10 h-10 rounded-full backdrop-blur-md flex items-center justify-center hover:bg-brand-red hover:border-brand-red transition-all shrink-0 ml-4"
-                        style={{ backgroundColor: 'rgba(255,255,255,0.1)', border: '1px solid rgba(255,255,255,0.2)', color: '#fff' }}
+                        className="w-9 h-9 md:w-10 md:h-10 rounded-full backdrop-blur-md flex items-center justify-center hover:bg-brand-red hover:border-brand-red transition-all shrink-0 cursor-pointer"
+                        style={{ backgroundColor: 'rgba(255,255,255,0.12)', border: '1px solid rgba(255,255,255,0.22)', color: '#fff' }}
+                        aria-label={isExpanded ? 'Contraer entrenamiento' : 'Expandir entrenamiento'}
                     >
                         {isExpanded ? <ChevronUp className="w-5 h-5" /> : <ChevronDown className="w-5 h-5" />}
                     </button>
@@ -649,20 +653,20 @@ function WodCard({ data, userName, publishDate, postId, completionsCount = 0, ha
                         </div>
                     </div>
                 )}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className={cn("grid grid-cols-1 gap-4", data.blocks.length > 1 && "md:grid-cols-2")}>
                     {data.blocks.map((block: WodBlock) => {
                         const config = FORMAT_CONFIG[block.format] || DEFAULT_CONFIG;
                         const Icon = config.icon;
 
                         return (
-                            <div key={block.id} className="bg-white/[0.03] border border-white/5 rounded-2xl p-4 hover:bg-white/[0.05] transition-colors flex flex-col justify-between group/block">
+                            <div key={block.id} className="w-full bg-white/[0.03] border border-white/5 rounded-2xl p-4 sm:p-5 hover:bg-white/[0.05] transition-colors flex flex-col justify-between group/block">
                                 <div>
-                                    <div className="flex items-center justify-between gap-3 mb-4">
-                                        <div className="flex items-center gap-2">
-                                            <div className={cn("p-1.5 rounded-lg bg-white/5 border border-white/5", config.color)}>
+                                    <div className="flex items-center justify-between gap-3 mb-3 flex-wrap">
+                                        <div className="flex items-center gap-2.5">
+                                            <div className={cn("p-1.5 rounded-lg bg-white/5 border border-white/5 shrink-0", config.color)}>
                                                 <Icon className="w-3.5 h-3.5" />
                                             </div>
-                                            <h4 className="text-[10px] md:text-xs font-black uppercase tracking-widest text-white">
+                                            <h4 className="text-xs font-black uppercase tracking-widest text-white">
                                                 {(() => {
                                                     const duration = block.config?.minutes || block.config?.timecap;
                                                     if (duration) {
@@ -674,35 +678,37 @@ function WodCard({ data, userName, publishDate, postId, completionsCount = 0, ha
                                             </h4>
                                         </div>
                                         {block.title && !block.title.startsWith('BLOCK') && (
-                                            <span className="text-[8px] font-bold text-gray-500 uppercase tracking-widest">{block.title}</span>
+                                            <span className="text-[9px] font-mono font-bold text-gray-500 uppercase tracking-widest">{block.title}</span>
                                         )}
                                     </div>
 
                                     {/* Format Summary (Config) */}
-                                    <div className="mb-4 flex flex-wrap gap-4">
-                                        {block.config?.rounds && (
-                                            <WodMetric icon={<Repeat className="w-full h-full" />} label="RONDAS" value={block.config.rounds.toString()} />
-                                        )}
-                                        {block.config?.timecap && (
-                                            <WodMetric icon={<Clock className="w-full h-full" />} label="TIME CAP" value={block.config.timecap} />
-                                        )}
-                                        {(block.format === 'EMOM' || block.format === 'DEATH BY') && (
-                                            <>
-                                                <WodMetric icon={<Timer className="w-full h-full" />} label="FREQ" value={block.config?.frequency || '1 MIN'} />
-                                                <WodMetric icon={<Clock className="w-full h-full" />} label="TOTAL" value={`${block.config?.minutes || 15} MIN`} />
-                                            </>
-                                        )}
-                                        {(block.format === 'INTERVALS' || block.format === 'TABATA') && (
-                                            <>
-                                                <WodMetric icon={<Zap className="w-full h-full" />} label="WORK" value={block.config?.work || '20S'} />
-                                                <WodMetric icon={<Clock className="w-full h-full" />} label="REST" value={block.config?.rest || '10S'} />
-                                            </>
-                                        )}
-                                    </div>
+                                    {(block.config?.rounds || block.config?.timecap || block.format === 'EMOM' || block.format === 'DEATH BY' || block.format === 'INTERVALS' || block.format === 'TABATA') && (
+                                        <div className="mb-4 flex flex-wrap items-center gap-4">
+                                            {block.config?.rounds && (
+                                                <WodMetric icon={<Repeat className="w-full h-full" />} label="RONDAS" value={block.config.rounds.toString()} />
+                                            )}
+                                            {block.config?.timecap && (
+                                                <WodMetric icon={<Clock className="w-full h-full" />} label="TIME CAP" value={block.config.timecap} />
+                                            )}
+                                            {(block.format === 'EMOM' || block.format === 'DEATH BY') && (
+                                                <>
+                                                    <WodMetric icon={<Timer className="w-full h-full" />} label="FREQ" value={block.config?.frequency || '1 MIN'} />
+                                                    <WodMetric icon={<Clock className="w-full h-full" />} label="TOTAL" value={`${block.config?.minutes || 15} MIN`} />
+                                                </>
+                                            )}
+                                            {(block.format === 'INTERVALS' || block.format === 'TABATA') && (
+                                                <>
+                                                    <WodMetric icon={<Zap className="w-full h-full" />} label="WORK" value={block.config?.work || '20S'} />
+                                                    <WodMetric icon={<Clock className="w-full h-full" />} label="REST" value={block.config?.rest || '10S'} />
+                                                </>
+                                            )}
+                                        </div>
+                                    )}
 
                                     {/* Exercises */}
                                     {block.exercises && block.exercises.length > 0 && (
-                                        <div className="space-y-4 border-t border-white/5 pt-4">
+                                        <div className="divide-y divide-white/5 border-t border-white/5 pt-2">
                                             {block.exercises.map((ex: any) => {
                                                 // Dos herramientas de creación de WOD guardan el peso/objetivo con
                                                 // nombres de campo distintos (detail/unit vs value/weightUnit) —
@@ -711,19 +717,33 @@ function WodCard({ data, userName, publishDate, postId, completionsCount = 0, ha
                                                 const weightText = ex.detail || ex.value;
                                                 const weightUnit = ex.unit || ex.weightUnit || '';
                                                 return (
-                                                <div key={ex.id} className="space-y-2">
-                                                    <div className="flex items-center justify-between gap-2 group-hover/block:translate-x-1 transition-transform">
-                                                        <div className="flex items-center gap-3">
-                                                            <div className="w-1 h-1 rounded-full bg-brand-red" />
-                                                            <span className="text-xs font-bold text-gray-300 uppercase tracking-tight">{ex.name}</span>
+                                                <div key={ex.id} className="py-2.5 first:pt-2 last:pb-0 space-y-1">
+                                                    <div className="flex flex-col gap-1">
+                                                        <div className="flex items-start gap-2.5 min-w-0">
+                                                            <span className="w-1.5 h-1.5 rounded-full bg-brand-red shrink-0 mt-1.5" />
+                                                            <span className="text-xs sm:text-[13px] font-bold text-gray-200 uppercase tracking-tight leading-snug break-words">
+                                                                {ex.name}
+                                                            </span>
                                                         </div>
-                                                        <div className="flex items-center gap-2">
-                                                            {ex.reps && <span className="text-[10px] font-black text-white uppercase tracking-widest">{ex.reps}</span>}
-                                                            {ex.reps && weightText && <span className="text-[10px] font-black text-gray-600">X</span>}
-                                                            {weightText && <span className="text-[10px] font-black text-brand-red uppercase tracking-widest">{weightText}{weightUnit}</span>}
-                                                        </div>
+                                                        {(ex.reps || weightText) && (
+                                                            <div className="flex items-center flex-wrap gap-x-2 gap-y-0.5 pl-4">
+                                                                {weightText && (
+                                                                    <span className="text-[10px] sm:text-[11px] font-mono font-bold text-brand-red uppercase tracking-wider">
+                                                                        {weightText}{weightUnit}
+                                                                    </span>
+                                                                )}
+                                                                {weightText && ex.reps && (
+                                                                    <span className="text-[10px] font-mono text-gray-500">·</span>
+                                                                )}
+                                                                {ex.reps && (
+                                                                    <span className="text-[10px] sm:text-[11px] font-mono font-semibold text-gray-300 uppercase tracking-wider">
+                                                                        {ex.reps}
+                                                                    </span>
+                                                                )}
+                                                            </div>
+                                                        )}
                                                     </div>
-                                                    {ex.note && <p className="text-[10px] text-gray-500 italic pl-3">{ex.note}</p>}
+                                                    {ex.note && <p className="text-[11px] text-gray-500 italic pl-4">{ex.note}</p>}
 
                                                     {ex.roundDetails && ex.roundDetails.length > 0 && (
                                                         <div className="ml-4 grid grid-cols-4 sm:grid-cols-6 gap-1.5 p-2 bg-black/20 rounded-xl border border-white/5">
@@ -748,104 +768,110 @@ function WodCard({ data, userName, publishDate, postId, completionsCount = 0, ha
 
                 {/* Workout Summary Section */}
                 {data.summary && (
-                    <div className="mt-8 pt-6 border-t border-white/10 flex flex-col md:flex-row md:items-center justify-between gap-6">
-                        <div className="flex items-center gap-4">
-                            <div className="p-3 bg-brand-red/10 border border-brand-red/20 rounded-2xl">
-                                <Trophy className="w-6 h-6 text-brand-red" />
-                            </div>
-                            <div>
-                                <p className="text-[10px] font-black text-gray-500 uppercase tracking-[0.2em] mb-1">PUNTUACIÓN FINAL</p>
-                                <h4 className="text-xl font-heading font-black italic uppercase tracking-tighter text-white">
-                                    {data.summary.scoreType === 'NONE' ? 'FINALIZADO' : (() => {
-                                        if (userCompletion) {
-                                            const type = userCompletion.completion_type;
-                                            if (type === 'time' && userCompletion.completion_time_seconds) {
-                                                const mins = Math.floor(userCompletion.completion_time_seconds / 60);
-                                                const secs = userCompletion.completion_time_seconds % 60;
-                                                return `${mins}:${String(secs).padStart(2, '0')}`;
-                                            } else if (type === 'rounds' && userCompletion.rounds_completed !== null && userCompletion.rounds_completed !== undefined) {
-                                                return `${userCompletion.rounds_completed} Rds`;
-                                            } else if (type === 'reps' && userCompletion.total_reps !== null && userCompletion.total_reps !== undefined) {
-                                                return `${userCompletion.total_reps} Reps`;
-                                            } else if (type === 'weight' && userCompletion.weight_kg !== null && userCompletion.weight_kg !== undefined) {
-                                                return `${userCompletion.weight_kg} kg`;
-                                            } else if (userCompletion.score !== null && userCompletion.score !== undefined) {
-                                                return `${userCompletion.score}`;
+                    <div className="mt-5 pt-5 border-t border-white/10 space-y-4">
+                        {/* Row 1: Score + Compact Metadata */}
+                        <div className="flex flex-wrap items-center justify-between gap-3">
+                            <div className="flex items-center gap-3 min-w-0">
+                                <div className="p-2.5 bg-brand-red/10 border border-brand-red/20 rounded-xl shrink-0">
+                                    <Trophy className="w-4 h-4 text-brand-red" />
+                                </div>
+                                <div className="min-w-0">
+                                    <p className="text-[9px] font-mono font-bold text-gray-500 uppercase tracking-[0.18em]">PUNTUACIÓN FINAL</p>
+                                    <h4 className="text-base sm:text-lg font-heading font-black italic uppercase tracking-tight text-white leading-tight truncate">
+                                        {data.summary.scoreType === 'NONE' ? 'FINALIZADO' : (() => {
+                                            if (userCompletion) {
+                                                const type = userCompletion.completion_type;
+                                                if (type === 'time' && userCompletion.completion_time_seconds) {
+                                                    const mins = Math.floor(userCompletion.completion_time_seconds / 60);
+                                                    const secs = userCompletion.completion_time_seconds % 60;
+                                                    return `${mins}:${String(secs).padStart(2, '0')}`;
+                                                } else if (type === 'rounds' && userCompletion.rounds_completed !== null && userCompletion.rounds_completed !== undefined) {
+                                                    return `${userCompletion.rounds_completed} Rds`;
+                                                } else if (type === 'reps' && userCompletion.total_reps !== null && userCompletion.total_reps !== undefined) {
+                                                    return `${userCompletion.total_reps} Reps`;
+                                                } else if (type === 'weight' && userCompletion.weight_kg !== null && userCompletion.weight_kg !== undefined) {
+                                                    return `${userCompletion.weight_kg} kg`;
+                                                } else if (userCompletion.score !== null && userCompletion.score !== undefined) {
+                                                    return `${userCompletion.score}`;
+                                                }
                                             }
-                                        }
-                                        const label = data.summary?.scoreLabel;
-                                        return (label && label !== "Tiempo total o Rondas/Reps completadas") ? label : 'PENDIENTE';
-                                    })()}
-                                </h4>
+                                            const label = data.summary?.scoreLabel;
+                                            return (label && label !== "Tiempo total o Rondas/Reps completadas") ? label : 'PENDIENTE';
+                                        })()}
+                                    </h4>
+                                </div>
+                            </div>
+
+                            <div className="bg-white/[0.03] border border-white/10 rounded-xl px-3.5 py-2 flex items-center gap-4 shrink-0">
+                                <div className="flex flex-col">
+                                    <span className="text-[8px] font-mono font-bold text-gray-500 uppercase tracking-widest">TIPO</span>
+                                    <span className="text-[11px] font-mono font-bold text-brand-red uppercase tracking-wider">
+                                        {data.summary.scoreType === 'NONE' ? 'LIBRE' : data.summary.scoreType}
+                                    </span>
+                                </div>
+                                <div className="w-px h-6 bg-white/10" />
+                                <div className="flex flex-col">
+                                    <span className="text-[8px] font-mono font-bold text-gray-500 uppercase tracking-widest">TIEMPO</span>
+                                    <span className="text-[11px] font-mono font-bold text-white tabular-nums">{data.summary.totalTime}</span>
+                                </div>
                             </div>
                         </div>
 
-                        <div className="flex flex-col md:flex-row md:items-center gap-4">
-                            <div className="bg-brand-red/5 border border-brand-red/10 rounded-2xl px-6 py-4 flex items-center gap-8">
-                                <div className="flex flex-col">
-                                    <span className="text-[8px] font-black text-gray-500 uppercase tracking-widest mb-1">TIPO</span>
-                                    <span className="text-xs font-black text-brand-red uppercase tracking-widest">{data.summary.scoreType}</span>
-                                </div>
-                                <div className="w-px h-8 bg-white/10" />
-                                <div className="flex flex-col">
-                                    <span className="text-[8px] font-black text-gray-500 uppercase tracking-widest mb-1">TIEMPO TOTAL</span>
-                                    <span className="text-xs font-black text-white italic tracking-tighter">{data.summary.totalTime}</span>
-                                </div>
-                            </div>
-
-                            <div className="flex flex-col gap-2">
-                                <div className="flex gap-2">
-                                    {postId && (
-                                        <button
-                                            onClick={() => setShowWODTracker(true)}
-                                            className={cn(
-                                                "flex-1 border rounded-2xl px-6 py-4 flex items-center justify-center gap-2 transition-all active:scale-95 group/track",
-                                                hasCompleted
-                                                    ? "bg-white/5 border-green-500/50 hover:bg-green-500/10"
-                                                    : "bg-brand-red hover:bg-red-600 border-brand-red text-white keep-white shadow-glow"
-                                            )}
-                                        >
-                                            <Edit2 className={cn("w-4 h-4", hasCompleted ? "text-green-500" : "text-white")} />
-                                            <span className={cn("text-[9px] font-black uppercase tracking-widest whitespace-nowrap", hasCompleted ? "text-gray-300" : "text-white")}>
-                                                {hasCompleted ? 'EDITAR MI RESULTADO' : 'REGISTRAR RESULTADO'}
-                                            </span>
-                                        </button>
-                                    )}
-
-                                    {postId && (
-                                        <button
-                                            onClick={() => {
-                                                window.dispatchEvent(new CustomEvent('repost-wod', {
-                                                    detail: {
-                                                        ...data,
-                                                        post_type: 'wod',
-                                                        postId: (data as any).original_wod_post_id || postId
-                                                    }
-                                                }));
-                                            }}
-                                            className="bg-white/5 hover:bg-white/10 border border-white/5 rounded-2xl px-4 py-4 flex items-center justify-center transition-all active:scale-95 group/repost"
-                                            title="Repostear en mi muro"
-                                        >
-                                            <Repeat className="w-4 h-4 text-brand-red group-hover/repost:rotate-180 transition-transform duration-500" />
-                                            <span className="text-[8px] font-black text-gray-300 uppercase tracking-widest ml-2">REPOSTEAR</span>
-                                        </button>
-                                    )}
-                                </div>
-
+                        {/* Row 2: Compact, balanced action buttons that always fit inside the card */}
+                        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                            {postId && (
                                 <button
-                                    onClick={() => {
-                                        if (postId) {
-                                            setShowWODLeaderboard(true);
-                                        } else {
-                                            alert("La funcionalidad de ranking requiere un ID de publicación válido.");
-                                        }
-                                    }}
-                                    className="bg-brand-red/10 hover:bg-brand-red/20 border border-brand-red/20 rounded-2xl px-6 py-3 flex items-center justify-center gap-2 transition-all active:scale-95 group/ranking"
+                                    type="button"
+                                    onClick={() => setShowWODTracker(true)}
+                                    style={!hasCompleted ? { color: '#ffffff' } : undefined}
+                                    className={cn(
+                                        "col-span-2 sm:col-span-1 border rounded-xl px-3 py-2.5 flex items-center justify-center gap-1.5 transition-all active:scale-95 cursor-pointer",
+                                        hasCompleted
+                                            ? "bg-white/5 border-green-500/50 hover:bg-green-500/10"
+                                            : "dark-section bg-brand-red hover:bg-red-600 border-brand-red text-white keep-white"
+                                    )}
                                 >
-                                    <Trophy className="w-3.5 h-3.5 text-brand-red animate-bounce" />
-                                    <span className="text-[8px] font-black text-white uppercase tracking-widest">VER RANKING DE LA ARENA</span>
+                                    <Edit2 className={cn("w-3.5 h-3.5 shrink-0", hasCompleted ? "text-green-500" : "text-white")} />
+                                    <span className={cn("text-[9px] font-mono font-bold uppercase tracking-wider truncate", hasCompleted ? "text-gray-300" : "text-white")}>
+                                        {hasCompleted ? 'Editar resultado' : 'Registrar'}
+                                    </span>
                                 </button>
-                            </div>
+                            )}
+
+                            {postId && (
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        window.dispatchEvent(new CustomEvent('repost-wod', {
+                                            detail: {
+                                                ...data,
+                                                post_type: 'wod',
+                                                postId: (data as any).original_wod_post_id || postId
+                                            }
+                                        }));
+                                    }}
+                                    className="bg-white/5 hover:bg-white/10 border border-white/10 rounded-xl px-3 py-2.5 flex items-center justify-center gap-1.5 transition-all active:scale-95 group/repost cursor-pointer"
+                                    title="Repostear en mi muro"
+                                >
+                                    <Repeat className="w-3.5 h-3.5 text-brand-red shrink-0 group-hover/repost:rotate-180 transition-transform duration-500" />
+                                    <span className="text-[9px] font-mono font-bold text-gray-300 uppercase tracking-wider truncate">Repostear</span>
+                                </button>
+                            )}
+
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    if (postId) {
+                                        setShowWODLeaderboard(true);
+                                    } else {
+                                        alert("La funcionalidad de ranking requiere un ID de publicación válido.");
+                                    }
+                                }}
+                                className="bg-brand-red/10 hover:bg-brand-red/20 border border-brand-red/20 rounded-xl px-3 py-2.5 flex items-center justify-center gap-1.5 transition-all active:scale-95 cursor-pointer"
+                            >
+                                <Trophy className="w-3.5 h-3.5 text-brand-red shrink-0" />
+                                <span className="text-[9px] font-mono font-bold text-white uppercase tracking-wider truncate">Ver ranking</span>
+                            </button>
                         </div>
                     </div>
                 )}
