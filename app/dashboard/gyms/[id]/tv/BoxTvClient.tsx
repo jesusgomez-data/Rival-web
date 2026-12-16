@@ -361,33 +361,27 @@ export default function BoxTvClient({
       {/* ── TOP BROADCAST HEADER ── */}
       <header
         style={lightMode ? { backgroundColor: "rgba(255,255,255,0.95)", borderColor: "#e5e7eb", color: "#111827" } : { backgroundColor: "rgba(8,9,13,0.9)", borderColor: "rgba(255,255,255,0.1)", color: "#ffffff" }}
-        className="relative z-10 h-20 sm:h-24 backdrop-blur-xl border-b px-5 sm:px-8 2xl:px-14 flex items-center shrink-0"
+        className="relative z-10 min-h-[84px] py-3.5 backdrop-blur-xl border-b px-5 sm:px-8 2xl:px-14 flex items-center shrink-0"
       >
         <div className="w-full max-w-[1920px] mx-auto flex items-center justify-between gap-4">
-          <div className="flex items-center gap-4 min-w-0">
+          <div className="flex items-center gap-3.5 min-w-0">
           {org.logo_url ? (
-            <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl overflow-hidden border-2 border-brand-red/50 bg-black shadow-[0_0_20px_rgba(239,68,68,0.25)] shrink-0">
-              <Image src={org.logo_url} alt={org.name} width={56} height={56} className="object-cover w-full h-full" />
+            <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl overflow-hidden border border-brand-red/50 bg-black shrink-0">
+              <Image src={org.logo_url} alt={org.name} width={48} height={48} className="object-cover w-full h-full" />
             </div>
           ) : (
-            <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-gradient-to-br from-brand-red to-brand-orange flex items-center justify-center text-white font-heading font-black italic text-2xl sm:text-3xl shadow-[0_0_24px_rgba(239,68,68,0.4)] shrink-0">
+            <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-gradient-to-br from-brand-red to-brand-orange flex items-center justify-center text-white font-heading font-black italic text-xl sm:text-2xl shrink-0">
               {org.name?.[0]?.toUpperCase() || "R"}
             </div>
           )}
           <div className="min-w-0">
-            <div className="flex items-center gap-3 flex-wrap">
-              <h1 className={`text-2xl sm:text-4xl font-heading font-black italic uppercase tracking-wide ${th.text} leading-none truncate`}>
-                {org.name}
-              </h1>
-              <span className="inline-flex items-center gap-1.5 text-[10px] font-mono font-black text-white bg-brand-red px-2.5 py-1 rounded-md shadow-[0_0_16px_rgba(239,68,68,0.5)] uppercase tracking-widest shrink-0">
-                <span className="w-1.5 h-1.5 rounded-full bg-white animate-ping" />
-                ARENA EN VIVO
-              </span>
-            </div>
-            <div className="flex items-center gap-2 mt-1">
-              <Image src="/logo.svg" alt="RivalFit" width={14} height={14} className="w-3.5 h-3.5 opacity-80" />
-              <p className={`text-[10px] font-mono font-bold ${th.textSm} uppercase tracking-[0.25em] truncate`}>
-                RIVAL<span className="text-brand-red">FIT</span>{" // BOX TV BROADCAST"}
+            <h1 className={`text-xl sm:text-2xl xl:text-3xl font-heading font-black italic uppercase tracking-wide ${th.text} leading-tight truncate`}>
+              {org.name}
+            </h1>
+            <div className="flex items-center gap-2 mt-0.5">
+              <Image src="/logo.svg" alt="RivalFit" width={14} height={14} className="w-3.5 h-3.5 opacity-80 shrink-0" />
+              <p className={`text-[10px] font-mono font-bold ${th.textSm} uppercase tracking-[0.22em] truncate`}>
+                RIVAL<span className="text-brand-red">FIT</span>{" // BOX TV"}
               </p>
             </div>
           </div>
@@ -433,11 +427,15 @@ export default function BoxTvClient({
           <button
             type="button"
             onClick={() => setCastOpen(true)}
-            className={`flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-brand-red/10 hover:bg-brand-red border border-brand-red/40 hover:border-brand-red text-brand-red hover:text-white text-[11px] font-mono font-black uppercase tracking-wider transition-all active:scale-95 cursor-pointer`}
-            title="Transmitir a TV"
+            className={`flex items-center gap-2 px-3.5 py-2.5 rounded-xl border text-[11px] font-mono font-bold uppercase tracking-[0.14em] transition-all active:scale-95 cursor-pointer ${
+              lightMode
+                ? "bg-zinc-900 hover:bg-brand-red border-zinc-900 hover:border-brand-red text-white"
+                : "bg-zinc-900 hover:bg-zinc-800 border-white/15 hover:border-brand-red/60 text-white"
+            }`}
+            title="Proyectar en pantalla de TV"
           >
-            <Airplay className="w-4 h-4" />
-            <span className="hidden sm:inline">Transmitir</span>
+            <Tv className="w-4 h-4 text-brand-red" />
+            <span className="hidden sm:inline">Proyectar TV</span>
           </button>
 
           <button
@@ -748,7 +746,12 @@ export default function BoxTvClient({
               </span>
             </div>
 
-            <div className={`text-7xl sm:text-8xl xl:text-[6.2rem] font-heading italic font-black tracking-wider leading-none py-2 tabular-nums transition-all ${
+            <div
+              className={`w-full max-w-full px-2 font-heading italic font-black tracking-normal leading-none py-3 tabular-nums whitespace-nowrap transition-all ${
+                activeTimerMode === "CLOCK"
+                  ? "text-[clamp(2.5rem,4.3vw,5.25rem)]"
+                  : "text-[clamp(3.25rem,5.4vw,6rem)]"
+              } ${
               prepSeconds > 0 ? "text-amber-400 drop-shadow-[0_0_28px_rgba(245,158,11,0.5)]"
               : timerFinished ? "text-emerald-400 drop-shadow-[0_0_28px_rgba(52,211,153,0.4)]"
               : timerRunning ? `${th.timerColor} drop-shadow-[0_0_28px_rgba(239,68,68,0.45)]`
@@ -871,8 +874,7 @@ export default function BoxTvClient({
                   </div>
                   <h3 className={`text-2xl font-heading font-black italic uppercase tracking-wide ${th.text} leading-none`}>RANKING EN VIVO</h3>
                 </div>
-                <span className="flex items-center gap-1.5 text-[10px] font-mono font-black text-white bg-brand-red px-2.5 py-1 rounded-sm uppercase tracking-widest shadow-sm shadow-brand-red/40">
-                  <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
+                <span className="inline-flex items-center text-[10px] font-mono font-black text-white bg-brand-red px-2.5 py-1 rounded-md uppercase tracking-[0.2em]">
                   EN VIVO
                 </span>
               </div>
