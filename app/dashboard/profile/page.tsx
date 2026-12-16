@@ -33,6 +33,7 @@ import PersonalRecordsGrid from "./PersonalRecordsGrid";
 import CompetitionsTimeline from "./CompetitionsTimeline";
 import LinkedProfessionalsCard from "./LinkedProfessionalsCard";
 import GymPassportStamps from "./GymPassportStamps";
+import AthleteAgenda from "./AthleteAgenda";
 import { getAthleteIdentityData, updateSportsModalitiesAndLevel } from "./identity-actions";
 import FeedPost from "../FeedPost";
 import QrCodeImage from "@/components/QrCodeImage";
@@ -1565,9 +1566,11 @@ export default function ProfilePage() {
                 </div>
             )}
 
-            {/* ── TAB 4: COMPETENCIAS & AGENDA (CALENDAR ICON) ── */}
+            {/* ── TAB 4: AGENDA REAL DEL ATLETA, COMPETENCIAS & PASAPORTE ── */}
             {identityTab === 'competitions' && (
-                <div className="space-y-6 px-4 md:px-0 py-2">
+                <div className="space-y-8 px-4 md:px-0 py-2">
+                    <AthleteAgenda />
+
                     <CompetitionsTimeline
                         competitions={identityData.competitions}
                         isOwner={true}
