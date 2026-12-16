@@ -32,17 +32,31 @@ export async function getConversations() {
 
         const convIds = participations.map(p => p.conversation_id)
 
+        // Step 1: get other participant user_ids per conversation
         const { data: otherParts } = await supabase
             .from('conversation_participants')
-            .select(`conversation_id, profiles:user_id ( id, username, full_name, avatar_url, last_seen_at )`)
+            .select(`conversation_id, user_id`)
             .in('conversation_id', convIds)
             .neq('user_id', user.id)
+
+        // Step 2: fetch profiles in a separate direct query (avoids FK-join RLS issues)
+        const otherUserIds = [...new Set((otherParts || []).map(p => p.user_id))]
+        const { data: profileRows } = otherUserIds.length
+            ? await supabase
+                .from('profiles')
+                .select('id, username, full_name, avatar_url, last_seen_at')
+                .in('id', otherUserIds)
+            : { data: [] }
+
+        const profilesById: Record<string, any> = {}
+        for (const prof of profileRows || []) profilesById[prof.id] = prof
 
         // Build a map: convId → array of profiles (groups have multiple)
         const otherPartsMap: Record<string, any[]> = {}
         for (const p of otherParts || []) {
             if (!otherPartsMap[p.conversation_id]) otherPartsMap[p.conversation_id] = []
-            if (p.profiles) otherPartsMap[p.conversation_id].push(p.profiles)
+            const prof = profilesById[p.user_id]
+            if (prof) otherPartsMap[p.conversation_id].push(prof)
         }
 
         return participations
