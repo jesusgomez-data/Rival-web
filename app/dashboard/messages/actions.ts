@@ -39,10 +39,11 @@ export async function getConversations() {
             .in('conversation_id', convIds)
             .neq('user_id', user.id)
 
-        // Step 2: fetch profiles in a separate direct query (avoids FK-join RLS issues)
+        // Step 2: fetch profiles via admin client to bypass RLS restrictions
+        const admin = createAdminClient()
         const otherUserIds = [...new Set((otherParts || []).map(p => p.user_id))]
         const { data: profileRows } = otherUserIds.length
-            ? await supabase
+            ? await admin
                 .from('profiles')
                 .select('id, username, full_name, avatar_url, last_seen_at')
                 .in('id', otherUserIds)
