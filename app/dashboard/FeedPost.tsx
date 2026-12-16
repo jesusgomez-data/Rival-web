@@ -1897,7 +1897,7 @@ const FeedPost = memo(function FeedPost({ postId, username, user, action, time, 
                             </div>
                         )}
 
-                        {!isVideo && isCarousel ? (
+                        {!isVideo && (isCarousel ? (
                             <div className="relative w-full h-full group/carousel">
                                 <AnimatePresence mode="wait">
                                     <motion.div
@@ -1967,7 +1967,7 @@ const FeedPost = memo(function FeedPost({ postId, username, user, action, time, 
                                     setLoadError(true);
                                 }}
                             />
-                        )}
+                        ))}
 
                     </div>
                 </div>
