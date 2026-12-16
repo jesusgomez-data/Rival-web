@@ -32,15 +32,15 @@ export async function getConversations() {
 
         const convIds = participations.map(p => p.conversation_id)
 
+        // Use admin client for cross-user queries — RLS blocks reading other participants
+        const admin = createAdminClient()
+
         // Step 1: get other participant user_ids per conversation
-        const { data: otherParts } = await supabase
+        const { data: otherParts } = await admin
             .from('conversation_participants')
             .select(`conversation_id, user_id`)
             .in('conversation_id', convIds)
             .neq('user_id', user.id)
-
-        // Step 2: fetch profiles via admin client to bypass RLS restrictions
-        const admin = createAdminClient()
         const otherUserIds = [...new Set((otherParts || []).map(p => p.user_id))]
         const { data: profileRows } = otherUserIds.length
             ? await admin
