@@ -120,30 +120,26 @@ export default function SidebarNav({
 
     return (
         <>
-            {/* Plan Status Strip (Top of Sidebar) */}
-            <div className="px-3 pt-3 pb-1 hidden lg:block">
+            {/* Compact Plan Status Row (Top of Sidebar) */}
+            <div className="px-3 pt-2.5 pb-2.5 mb-1 border-b border-border/60 hidden lg:block">
                 <Link
                     href={`/dashboard/gyms/${id}/settings/billing`}
-                    className="group block bg-muted/40 dark:bg-white/[0.03] hover:bg-muted/70 dark:hover:bg-white/[0.06] border border-border border-l-2 border-l-brand-red rounded-r-lg rounded-l-[2px] px-3 py-2.5 transition-colors"
+                    className="group flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-md bg-muted/30 dark:bg-white/[0.025] hover:bg-muted/60 dark:hover:bg-white/[0.06] border border-border/70 transition-colors"
                 >
-                    <div className="flex items-center justify-between gap-2">
-                        <span className="text-[11px] font-heading font-black uppercase tracking-wider text-foreground truncate">
+                    <div className="flex items-center gap-1.5 min-w-0 truncate">
+                        <span className="w-1.5 h-1.5 rounded-full bg-brand-red shrink-0" />
+                        <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-foreground shrink-0">
                             Plan {planConfig.name}
                         </span>
-                        <ChevronRight className="w-3.5 h-3.5 text-muted-foreground group-hover:text-brand-red group-hover:translate-x-0.5 transition-all shrink-0" />
-                    </div>
-                    <div className="flex items-center justify-between gap-2 mt-1">
-                        <span className="text-[10px] font-mono text-muted-foreground">
-                            {planConfig.maxMembers < Infinity
-                                ? `Hasta ${planConfig.maxMembers} ${isProfessional ? 'clientes' : 'socios'}`
-                                : (isProfessional ? 'Clientes ilimitados' : 'Socios ilimitados')}
+                        <span className="text-[10px] font-mono text-muted-foreground truncate">
+                            · {planConfig.id === 'free'
+                                ? 'Mejorar'
+                                : planConfig.maxMembers < Infinity
+                                    ? `${planConfig.maxMembers} ${isProfessional ? 'clientes' : 'socios'}`
+                                    : 'Ilimitado'}
                         </span>
-                        {planConfig.id === 'free' && (
-                            <span className="text-[10px] font-bold uppercase tracking-wider text-brand-red group-hover:underline">
-                                Mejorar
-                            </span>
-                        )}
                     </div>
+                    <ChevronRight className="w-3 h-3 text-muted-foreground/70 group-hover:text-brand-red group-hover:translate-x-0.5 transition-all shrink-0" />
                 </Link>
             </div>
 
