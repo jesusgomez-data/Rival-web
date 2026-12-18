@@ -586,10 +586,18 @@ export default function DashboardHome() {
         };
         window.addEventListener('profile-updated', handleProfileUpdate);
 
-        const hasSeenTour = localStorage.getItem("rival_dashboard_tour_seen");
-        if (!hasSeenTour) setShowTour(true);
+        const handleWelcomeShowcaseOpen = () => setShowTour(false);
+        window.addEventListener('rivalfit-welcome-showcase-open', handleWelcomeShowcaseOpen);
 
-        return () => window.removeEventListener('profile-updated', handleProfileUpdate);
+        const params = new URLSearchParams(window.location.search);
+        const hasWelcomeShowcaseParam = params.get("welcome") === "2026" || params.get("welcome") === "preview";
+        const hasSeenTour = localStorage.getItem("rival_dashboard_tour_seen");
+        if (!hasSeenTour && !hasWelcomeShowcaseParam) setShowTour(true);
+
+        return () => {
+            window.removeEventListener('profile-updated', handleProfileUpdate);
+            window.removeEventListener('rivalfit-welcome-showcase-open', handleWelcomeShowcaseOpen);
+        };
     }, [loadData]);
 
     // Memoized feed fetcher: reuses cached user, skips follows query on global tab

@@ -19,7 +19,8 @@ const MUSCLE_GROUPS = ['Pecho', 'Espalda', 'Piernas', 'Hombros', 'Brazos', 'Core
 interface Props { existingCheckin: any; onComplete?: (score: number) => void; }
 
 export default function DailyCheckinWidget({ existingCheckin, onComplete }: Props) {
-    const [isOpen, setIsOpen] = useState(!existingCheckin);
+    // Nunca abrir automáticamente como modal bloqueante: el usuario lo abre voluntariamente desde la tarjeta
+    const [isOpen, setIsOpen] = useState(false);
     const [step, setStep] = useState(0);
     const [isSaving, setIsSaving] = useState(false);
     const [done, setDone] = useState(!!existingCheckin);
@@ -59,33 +60,36 @@ export default function DailyCheckinWidget({ existingCheckin, onComplete }: Prop
 
     if (done && existingCheckin) {
         const score = existingCheckin.recovery_score || recoveryScore;
-        const sc = score >= 75 ? 'text-green-400' : score >= 50 ? 'text-yellow-400' : 'text-red-400';
+        const sc = score >= 75 ? 'text-emerald-600 dark:text-green-400' : score >= 50 ? 'text-amber-600 dark:text-yellow-400' : 'text-red-600 dark:text-red-400';
         return (
-            <div className="bg-black/40 border border-white/5 rounded-2xl p-3 flex items-center gap-3">
-                <div className={clsx("text-xl font-heading font-black w-10 h-10 rounded-xl bg-white/5 flex items-center justify-center shrink-0", sc)}>
+            <div className="bg-card border border-border rounded-2xl p-3 flex items-center gap-3">
+                <div className={clsx("text-xl font-heading font-black w-10 h-10 rounded-xl bg-muted flex items-center justify-center shrink-0 tabular-nums", sc)}>
                     {score}
                 </div>
                 <div className="min-w-0">
-                    <p className="text-[9px] text-gray-500 font-black uppercase tracking-widest leading-none mb-0.5">Recovery Score de Hoy</p>
-                    <p className={clsx("font-bold text-xs leading-tight", sc)}>{score >= 75 ? '🔥 Listo para destruir' : score >= 50 ? '✅ Entrena moderado' : '⚠️ Considera descansar'}</p>
+                    <p className="text-[9px] text-muted-foreground font-mono font-bold uppercase tracking-widest leading-none mb-0.5">Recovery Score de Hoy</p>
+                    <p className={clsx("font-bold text-xs leading-tight", sc)}>{score >= 75 ? 'Listo para darlo todo' : score >= 50 ? 'Entrena moderado' : 'Considera descansar'}</p>
                 </div>
-                <div className="ml-auto text-gray-600 text-[9px] font-bold uppercase shrink-0">Registrado ✓</div>
+                <div className="ml-auto text-muted-foreground text-[9px] font-mono font-bold uppercase shrink-0">Registrado ✓</div>
             </div>
         );
     }
 
     if (!isOpen) {
         return (
-            <button onClick={() => setIsOpen(true)}
-                className="w-full bg-black/40 border border-white/5 rounded-2xl p-3 flex items-center gap-3 hover:border-brand-red/30 transition-all group">
+            <button
+                type="button"
+                onClick={() => setIsOpen(true)}
+                className="w-full bg-card border border-border rounded-2xl p-3 flex items-center gap-3 hover:border-brand-red/40 transition-all group cursor-pointer"
+            >
                 <div className="w-8 h-8 rounded-xl bg-brand-red/10 border border-brand-red/20 flex items-center justify-center text-brand-red group-hover:bg-brand-red/20 transition-all shrink-0">
                     <Heart className="w-4 h-4" />
                 </div>
                 <div className="text-left min-w-0">
-                    <p className="font-bold text-white text-xs">Check-in Diario</p>
-                    <p className="text-[9px] text-gray-500 leading-tight">¿Cómo está tu cuerpo hoy? · 1 min</p>
+                    <p className="font-bold text-foreground text-xs">Check-in Diario</p>
+                    <p className="text-[10px] text-muted-foreground leading-tight">¿Cómo está tu cuerpo hoy? · Opcional</p>
                 </div>
-                <ChevronRight className="w-3.5 h-3.5 text-gray-600 ml-auto shrink-0" />
+                <ChevronRight className="w-3.5 h-3.5 text-muted-foreground ml-auto shrink-0" />
             </button>
         );
     }

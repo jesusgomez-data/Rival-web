@@ -36,26 +36,33 @@ export default function InstallAppPrompt() {
         setIsIOS(isIosDevice);
         setIsAndroid(isAndroidDevice);
 
+        // No interrumpir la primera visita mientras el usuario ve la bienvenida/tour
+        const hasCompletedFirstVisit = localStorage.getItem('rival_dashboard_tour_seen') === 'true';
+
         // Handler para el evento de instalación nativo (Solo Android/Chrome)
         const handleBeforeInstallPrompt = (e: Event) => {
             // Prevenir que Chrome muestre el prompt nativo automáticamente (queremos controlarlo)
             e.preventDefault();
             // Guardar el evento para dispararlo después
             setDeferredPrompt(e);
-            // Mostrar nuestro UI
-            setShowPrompt(true);
+            if (!hasCompletedFirstVisit) return;
+            const seenAt = localStorage.getItem('rival_install_prompt_seen');
+            const sevenDays = 7 * 24 * 60 * 60 * 1000;
+            if (!seenAt || Date.now() - Number(seenAt) > sevenDays) {
+                setShowPrompt(true);
+            }
         };
 
         window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
 
-        if (isIosDevice || isAndroidDevice) {
+        if ((isIosDevice || isAndroidDevice) && hasCompletedFirstVisit) {
             const seenAt = localStorage.getItem('rival_install_prompt_seen');
             const sevenDays = 7 * 24 * 60 * 60 * 1000;
             const expired = !seenAt || Date.now() - Number(seenAt) > sevenDays;
             if (expired) {
                 const timer = setTimeout(() => {
                     setShowPrompt(prev => prev || true);
-                }, 3000);
+                }, 4000);
                 return () => {
                     clearTimeout(timer);
                     window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);

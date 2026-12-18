@@ -12,8 +12,8 @@ interface WelcomeBackShowcaseProps {
 }
 
 const STORAGE_PREFIX = "rivalfit_relaunch_showcase_v1_";
-// Cualquier usuario creado antes de esta fecha se considera usuario que vuelve tras el relanzamiento
-const RELAUNCH_CUTOFF_MS = new Date("2026-12-20T00:00:00Z").getTime();
+// Solo usuarios registrados antes del relanzamiento (evita mostrar "Bienvenido de nuevo" a cuentas nuevas)
+const RELAUNCH_CUTOFF_MS = new Date("2026-12-14T00:00:00Z").getTime();
 
 const SLIDES = [
     {
@@ -82,6 +82,13 @@ export default function WelcomeBackShowcase({
         const isExistingUser = createdMs > 0 && createdMs < RELAUNCH_CUTOFF_MS;
 
         if (cameFromRelaunchEmail || isExistingUser) {
+            // Evita apilar el tour clásico debajo del showcase para usuarios que regresan
+            try {
+                localStorage.setItem("rival_dashboard_tour_seen", "true");
+            } catch {
+                // ignore storage errors
+            }
+            window.dispatchEvent(new CustomEvent("rivalfit-welcome-showcase-open"));
             const timer = setTimeout(() => {
                 setOpen(true);
             }, 650);
