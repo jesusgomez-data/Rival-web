@@ -38,6 +38,21 @@ export async function updateSession(request: NextRequest) {
         }
     )
 
+    // Next.js <Link> prefetches hit this middleware on hover/viewport.
+    // If an auth cookie already exists, skip the remote Supabase Auth roundtrip
+    // during prefetches (real navigations still verify via getUser()).
+    const isPrefetch =
+        request.headers.get('next-router-prefetch') === '1' ||
+        request.headers.get('purpose') === 'prefetch';
+    if (isPrefetch) {
+        const hasAuthCookie = request.cookies
+            .getAll()
+            .some((c) => c.name.includes('-auth-token'));
+        if (hasAuthCookie) {
+            return supabaseResponse;
+        }
+    }
+
     // Refresh session if needed
     const {
         data: { user },

@@ -390,13 +390,15 @@ export default function DashboardHome() {
         repostMap: {} as Record<string, any>,
     });
     const [refreshKey, setRefreshKey] = useState(0);
-    const [feedLimit, setFeedLimit] = useState(15);
+    const [feedLimit, setFeedLimit] = useState(10);
     const [feedLoading, setFeedLoading] = useState(true);
     // Cache the auth user to avoid repeated auth.getUser() calls across loadData + fetchFeed
     const currentUserRef = useRef<any>(null);
     // Cache follows & official IDs so fetchFeed doesn't re-fetch them
     const followedIdsRef = useRef<string[]>([]);
     const officialIdsRef = useRef<string[]>([]);
+    const followsLoadedRef = useRef(false);
+    const followsPromiseRef = useRef<Promise<{ followedIds: string[]; officialIds: string[] }> | null>(null);
     // Track when the page was hidden to detect long background intervals (black screen fix)
     const hiddenAtRef = useRef<number | null>(null);
 
@@ -455,6 +457,26 @@ export default function DashboardHome() {
             // Cache user for reuse in fetchFeed (avoids repeated auth.getUser() calls)
             currentUserRef.current = user;
 
+            // Start shared follows + official profiles lookup immediately so fetchFeed reuses it
+            const followsShared = Promise.all([
+                supabase.from('follows').select('following_id').eq('follower_id', user.id),
+                supabase.from('profiles').select('id').eq('is_official', true),
+            ]).then(([followsResult, officialResult]) => {
+                const followedIds = (followsResult.data?.map((f: { following_id: string }) => f.following_id) || []) as string[];
+                const officialIds = (officialResult.data?.map((p: any) => p.id) || []) as string[];
+                followedIdsRef.current = followedIds;
+                officialIdsRef.current = officialIds;
+                followsLoadedRef.current = true;
+                return { followedIds, officialIds };
+            });
+            followsPromiseRef.current = followsShared;
+
+            // Expose currentUser immediately so fetchFeed starts in parallel with profile fetch
+            setData((prev: any) => ({
+                ...prev,
+                currentUser: user,
+            }));
+
             // Fetch basic profile data (fast single query key lookup)
             const { data: profileData } = await supabase.from('profiles').select(PROFILE_PUBLIC_COLUMNS).eq('id', user.id).single();
 
@@ -480,20 +502,19 @@ export default function DashboardHome() {
                 setGymsLoading(false);
             }).catch(() => setGymsLoading(false));
 
-            // Fetch secondary data (counts, trending, official, missions, duels) in the background
+            // Fetch secondary data (counts, trending, missions, duels) in the background
             Promise.all([
                 membershipsPromise,
                 supabase.from('workouts').select('*', { count: 'exact', head: true }).eq('user_id', user.id),
                 supabase.from('class_results').select('*', { count: 'exact', head: true }).eq('user_id', user.id),
                 supabase.from('posts').select('*', { count: 'exact', head: true }).eq('user_id', user.id).in('media_type', ['wod', 'pr', 'class_result']),
-                supabase.from('follows').select('following_id').eq('follower_id', user.id),
+                followsShared,
                 supabase.from('profiles')
                     .select('id, username, full_name, avatar_url, level, is_official')
                     .neq('id', user.id)
                     .eq('is_official', false)
                     .order('xp_points', { ascending: false })
                     .limit(4),
-                supabase.from('profiles').select('id').eq('is_official', true),
                 getMissionsWithStreak(),
                 getMyDuels()
             ]).then(([
@@ -501,9 +522,8 @@ export default function DashboardHome() {
                 workoutsResult,
                 classesResult,
                 wodPostsResult,
-                followsResult,
+                followsData,
                 trendingResult,
-                officialResult,
                 missionsAndStreak,
                 duelsData
             ]) => {
@@ -513,15 +533,10 @@ export default function DashboardHome() {
                 const workouts = workoutsResult.count;
                 const classes = classesResult.count;
                 const wodPosts = wodPostsResult.count;
-                const myFollows = followsResult.data;
                 const trending = trendingResult.data;
-                const officialProfiles = officialResult.data;
 
-                const followedIds = new Set(myFollows?.map((f: { following_id: string }) => f.following_id) || []);
-                const followingCount = myFollows?.length || 0;
-                
-                followedIdsRef.current = Array.from(followedIds) as string[];
-                officialIdsRef.current = (officialProfiles?.map((p: any) => p.id) || []) as string[];
+                const followedIds = new Set(followsData.followedIds);
+                const followingCount = followsData.followedIds.length;
 
                 const sessionMission = missionsData?.find((m: any) => m.goal_type === 'sessions_count' || m.goal_type === 'workouts');
                 const weeklyProgress = {
@@ -627,15 +642,22 @@ export default function DashboardHome() {
             let followedIds = followedIdsRef.current;
             let officialIds = officialIdsRef.current;
 
-            if (followedIds.length === 0) {
-                const [{ data: myFollows }, { data: officialProfiles }] = await Promise.all([
-                    supabase.from('follows').select('following_id').eq('follower_id', user.id),
-                    supabase.from('profiles').select('id').eq('is_official', true),
-                ]);
-                followedIds = myFollows?.map((f: any) => f.following_id) || [];
-                officialIds = officialProfiles?.map((p: any) => p.id) || [];
-                followedIdsRef.current = followedIds;
-                officialIdsRef.current = officialIds;
+            if (!followsLoadedRef.current) {
+                if (followsPromiseRef.current) {
+                    const shared = await followsPromiseRef.current;
+                    followedIds = shared.followedIds;
+                    officialIds = shared.officialIds;
+                } else {
+                    const [{ data: myFollows }, { data: officialProfiles }] = await Promise.all([
+                        supabase.from('follows').select('following_id').eq('follower_id', user.id),
+                        supabase.from('profiles').select('id').eq('is_official', true),
+                    ]);
+                    followedIds = myFollows?.map((f: any) => f.following_id) || [];
+                    officialIds = officialProfiles?.map((p: any) => p.id) || [];
+                    followedIdsRef.current = followedIds;
+                    officialIdsRef.current = officialIds;
+                    followsLoadedRef.current = true;
+                }
             }
 
             const idsToFetch = Array.from(new Set([user.id, ...followedIds, ...officialIds])).filter(Boolean);
@@ -644,36 +666,37 @@ export default function DashboardHome() {
             const { data: posts, error } = await query;
             if (error) console.error("[fetchFeed] Query error:", error);
 
-            // Mis likes de estos posts: una sola consulta ligera
-            let myLikedIds = new Set<string>();
-            if (posts && posts.length > 0) {
-                const { data: myLikes } = await supabase
-                    .from('likes')
-                    .select('post_id')
-                    .eq('user_id', user.id)
-                    .in('post_id', posts.map((p: any) => p.id));
-                myLikedIds = new Set((myLikes || []).map((l: any) => l.post_id));
-            }
+            // Batch-fetch likes + repost originals in parallel (eliminates sequential roundtrip)
+            const repostIds = (posts || [])
+                .filter((p: any) => p.media_type === 'repost')
+                .map((p: any) => { try { return JSON.parse(p.media_url || '{}').originalPostId; } catch { return null; } })
+                .filter(Boolean);
+
+            const [myLikesRes, originalsRes] = await Promise.all([
+                posts && posts.length > 0
+                    ? supabase
+                          .from('likes')
+                          .select('post_id')
+                          .eq('user_id', user.id)
+                          .in('post_id', posts.map((p: any) => p.id))
+                    : Promise.resolve({ data: null }),
+                repostIds.length > 0
+                    ? supabase
+                          .from('posts')
+                          .select('id, caption, media_url, media_type, thumbnail_url, profiles:user_id(username, full_name, avatar_url, is_official)')
+                          .in('id', repostIds)
+                    : Promise.resolve({ data: null }),
+            ]);
+
+            const myLikedIds = new Set((myLikesRes.data || []).map((l: any) => l.post_id));
             const postsWithLikes = (posts || []).map((p: any) => ({
                 ...p,
                 likes_count: p.likes?.[0]?.count || 0,
                 has_liked: myLikedIds.has(p.id),
             }));
 
-            // Batch-fetch original posts for reposts — single query, avoids N+1
-            const repostIds = (posts || [])
-                .filter((p: any) => p.media_type === 'repost')
-                .map((p: any) => { try { return JSON.parse(p.media_url || '{}').originalPostId; } catch { return null; } })
-                .filter(Boolean);
-
             const repostMap: Record<string, any> = {};
-            if (repostIds.length > 0) {
-                const { data: originals } = await supabase
-                    .from('posts')
-                    .select('id, caption, media_url, media_type, profiles:user_id(username, full_name, avatar_url, is_official)')
-                    .in('id', repostIds);
-                for (const orig of (originals || [])) repostMap[orig.id] = orig;
-            }
+            for (const orig of (originalsRes.data || [])) repostMap[orig.id] = orig;
 
             setData((prev: any) => ({ ...prev, feedPosts: postsWithLikes, repostMap }));
         } catch (e) {
@@ -681,7 +704,7 @@ export default function DashboardHome() {
         } finally {
             setFeedLoading(false);
         }
-    }, [supabase, data.currentUser?.id]);
+    }, [supabase, data.currentUser?.id, feedLimit]);
 
     // Trigger feed fetch whenever the tab changes, a refresh is requested, or the user is ready
     useEffect(() => {
@@ -1046,8 +1069,7 @@ export default function DashboardHome() {
                                         <button
                                             type="button"
                                             onClick={() => {
-                                                setFeedLimit(prev => prev + 15);
-                                                setRefreshKey(k => k + 1);
+                                                setFeedLimit(prev => prev + 10);
                                             }}
                                             disabled={feedLoading}
                                             className="px-6 py-3 rounded-2xl bg-card border border-border hover:border-brand-red/40 text-xs font-black uppercase tracking-widest text-foreground transition-all disabled:opacity-50"

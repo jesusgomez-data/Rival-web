@@ -3,7 +3,6 @@
 import React, { useEffect, useState, useRef, useMemo, Fragment, Suspense } from "react";
 import * as Sentry from "@sentry/nextjs";
 import { createClient } from "@/utils/supabase/client";
-import { getUserProfile } from "./training/actions";
 import { getUnreadMessageCount } from "./messages/actions";
 import GlobalSearch from "./GlobalSearch";
 import {
@@ -236,39 +235,48 @@ function DashboardContent({ children }: { children: React.ReactNode }) {
                     Sentry.setUser({ id: user.id, email: user.email || undefined });
                 }
 
-                // Fetch database profile and unread messages in parallel
-                const [profileData, unreadCount] = await Promise.all([
-                    getUserProfile(),
+                // Fetch profile, unread messages, and center ownership/roles in ONE parallel batch
+                // (replaces sequential Server Action POST + secondary waterfall)
+                const [profileRes, unreadCount, ownedRes, rolesRes] = await Promise.all([
+                    user
+                        ? supabase
+                              .from('profiles')
+                              .select('id, username, full_name, avatar_url, level, account_type, created_at')
+                              .eq('id', user.id)
+                              .single()
+                              .then((r: any) => r.data)
+                        : Promise.resolve(null),
                     getUnreadMessageCount(),
+                    user
+                        ? supabase
+                              .from('organizations')
+                              .select('id')
+                              .eq('owner_id', user.id)
+                              .limit(1)
+                        : Promise.resolve({ data: null }),
+                    user
+                        ? supabase
+                              .from('center_roles')
+                              .select('organization_id')
+                              .eq('user_id', user.id)
+                              .in('role', ['owner', 'admin', 'head_coach', 'coach'])
+                              .limit(1)
+                        : Promise.resolve({ data: null }),
                 ]);
                 if (!isMounted) return;
 
+                const profileData = profileRes || null;
                 setProfile(profileData);
                 setUnreadMessages(unreadCount);
 
                 if (user) {
-                    const [ownedRes, rolesRes] = await Promise.all([
-                        supabase
-                            .from('organizations')
-                            .select('id')
-                            .eq('owner_id', user.id)
-                            .limit(1),
-                        supabase
-                            .from('center_roles')
-                            .select('organization_id')
-                            .eq('user_id', user.id)
-                            .in('role', ['owner', 'admin', 'head_coach', 'coach'])
-                            .limit(1)
-                    ]);
                     const orgId = ownedRes.data?.[0]?.id || rolesRes.data?.[0]?.organization_id || null;
-                    if (isMounted) {
-                        setIsBusinessUser(!!orgId);
-                        setBusinessOrgId(orgId);
-                        // Cuenta nativa de centro (creada via /center-signup) vs un
-                        // atleta normal que ademas gestiona un centro — solo la
-                        // primera pierde el menu de atleta.
-                        setIsBusinessOnly(profileData?.account_type === 'business');
-                    }
+                    setIsBusinessUser(!!orgId);
+                    setBusinessOrgId(orgId);
+                    // Cuenta nativa de centro (creada via /center-signup) vs un
+                    // atleta normal que ademas gestiona un centro — solo la
+                    // primera pierde el menu de atleta.
+                    setIsBusinessOnly(profileData?.account_type === 'business');
                 }
 
                 if (profileData && sessionData?.session && user) {
