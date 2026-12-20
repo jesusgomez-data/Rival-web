@@ -5,6 +5,7 @@ import { stripe } from "@/utils/stripe/config";
 import { resolveAthleteTierFromPriceId, resolveCenterPlanFromPriceId } from "@/lib/stripe-plans";
 import { createAdminClient } from "@/utils/supabase/admin";
 import { createNotification } from "@/lib/notifications-server";
+import { notifyCEOOfCenterPayment } from "@/lib/signup-notify";
 import { sendWelcomeEmail } from "@/app/dashboard/gyms/email-actions";
 
 const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
@@ -265,13 +266,26 @@ export async function POST(req: Request) {
                     }
 
                     // subscription_status pasa a 'active' para desbloquear el gate de prueba vencida
-                    const { error } = await supabase
+                    const { data: updatedOrg, error } = await supabase
                         .from("organizations")
                         .update({ plan: centerPlan, subscription_status: 'active' })
-                        .eq("id", organizationId);
+                        .eq("id", organizationId)
+                        .select("name")
+                        .single();
 
-                    if (error) console.error("Error updating organization plan:", error);
-                    else console.log(`Organization ${organizationId} upgraded to ${centerPlan}`);
+                    if (error) {
+                        console.error("Error updating organization plan:", error);
+                    } else {
+                        console.log(`Organization ${organizationId} upgraded to ${centerPlan}`);
+                        await notifyCEOOfCenterPayment({
+                            centerName: updatedOrg?.name || `Centro ${organizationId.slice(0, 6)}`,
+                            plan: centerPlan,
+                            amount: session.amount_total ? session.amount_total / 100 : 0,
+                            currency: session.currency || 'eur',
+                            organizationId,
+                            kind: 'upgrade',
+                        });
+                    }
                 } else {
                     // ATHLETE UPGRADE
                     const tier = resolveAthleteTierFromPriceId(priceId);
@@ -521,6 +535,31 @@ export async function POST(req: Request) {
                     if (invLogError) console.error('Error logging subscription payment:', invLogError);
 
                     console.log(`Membership renewed for member ${member.id} until ${newEndDate}`);
+                } else if (invoice.billing_reason === 'subscription_cycle' && (invoice.amount_paid || 0) > 0) {
+                    // Renovación recurrente de suscripción SaaS de un Centro → notificar a Rival Command
+                    try {
+                        const sub = await stripe.subscriptions.retrieve(subscriptionId);
+                        const orgId = sub.metadata?.organizationId;
+                        const subPriceId = sub.items?.data?.[0]?.price?.id;
+                        const centerPlan = resolveCenterPlanFromPriceId(subPriceId);
+                        if (orgId && centerPlan) {
+                            const { data: org } = await supabase
+                                .from('organizations')
+                                .select('name')
+                                .eq('id', orgId)
+                                .single();
+                            await notifyCEOOfCenterPayment({
+                                centerName: org?.name || `Centro ${orgId.slice(0, 6)}`,
+                                plan: centerPlan,
+                                amount: invoice.amount_paid / 100,
+                                currency: invoice.currency || 'eur',
+                                organizationId: orgId,
+                                kind: 'renewal',
+                            });
+                        }
+                    } catch (e) {
+                        console.error('[stripe webhook] Error notifying CEO of center renewal:', e);
+                    }
                 }
             }
             break;

@@ -200,3 +200,53 @@ export async function notifyCEOOfNewCenter(params: {
         console.error('[notifyCEOOfNewCenter] error:', e)
     }
 }
+
+export async function notifyCEOOfCenterPayment(params: {
+    centerName: string
+    plan: string
+    amount: number
+    currency?: string | null
+    organizationId?: string | null
+    kind?: 'upgrade' | 'renewal'
+}) {
+    try {
+        const cur = (params.currency || 'eur').toUpperCase()
+        const symbol = cur === 'EUR' ? '€' : cur === 'USD' ? '$' : `${cur} `
+        const amountFormatted = `${symbol}${Number(params.amount || 0).toFixed(2)}`
+        const planLabel = (params.plan || 'pro').toUpperCase()
+        const isRenewal = params.kind === 'renewal'
+        const title = isRenewal ? 'Renovación de centro pagada' : 'Nuevo pago de centro recibido'
+        const content = `${params.centerName} pagó ${amountFormatted} · Plan ${planLabel}${isRenewal ? ' (renovación)' : ''}.`
+
+        const recipientIds = await getAdminRecipientUserIds()
+
+        await Promise.all(
+            recipientIds.map((userId) =>
+                createNotification({
+                    userId,
+                    type: 'center_payment',
+                    title,
+                    content,
+                    link: '/dashboard/admin',
+                })
+            )
+        )
+
+        await sendCEOAlertEmail({
+            subject: `${isRenewal ? 'Renovación' : 'Pago recibido'}: ${params.centerName} (${amountFormatted})`,
+            eyebrow: 'INGRESO B2B · RIVAL COMMAND',
+            headline: `${params.centerName} ha completado un pago de ${amountFormatted}`,
+            rows: [
+                { label: 'Centro', value: params.centerName },
+                { label: 'Plan', value: planLabel },
+                { label: 'Importe', value: amountFormatted },
+                { label: 'Concepto', value: isRenewal ? 'Renovación de suscripción' : 'Alta / Upgrade de plan' },
+                { label: 'Fecha', value: new Date().toLocaleString('es-ES', { timeZone: 'Europe/Madrid' }) },
+            ],
+            ctaLabel: 'Ver ingresos en Rival Command →',
+            ctaUrl: `${APP_URL}/dashboard/admin`,
+        })
+    } catch (e) {
+        console.error('[notifyCEOOfCenterPayment] error:', e)
+    }
+}

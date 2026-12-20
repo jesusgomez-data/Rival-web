@@ -34,6 +34,8 @@ import {
     Wallet,
     ChevronDown,
     Image as ImageIcon,
+    Bell,
+    Check,
 } from 'lucide-react';
 import {
     getCEOCommandSnapshot,
@@ -103,6 +105,19 @@ export default function AdminDashboard() {
     const [searchQuery, setSearchQuery] = useState('');
     const [filterPlan, setFilterPlan] = useState('all');
     const [showExportMenu, setShowExportMenu] = useState(false);
+
+    // Executive Notifications (center signups, center payments, athlete signups)
+    const [ceoNotifs, setCeoNotifs] = useState<Array<{
+        id: string;
+        type: string;
+        title: string;
+        content: string;
+        is_read: boolean;
+        created_at: string;
+    }>>([]);
+    const [showNotifMenu, setShowNotifMenu] = useState(false);
+    const [notifFilter, setNotifFilter] = useState<'all' | 'payments' | 'centers' | 'athletes'>('all');
+    const [adminUserId, setAdminUserId] = useState<string | null>(null);
 
     // AI Team inline prompt handoff
     const [agentPromptHandoff, setAgentPromptHandoff] = useState<{
@@ -197,16 +212,41 @@ export default function AdminDashboard() {
                     return;
                 }
 
-                await refreshData(false);
+                setAdminUserId(user.id);
+
+                // Cargar notificaciones ejecutivas del CEO (pagos de centros, altas de centros y atletas)
+                const loadCeoNotifs = async () => {
+                    const { data: rows } = await supabase
+                        .from('notifications')
+                        .select('id, type, title, content, is_read, created_at')
+                        .eq('user_id', user.id)
+                        .in('type', ['center_payment', 'new_center', 'new_signup'])
+                        .order('created_at', { ascending: false })
+                        .limit(30);
+                    if (rows) setCeoNotifs(rows);
+                };
+
+                await Promise.all([refreshData(false), loadCeoNotifs()]);
                 logVisit('/admin', navigator.userAgent).catch(() => {});
 
-                // Escucha en tiempo real de nuevas altas (atletas y centros) mientras Rival Command está abierto
+                // Escucha en tiempo real de altas y pagos mientras Rival Command está abierto
                 const channel = supabase
                     .channel(`notifications-live-${user.id}`)
                     .on('broadcast', { event: 'new_notification' }, (payload: any) => {
                         const row = payload?.payload;
-                        if (row?.type === 'new_signup' || row?.type === 'new_center') {
-                            showToast(row.content || row.title || 'Nueva alta registrada en RivalFit');
+                        if (row?.type === 'new_signup' || row?.type === 'new_center' || row?.type === 'center_payment') {
+                            setCeoNotifs((prev) => [
+                                {
+                                    id: row.id || `live-${Date.now()}`,
+                                    type: row.type,
+                                    title: row.title || 'Nueva alerta en RivalFit',
+                                    content: row.content || '',
+                                    is_read: false,
+                                    created_at: row.created_at || new Date().toISOString(),
+                                },
+                                ...prev.filter((n) => n.id !== row.id),
+                            ].slice(0, 30));
+                            showToast(row.content || row.title || 'Nueva actividad registrada en RivalFit');
                             refreshData(false);
                         }
                     })
@@ -229,6 +269,53 @@ export default function AdminDashboard() {
             if (cleanup) cleanup();
         };
     }, [refreshData, showToast]);
+
+    const unreadCeoNotifs = ceoNotifs.filter((n) => !n.is_read).length;
+
+    const filteredCeoNotifs = ceoNotifs.filter((n) => {
+        if (notifFilter === 'payments') return n.type === 'center_payment';
+        if (notifFilter === 'centers') return n.type === 'new_center';
+        if (notifFilter === 'athletes') return n.type === 'new_signup';
+        return true;
+    });
+
+    const handleMarkAllNotifsRead = async () => {
+        if (!adminUserId || unreadCeoNotifs === 0) return;
+        setCeoNotifs((prev) => prev.map((n) => ({ ...n, is_read: true })));
+        const supabase = createClient();
+        await supabase
+            .from('notifications')
+            .update({ is_read: true })
+            .eq('user_id', adminUserId)
+            .in('type', ['center_payment', 'new_center', 'new_signup'])
+            .eq('is_read', false);
+    };
+
+    const handleClickCeoNotif = async (notif: { id: string; type: string; is_read: boolean }) => {
+        setShowNotifMenu(false);
+        if (!notif.is_read) {
+            setCeoNotifs((prev) => prev.map((n) => (n.id === notif.id ? { ...n, is_read: true } : n)));
+            if (!notif.id.startsWith('live-')) {
+                const supabase = createClient();
+                supabase.from('notifications').update({ is_read: true }).eq('id', notif.id).then(() => {});
+            }
+        }
+        if (notif.type === 'new_center' || notif.type === 'center_payment') {
+            setActiveTab('centers');
+        } else if (notif.type === 'new_signup') {
+            setActiveTab('users');
+        }
+    };
+
+    const formatRelativeTime = (iso: string) => {
+        const diffMin = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 60000));
+        if (diffMin < 1) return 'ahora';
+        if (diffMin < 60) return `hace ${diffMin}m`;
+        const diffH = Math.floor(diffMin / 60);
+        if (diffH < 24) return `hace ${diffH}h`;
+        const diffD = Math.floor(diffH / 24);
+        return `hace ${diffD}d`;
+    };
 
     const handleExportCSV = async (type: 'users' | 'centers' | 'workouts') => {
         setShowExportMenu(false);
@@ -360,6 +447,144 @@ export default function AdminDashboard() {
                     </div>
 
                     <div className="flex items-center gap-2 flex-wrap">
+                        {/* Executive Notifications Bell */}
+                        <div className="relative">
+                            <button
+                                type="button"
+                                onClick={() => setShowNotifMenu((v) => !v)}
+                                className="relative inline-flex items-center justify-center p-2 rounded-lg bg-muted/60 hover:bg-muted border border-border text-foreground transition-colors cursor-pointer"
+                                title="Alertas de centros y pagos"
+                                aria-label="Notificaciones de Rival Command"
+                            >
+                                <Bell className="w-4 h-4" />
+                                {unreadCeoNotifs > 0 && (
+                                    <span
+                                        style={{ color: '#ffffff' }}
+                                        className="dark-section absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-brand-red text-white text-[9px] font-mono font-bold flex items-center justify-center leading-none tabular-nums"
+                                    >
+                                        {unreadCeoNotifs > 99 ? '99+' : unreadCeoNotifs}
+                                    </span>
+                                )}
+                            </button>
+
+                            {showNotifMenu && (
+                                <>
+                                    <div className="fixed inset-0 z-40" onClick={() => setShowNotifMenu(false)} />
+                                    <div className="absolute right-0 mt-1.5 w-80 sm:w-96 rounded-xl bg-card border border-border shadow-2xl z-50 overflow-hidden">
+                                        <div className="px-4 py-3 border-b border-border flex items-center justify-between gap-2">
+                                            <div className="flex items-center gap-2">
+                                                <span className="text-[11px] font-mono font-bold uppercase tracking-widest text-foreground">
+                                                    Alertas CEO
+                                                </span>
+                                                {unreadCeoNotifs > 0 && (
+                                                    <span className="text-[10px] font-mono font-bold text-brand-red tabular-nums">
+                                                        {unreadCeoNotifs} nuevas
+                                                    </span>
+                                                )}
+                                            </div>
+                                            {unreadCeoNotifs > 0 && (
+                                                <button
+                                                    type="button"
+                                                    onClick={handleMarkAllNotifsRead}
+                                                    className="inline-flex items-center gap-1 text-[10px] font-mono font-bold uppercase tracking-wider text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+                                                >
+                                                    <Check className="w-3 h-3" />
+                                                    Marcar leídas
+                                                </button>
+                                            )}
+                                        </div>
+
+                                        {/* Filter bar */}
+                                        <div className="px-3 py-2 border-b border-border flex items-center gap-1 bg-muted/25">
+                                            {([
+                                                { id: 'all', label: 'Todas' },
+                                                { id: 'payments', label: 'Pagos' },
+                                                { id: 'centers', label: 'Centros' },
+                                                { id: 'athletes', label: 'Atletas' },
+                                            ] as const).map((tab) => (
+                                                <button
+                                                    key={tab.id}
+                                                    type="button"
+                                                    onClick={() => setNotifFilter(tab.id)}
+                                                    style={notifFilter === tab.id ? { color: '#ffffff' } : undefined}
+                                                    className={cn(
+                                                        'px-2.5 py-1 rounded-md text-[10px] font-mono font-bold uppercase tracking-wider transition-colors cursor-pointer',
+                                                        notifFilter === tab.id
+                                                            ? 'dark-section bg-brand-red text-white'
+                                                            : 'text-muted-foreground hover:text-foreground hover:bg-muted'
+                                                    )}
+                                                >
+                                                    {tab.label}
+                                                </button>
+                                            ))}
+                                        </div>
+
+                                        {/* Notifications list */}
+                                        <div className="max-h-80 overflow-y-auto divide-y divide-border">
+                                            {filteredCeoNotifs.length === 0 ? (
+                                                <div className="px-4 py-8 text-center">
+                                                    <p className="text-xs font-medium text-muted-foreground">
+                                                        Sin alertas recientes en esta categoría.
+                                                    </p>
+                                                </div>
+                                            ) : (
+                                                filteredCeoNotifs.map((n) => {
+                                                    const isPayment = n.type === 'center_payment';
+                                                    const isCenter = n.type === 'new_center';
+                                                    return (
+                                                        <button
+                                                            key={n.id}
+                                                            type="button"
+                                                            onClick={() => handleClickCeoNotif(n)}
+                                                            className={cn(
+                                                                'w-full text-left px-4 py-3 hover:bg-muted/60 transition-colors flex items-start gap-3 cursor-pointer',
+                                                                !n.is_read && 'bg-brand-red/[0.04]'
+                                                            )}
+                                                        >
+                                                            <div
+                                                                className={cn(
+                                                                    'w-8 h-8 rounded-lg border flex items-center justify-center shrink-0 mt-0.5',
+                                                                    isPayment
+                                                                        ? 'bg-emerald-500/10 border-emerald-500/25 text-emerald-500'
+                                                                        : isCenter
+                                                                            ? 'bg-brand-red/10 border-brand-red/25 text-brand-red'
+                                                                            : 'bg-muted border-border text-muted-foreground'
+                                                                )}
+                                                            >
+                                                                {isPayment ? (
+                                                                    <CreditCard className="w-4 h-4" />
+                                                                ) : isCenter ? (
+                                                                    <Building2 className="w-4 h-4" />
+                                                                ) : (
+                                                                    <Users className="w-4 h-4" />
+                                                                )}
+                                                            </div>
+                                                            <div className="min-w-0 flex-1">
+                                                                <div className="flex items-center justify-between gap-2">
+                                                                    <p className="text-xs font-bold text-foreground truncate">
+                                                                        {n.title}
+                                                                    </p>
+                                                                    <span className="text-[10px] font-mono text-muted-foreground shrink-0">
+                                                                        {formatRelativeTime(n.created_at)}
+                                                                    </span>
+                                                                </div>
+                                                                <p className="text-[11px] text-muted-foreground mt-0.5 leading-snug">
+                                                                    {n.content}
+                                                                </p>
+                                                            </div>
+                                                            {!n.is_read && (
+                                                                <span className="w-2 h-2 rounded-full bg-brand-red shrink-0 mt-2" />
+                                                            )}
+                                                        </button>
+                                                    );
+                                                })
+                                            )}
+                                        </div>
+                                    </div>
+                                </>
+                            )}
+                        </div>
+
                         <button
                             type="button"
                             onClick={() => refreshData(true)}
