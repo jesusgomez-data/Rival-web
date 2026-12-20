@@ -11,9 +11,14 @@ import {
     ChevronUp,
     Edit2,
     Activity,
-    MapPin
+    MapPin,
+    Calendar,
+    Check,
+    CheckCircle2,
+    Loader2
 } from "lucide-react";
 import { fetchWodCompletion } from "@/lib/wod-completion-cache";
+import { scheduleWorkout } from "@/app/dashboard/training/actions";
 import { useState, useEffect, useCallback, memo } from "react";
 import { WodBlock, WodFormat, WodSummary, ExerciseEntry, WorkoutCategory } from "../training/WodCreator";
 import { cn } from "@/lib/utils";
@@ -98,6 +103,37 @@ function WodCard({ data, userName, publishDate, postId, completionsCount = 0, ha
     const [hasCompleted, setHasCompleted] = useState(initialHasCompleted);
     const [, setIsLoadingStatus] = useState(false);
     const [userCompletion, setUserCompletion] = useState<any>(null);
+    const [showScheduleBar, setShowScheduleBar] = useState(false);
+    const [scheduleDate, setScheduleDate] = useState(() => new Date().toISOString().split('T')[0]);
+    const [isScheduling, setIsScheduling] = useState(false);
+    const [scheduledOk, setScheduledOk] = useState(false);
+
+    const handleSaveToAgenda = async (targetDate: string) => {
+        if (!targetDate || isScheduling) return;
+        setIsScheduling(true);
+        try {
+            const flatExercises = (data.blocks || []).flatMap((b) =>
+                (b.exercises || [])
+                    .filter((ex: any) => ex?.name && !/^(into|then|despu[eé]s|buy-?in|cash-?out|---):?$/i.test(String(ex.name).trim()))
+                    .map((ex: any) => ({
+                        name: String(ex.name).trim(),
+                        sets: String(ex.detail || ex.value || '1'),
+                        reps: String(ex.reps || ''),
+                    }))
+            );
+            const res = await scheduleWorkout({
+                title: data.title || 'Entrenamiento del Feed',
+                date: targetDate,
+                exercises: flatExercises,
+            });
+            if (res && 'success' in res && res.success) {
+                setScheduledOk(true);
+                setShowScheduleBar(false);
+            }
+        } finally {
+            setIsScheduling(false);
+        }
+    };
 
     const originalWodPostId = (data as any).original_wod_post_id;
 
@@ -716,6 +752,20 @@ function WodCard({ data, userName, publishDate, postId, completionsCount = 0, ha
                                                 // haya usado para publicar este WOD.
                                                 const weightText = ex.detail || ex.value;
                                                 const weightUnit = ex.unit || ex.weightUnit || '';
+                                                const cleanName = String(ex.name || '').trim();
+                                                const isSectionDivider = !ex.reps && !weightText && /^(into|then|despu[eé]s|luego|buy-?in|cash-?out|rest|descanso|---):?$/i.test(cleanName);
+
+                                                if (isSectionDivider) {
+                                                    return (
+                                                        <div key={ex.id} className="py-2 flex items-center gap-2.5">
+                                                            <span className="text-[9px] font-mono font-bold uppercase tracking-[0.22em] text-brand-red/85 shrink-0">
+                                                                {cleanName.replace(/:$/, '')}
+                                                            </span>
+                                                            <div className="h-px flex-1 bg-white/10" />
+                                                        </div>
+                                                    );
+                                                }
+
                                                 return (
                                                 <div key={ex.id} className="py-2.5 first:pt-2 last:pb-0 space-y-1">
                                                     <div className="flex flex-col gap-1">
@@ -767,114 +817,197 @@ function WodCard({ data, userName, publishDate, postId, completionsCount = 0, ha
                 </div>
 
                 {/* Workout Summary Section */}
-                {data.summary && (
-                    <div className="mt-5 pt-5 border-t border-white/10 space-y-4">
-                        {/* Row 1: Score + Compact Metadata */}
-                        <div className="flex flex-wrap items-center justify-between gap-3">
-                            <div className="flex items-center gap-3 min-w-0">
-                                <div className="p-2.5 bg-brand-red/10 border border-brand-red/20 rounded-xl shrink-0">
-                                    <Trophy className="w-4 h-4 text-brand-red" />
-                                </div>
-                                <div className="min-w-0">
-                                    <p className="text-[9px] font-mono font-bold text-gray-500 uppercase tracking-[0.18em]">PUNTUACIÓN FINAL</p>
-                                    <h4 className="text-base sm:text-lg font-heading font-black italic uppercase tracking-tight text-white leading-tight truncate">
-                                        {data.summary.scoreType === 'NONE' ? 'FINALIZADO' : (() => {
-                                            if (userCompletion) {
-                                                const type = userCompletion.completion_type;
-                                                if (type === 'time' && userCompletion.completion_time_seconds) {
-                                                    const mins = Math.floor(userCompletion.completion_time_seconds / 60);
-                                                    const secs = userCompletion.completion_time_seconds % 60;
-                                                    return `${mins}:${String(secs).padStart(2, '0')}`;
-                                                } else if (type === 'rounds' && userCompletion.rounds_completed !== null && userCompletion.rounds_completed !== undefined) {
-                                                    return `${userCompletion.rounds_completed} Rds`;
-                                                } else if (type === 'reps' && userCompletion.total_reps !== null && userCompletion.total_reps !== undefined) {
-                                                    return `${userCompletion.total_reps} Reps`;
-                                                } else if (type === 'weight' && userCompletion.weight_kg !== null && userCompletion.weight_kg !== undefined) {
-                                                    return `${userCompletion.weight_kg} kg`;
-                                                } else if (userCompletion.score !== null && userCompletion.score !== undefined) {
-                                                    return `${userCompletion.score}`;
-                                                }
-                                            }
-                                            const label = data.summary?.scoreLabel;
-                                            return (label && label !== "Tiempo total o Rondas/Reps completadas") ? label : 'PENDIENTE';
-                                        })()}
-                                    </h4>
-                                </div>
-                            </div>
+                {data.summary && (() => {
+                    const isFreeSession = data.summary.scoreType === 'NONE';
+                    const showRankingBtn = !isFreeSession || completionsCount > 0;
+                    const todayIso = new Date().toISOString().split('T')[0];
+                    const tomorrowIso = new Date(Date.now() + 86400000).toISOString().split('T')[0];
 
-                            <div className="bg-white/[0.03] border border-white/10 rounded-xl px-3.5 py-2 flex items-center gap-4 shrink-0">
-                                <div className="flex flex-col">
-                                    <span className="text-[8px] font-mono font-bold text-gray-500 uppercase tracking-widest">TIPO</span>
-                                    <span className="text-[11px] font-mono font-bold text-brand-red uppercase tracking-wider">
-                                        {data.summary.scoreType === 'NONE' ? 'LIBRE' : data.summary.scoreType}
-                                    </span>
-                                </div>
-                                <div className="w-px h-6 bg-white/10" />
-                                <div className="flex flex-col">
-                                    <span className="text-[8px] font-mono font-bold text-gray-500 uppercase tracking-widest">TIEMPO</span>
-                                    <span className="text-[11px] font-mono font-bold text-white tabular-nums">{data.summary.totalTime}</span>
-                                </div>
-                            </div>
-                        </div>
+                    const formattedScore = (() => {
+                        if (userCompletion) {
+                            const type = userCompletion.completion_type;
+                            if (type === 'time' && userCompletion.completion_time_seconds) {
+                                const mins = Math.floor(userCompletion.completion_time_seconds / 60);
+                                const secs = userCompletion.completion_time_seconds % 60;
+                                return `${mins}:${String(secs).padStart(2, '0')}`;
+                            } else if (type === 'rounds' && userCompletion.rounds_completed !== null && userCompletion.rounds_completed !== undefined) {
+                                return `${userCompletion.rounds_completed} Rds`;
+                            } else if (type === 'reps' && userCompletion.total_reps !== null && userCompletion.total_reps !== undefined) {
+                                return `${userCompletion.total_reps} Reps`;
+                            } else if (type === 'weight' && userCompletion.weight_kg !== null && userCompletion.weight_kg !== undefined) {
+                                return `${userCompletion.weight_kg} kg`;
+                            } else if (userCompletion.score !== null && userCompletion.score !== undefined) {
+                                return `${userCompletion.score}`;
+                            }
+                            return 'COMPLETADO';
+                        }
+                        if (isFreeSession) return hasCompleted ? 'COMPLETADO' : 'SESIÓN LIBRE';
+                        const label = data.summary?.scoreLabel;
+                        return (label && label !== "Tiempo total o Rondas/Reps completadas") ? label : 'SIN MARCA';
+                    })();
 
-                        {/* Row 2: Compact, balanced action buttons that always fit inside the card */}
-                        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                            {postId && (
-                                <button
-                                    type="button"
-                                    onClick={() => setShowWODTracker(true)}
-                                    style={!hasCompleted ? { color: '#ffffff' } : undefined}
-                                    className={cn(
-                                        "col-span-2 sm:col-span-1 border rounded-xl px-3 py-2.5 flex items-center justify-center gap-1.5 transition-all active:scale-95 cursor-pointer",
+                    return (
+                        <div className="mt-5 pt-4 border-t border-white/10 space-y-3.5">
+                            {/* Row 1: Editorial Status + Compact Metadata */}
+                            <div className="flex flex-wrap items-center justify-between gap-3">
+                                <div className="flex items-center gap-2.5 min-w-0">
+                                    <div className={cn(
+                                        "p-2 rounded-xl border shrink-0",
                                         hasCompleted
-                                            ? "bg-white/5 border-green-500/50 hover:bg-green-500/10"
-                                            : "dark-section bg-brand-red hover:bg-red-600 border-brand-red text-white keep-white"
-                                    )}
-                                >
-                                    <Edit2 className={cn("w-3.5 h-3.5 shrink-0", hasCompleted ? "text-green-500" : "text-white")} />
-                                    <span className={cn("text-[9px] font-mono font-bold uppercase tracking-wider truncate", hasCompleted ? "text-gray-300" : "text-white")}>
-                                        {hasCompleted ? 'Editar resultado' : 'Registrar'}
-                                    </span>
-                                </button>
-                            )}
+                                            ? "bg-emerald-500/10 border-emerald-500/25 text-emerald-500"
+                                            : "bg-brand-red/10 border-brand-red/20 text-brand-red"
+                                    )}>
+                                        {hasCompleted ? (
+                                            <CheckCircle2 className="w-4 h-4" />
+                                        ) : isFreeSession ? (
+                                            <Activity className="w-4 h-4" />
+                                        ) : (
+                                            <Trophy className="w-4 h-4" />
+                                        )}
+                                    </div>
+                                    <div className="min-w-0">
+                                        <p className="text-[9px] font-mono font-bold text-gray-500 uppercase tracking-[0.18em]">
+                                            {hasCompleted ? 'TU REGISTRO' : isFreeSession ? 'MODO DE SESIÓN' : 'PUNTUACIÓN'}
+                                        </p>
+                                        <h4 className="text-sm sm:text-base font-heading font-black italic uppercase tracking-tight text-white leading-tight truncate">
+                                            {formattedScore}
+                                        </h4>
+                                    </div>
+                                </div>
 
-                            {postId && (
+                                <div className="bg-white/[0.03] border border-white/10 rounded-xl px-3 py-1.5 flex items-center gap-3.5 shrink-0">
+                                    {!isFreeSession && (
+                                        <>
+                                            <div className="flex flex-col">
+                                                <span className="text-[8px] font-mono font-bold text-gray-500 uppercase tracking-widest">TIPO</span>
+                                                <span className="text-[11px] font-mono font-bold text-brand-red uppercase tracking-wider">
+                                                    {data.summary.scoreType}
+                                                </span>
+                                            </div>
+                                            {data.summary.totalTime && <div className="w-px h-5 bg-white/10" />}
+                                        </>
+                                    )}
+                                    {data.summary.totalTime && (
+                                        <div className="flex flex-col">
+                                            <span className="text-[8px] font-mono font-bold text-gray-500 uppercase tracking-widest">DURACIÓN</span>
+                                            <span className="text-[11px] font-mono font-bold text-white tabular-nums">{data.summary.totalTime}</span>
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+
+                            {/* Row 2: Logical, zero-redundancy action bar */}
+                            <div className={cn(
+                                "grid gap-2",
+                                postId && showRankingBtn
+                                    ? "grid-cols-2 sm:grid-cols-3"
+                                    : postId
+                                        ? "grid-cols-2"
+                                        : "grid-cols-1"
+                            )}>
+                                {postId && (
+                                    <button
+                                        type="button"
+                                        onClick={() => setShowWODTracker(true)}
+                                        style={!hasCompleted ? { color: '#ffffff' } : undefined}
+                                        className={cn(
+                                            showRankingBtn && "col-span-2 sm:col-span-1",
+                                            "border rounded-xl px-3.5 py-2.5 flex items-center justify-center gap-1.5 transition-all active:scale-95 cursor-pointer",
+                                            hasCompleted
+                                                ? "bg-emerald-500/10 border-emerald-500/35 hover:bg-emerald-500/15"
+                                                : "dark-section bg-brand-red hover:bg-red-600 border-brand-red text-white keep-white"
+                                        )}
+                                    >
+                                        <Edit2 className={cn("w-3.5 h-3.5 shrink-0", hasCompleted ? "text-emerald-500" : "text-white")} />
+                                        <span className={cn("text-[10px] font-mono font-bold uppercase tracking-wider truncate", hasCompleted ? "text-emerald-400" : "text-white")}>
+                                            {hasCompleted ? 'Editar marca' : 'Registrar marca'}
+                                        </span>
+                                    </button>
+                                )}
+
                                 <button
                                     type="button"
-                                    onClick={() => {
-                                        window.dispatchEvent(new CustomEvent('repost-wod', {
-                                            detail: {
-                                                ...data,
-                                                post_type: 'wod',
-                                                postId: (data as any).original_wod_post_id || postId
-                                            }
-                                        }));
-                                    }}
-                                    className="bg-white/5 hover:bg-white/10 border border-white/10 rounded-xl px-3 py-2.5 flex items-center justify-center gap-1.5 transition-all active:scale-95 group/repost cursor-pointer"
-                                    title="Repostear en mi muro"
+                                    disabled={isScheduling}
+                                    onClick={() => !scheduledOk && setShowScheduleBar((prev) => !prev)}
+                                    className={cn(
+                                        "border rounded-xl px-3.5 py-2.5 flex items-center justify-center gap-1.5 transition-all active:scale-95 cursor-pointer",
+                                        scheduledOk
+                                            ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-400"
+                                            : showScheduleBar
+                                                ? "bg-white/10 border-brand-red/50 text-white"
+                                                : "bg-white/[0.04] hover:bg-white/10 border-white/10 text-gray-200"
+                                    )}
+                                    title="Guardar este entrenamiento en tu Agenda"
                                 >
-                                    <Repeat className="w-3.5 h-3.5 text-brand-red shrink-0 group-hover/repost:rotate-180 transition-transform duration-500" />
-                                    <span className="text-[9px] font-mono font-bold text-gray-300 uppercase tracking-wider truncate">Repostear</span>
+                                    {scheduledOk ? (
+                                        <Check className="w-3.5 h-3.5 shrink-0 text-emerald-400" />
+                                    ) : (
+                                        <Calendar className="w-3.5 h-3.5 shrink-0 text-brand-red" />
+                                    )}
+                                    <span className="text-[10px] font-mono font-bold uppercase tracking-wider truncate">
+                                        {scheduledOk ? 'Agendado' : 'Agendar'}
+                                    </span>
                                 </button>
-                            )}
 
-                            <button
-                                type="button"
-                                onClick={() => {
-                                    if (postId) {
-                                        setShowWODLeaderboard(true);
-                                    } else {
-                                        alert("La funcionalidad de ranking requiere un ID de publicación válido.");
-                                    }
-                                }}
-                                className="bg-brand-red/10 hover:bg-brand-red/20 border border-brand-red/20 rounded-xl px-3 py-2.5 flex items-center justify-center gap-1.5 transition-all active:scale-95 cursor-pointer"
-                            >
-                                <Trophy className="w-3.5 h-3.5 text-brand-red shrink-0" />
-                                <span className="text-[9px] font-mono font-bold text-white uppercase tracking-wider truncate">Ver ranking</span>
-                            </button>
+                                {showRankingBtn && (
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            if (postId) setShowWODLeaderboard(true);
+                                        }}
+                                        className="bg-white/[0.04] hover:bg-white/10 border border-white/10 rounded-xl px-3.5 py-2.5 flex items-center justify-center gap-1.5 transition-all active:scale-95 cursor-pointer"
+                                    >
+                                        <Trophy className="w-3.5 h-3.5 text-brand-red shrink-0" />
+                                        <span className="text-[10px] font-mono font-bold text-gray-200 uppercase tracking-wider truncate">
+                                            {completionsCount > 0 ? `Ranking · ${completionsCount}` : 'Ranking'}
+                                        </span>
+                                    </button>
+                                )}
+                            </div>
+
+                            {/* Inline quick date picker when Agendar is clicked */}
+                            {showScheduleBar && !scheduledOk && (
+                                <div className="rounded-xl bg-white/[0.03] border border-white/10 p-3 flex flex-wrap items-center justify-between gap-2">
+                                    <div className="flex items-center gap-1.5 flex-wrap">
+                                        <button
+                                            type="button"
+                                            disabled={isScheduling}
+                                            onClick={() => handleSaveToAgenda(todayIso)}
+                                            className="px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[10px] font-mono font-bold uppercase tracking-wider text-gray-200 cursor-pointer transition-colors"
+                                        >
+                                            Hoy
+                                        </button>
+                                        <button
+                                            type="button"
+                                            disabled={isScheduling}
+                                            onClick={() => handleSaveToAgenda(tomorrowIso)}
+                                            className="px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[10px] font-mono font-bold uppercase tracking-wider text-gray-200 cursor-pointer transition-colors"
+                                        >
+                                            Mañana
+                                        </button>
+                                        <input
+                                            type="date"
+                                            min={todayIso}
+                                            value={scheduleDate}
+                                            onChange={(e) => setScheduleDate(e.target.value)}
+                                            className="bg-black/40 border border-white/15 rounded-lg px-2 py-1 text-[11px] font-mono text-white focus:outline-none focus:border-brand-red dark:[color-scheme:dark]"
+                                        />
+                                    </div>
+                                    <button
+                                        type="button"
+                                        disabled={isScheduling || !scheduleDate}
+                                        onClick={() => handleSaveToAgenda(scheduleDate)}
+                                        style={{ color: '#ffffff' }}
+                                        className="dark-section inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-brand-red hover:bg-red-600 disabled:opacity-50 text-white text-[10px] font-mono font-bold uppercase tracking-wider cursor-pointer transition-colors"
+                                    >
+                                        {isScheduling ? <Loader2 className="w-3 h-3 animate-spin" /> : <Check className="w-3 h-3" />}
+                                        Guardar
+                                    </button>
+                                </div>
+                            )}
                         </div>
-                    </div>
-                )}
+                    );
+                })()}
             </div>
 
             {/* Expand Hint */}
