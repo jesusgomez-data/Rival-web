@@ -462,16 +462,23 @@ export async function sendAdminEmailCampaign(input: {
         targets = filterBySegment(input.segment, pool);
     }
 
-    // Filtrar emails con formato inválido (ej. cuentas test) para que no rompan resend.batch.send()
+    // Filtrar emails con formato inválido o dominios ficticios de prueba (example.com, test.com, etc.)
+    // para que no rompan resend.batch.send() ni ensucien el contador de fallidos.
     const validEmailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-    const validTargets = targets.filter((t) => validEmailRegex.test((t.email || '').trim()));
+    const blockedDomains = new Set(['example.com', 'example.org', 'example.net', 'test.com', 'localhost', 'invalid']);
+    const validTargets = targets.filter((t) => {
+        const clean = (t.email || '').trim().toLowerCase();
+        if (!validEmailRegex.test(clean)) return false;
+        const domain = clean.split('@')[1] || '';
+        return !blockedDomains.has(domain);
+    });
 
     if (validTargets.length === 0) {
         return { error: 'No hay destinatarios con correo válido en el segmento seleccionado.' };
     }
 
     let sentCount = 0;
-    let failedCount = targets.length - validTargets.length;
+    let failedCount = 0;
     const batchSize = 50;
     const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
