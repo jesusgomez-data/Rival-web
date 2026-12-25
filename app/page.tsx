@@ -2,7 +2,7 @@
 
 import { motion, AnimatePresence } from "framer-motion";
 import { useState, useEffect } from "react";
-import Link from "next/link";
+import Link, { useLinkStatus } from "next/link";
 import dynamic from "next/dynamic";
 import { Flame, Building2, X, ArrowRight, Activity, Trophy, LogIn, User, Loader2, Star, Play, CheckCircle2 } from "lucide-react";
 import { createClient } from "@/utils/supabase/client";
@@ -17,9 +17,22 @@ import WelcomeBackPanel from "@/components/landing/WelcomeBackPanel";
 const HeroPhonesMockup = dynamic(() => import("@/components/landing/HeroPhonesMockup"), { ssr: false });
 import RequestDemoModal from "@/components/RequestDemoModal";
 
+// En móvil los enlaces del hero se ven segundos antes de que React los active:
+// este script guarda el toque para ejecutarlo al hidratar (RF-070).
+const EARLY_TAP_SCRIPT = `window.__earlyTapListener=function(e){var b=e.target.closest&&e.target.closest('[data-early-tap]');if(b)window.__earlyTap=b.getAttribute('data-early-tap')};document.addEventListener('click',window.__earlyTapListener)`;
+
+function SheetLoading() {
+    return <Loader2 className="w-8 h-8 mx-auto animate-spin text-brand-red" />;
+}
+
+function LinkPending() {
+    const { pending } = useLinkStatus();
+    return pending ? <Loader2 className="inline w-3 h-3 ml-1.5 animate-spin" /> : null;
+}
+
 // Lazy load feature sheets to keep bundle light
-const AthleteFeatures = dynamic(() => import("@/components/landing/AthleteFeatures"), { ssr: false });
-const CenterFeatures = dynamic(() => import("@/components/landing/CenterFeatures"), { ssr: false });
+const AthleteFeatures = dynamic(() => import("@/components/landing/AthleteFeatures"), { ssr: false, loading: SheetLoading });
+const CenterFeatures = dynamic(() => import("@/components/landing/CenterFeatures"), { ssr: false, loading: SheetLoading });
 
 const LIVE_EVENTS = [
     "⚡ Rival Madrid: 24 check-ins en la última hora",
@@ -308,6 +321,16 @@ export default function UnifiedLanding() {
     const supabase = createClient();
     const router = useRouter();
 
+    // Repetir el toque hecho antes de hidratar
+    useEffect(() => {
+        const w = window as Window & { __earlyTap?: string; __earlyTapListener?: EventListener };
+        // Ya hidratado: dejar de escuchar para no reabrir nada al volver atrás
+        if (w.__earlyTapListener) document.removeEventListener('click', w.__earlyTapListener);
+        if (w.__earlyTap === 'demo') setIsDemoModalOpen(true);
+        if (w.__earlyTap === 'athlete') setActiveSheet('athlete');
+        delete w.__earlyTap;
+    }, []);
+
     // Check active session for redirect
     useEffect(() => {
         async function checkSession() {
@@ -461,7 +484,14 @@ export default function UnifiedLanding() {
 
                             {/* Enlaces de exploración directa */}
                             <div className="pt-2 flex flex-wrap items-center gap-4 text-xs font-semibold text-slate-500 dark:text-zinc-400">
+                                <script
+                                    // Solo se ejecuta en el HTML del servidor; evita el aviso de React al renderizar en cliente
+                                    type={typeof window === 'undefined' ? 'text/javascript' : 'text/plain'}
+                                    suppressHydrationWarning
+                                    dangerouslySetInnerHTML={{ __html: EARLY_TAP_SCRIPT }}
+                                />
                                 <button
+                                    data-early-tap="demo"
                                     onClick={() => setIsDemoModalOpen(true)}
                                     className="text-brand-orange hover:underline cursor-pointer font-bold flex items-center gap-1"
                                 >
@@ -472,8 +502,10 @@ export default function UnifiedLanding() {
                                     className="text-slate-700 dark:text-zinc-300 hover:text-brand-red transition-colors font-semibold"
                                 >
                                     Ver Demo Interactiva y Planes
+                                    <LinkPending />
                                 </Link>
                                 <button
+                                    data-early-tap="athlete"
                                     onClick={() => setActiveSheet('athlete')}
                                     className="text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer"
                                 >
