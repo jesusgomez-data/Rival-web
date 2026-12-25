@@ -139,6 +139,8 @@ export default function AdminDashboard() {
     const [isCreatingAd, setIsCreatingAd] = useState(false);
     const [isBroadcasting, setIsBroadcasting] = useState(false);
 
+    const [deletingUserId, setDeletingUserId] = useState<string | null>(null);
+
     const showToast = useCallback((msg: string) => {
         setToast(msg);
         setTimeout(() => setToast(null), 3200);
@@ -1235,24 +1237,31 @@ export default function AdminDashboard() {
                                                                 <div className="inline-flex items-center gap-1.5">
                                                                     <button
                                                                         type="button"
+                                                                        disabled={deletingUserId !== null}
                                                                         onClick={async () => {
+                                                                            setDeletingUserId(u.id);
                                                                             try {
                                                                                 await deleteUser(u.id);
+                                                                                // Quitar la fila ya: recargar todo el panel tarda varios segundos (RF-071)
+                                                                                setUsers(prev => prev.filter(x => x.id !== u.id));
                                                                                 setConfirmDeleteKey(null);
-                                                                                await refreshData(false);
                                                                                 showToast('Usuario eliminado');
+                                                                                refreshData(false);
                                                                             } catch (err: any) {
                                                                                 showToast(`Error: ${err.message}`);
+                                                                            } finally {
+                                                                                setDeletingUserId(null);
                                                                             }
                                                                         }}
-                                                                        className="px-2 py-1 rounded bg-brand-red text-white text-[11px] font-bold"
+                                                                        className="px-2 py-1 rounded bg-brand-red text-white text-[11px] font-bold disabled:opacity-60 disabled:cursor-wait"
                                                                     >
-                                                                        Eliminar
+                                                                        {deletingUserId === u.id ? 'Eliminando…' : 'Eliminar'}
                                                                     </button>
                                                                     <button
                                                                         type="button"
+                                                                        disabled={deletingUserId === u.id}
                                                                         onClick={() => setConfirmDeleteKey(null)}
-                                                                        className="px-2 py-1 rounded bg-muted text-muted-foreground text-[11px] font-bold"
+                                                                        className="px-2 py-1 rounded bg-muted text-muted-foreground text-[11px] font-bold disabled:opacity-40"
                                                                     >
                                                                         Cancelar
                                                                     </button>
