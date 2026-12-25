@@ -27,10 +27,10 @@ export class ImageBrandingProcessor implements MediaProcessor {
         ctx.drawImage(img, 0, 0);
         this.watermark.drawWatermark(ctx, canvas.width, canvas.height);
 
-        return new Promise((resolve) => {
+        return new Promise((resolve, reject) => {
             canvas.toBlob((blob) => {
                 if (blob) resolve(blob);
-                else throw new Error("Canvas toBlob failed");
+                else reject(new Error("Canvas toBlob failed"));
             }, 'image/jpeg', 0.95);
         });
     }

@@ -65,12 +65,15 @@ export class BrandRenderer implements Watermark, Outro {
 
     playOutro(ctx: CanvasRenderingContext2D, width: number, height: number): Promise<void> {
         const duration = 3000; // 3 seconds outro
-        const startTime = performance.now();
+        let previous = performance.now();
+        let elapsed = 0;
         const logo = this.assets.getLogo();
 
         return new Promise((resolve) => {
             const animate = (time: number) => {
-                const elapsed = time - startTime;
+                // Tope por fotograma: si la pestaña se oculta, la animación no salta al final.
+                elapsed += Math.min(Math.max(time - previous, 0), 100);
+                previous = time;
                 const progress = Math.min(elapsed / duration, 1);
 
                 // Clear with deep black

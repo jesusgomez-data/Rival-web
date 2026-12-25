@@ -1,4 +1,5 @@
 import type { MediaProcessor, Outro, ProgressCallback, Watermark } from "./contracts";
+import { createStallWatchdog, pauseWhileHidden } from "./recordingGuards";
 
 const MIME_TYPES = [
     'video/mp4;codecs=avc1,mp4a.40.2',
@@ -6,6 +7,9 @@ const MIME_TYPES = [
     'video/webm',
     'video/mp4'
 ];
+
+/** Tiempo máximo sin avanzar antes de dar la grabación por colgada. */
+const STALL_LIMIT_MS = 30_000;
 
 /** Única responsabilidad: regrabar un vídeo con marca de agua y cortinilla. */
 export class VideoBrandingProcessor implements MediaProcessor {
@@ -32,9 +36,25 @@ export class VideoBrandingProcessor implements MediaProcessor {
             console.warn("[VideoProcessor] Pre-fetch failed, attempting direct capture...", e);
         }
 
+        // Cada recurso apunta aquí cómo liberarse; se ejecuta acabe bien o mal.
+        const cleanups: Array<() => void> = [];
+        if (isLocalBlob) cleanups.push(() => URL.revokeObjectURL(finalUrl));
+
+        try {
+            return await this.record(finalUrl, cleanups, onProgress);
+        } finally {
+            cleanups.reverse().forEach(cleanup => cleanup());
+        }
+    }
+
+    private async record(
+        videoSrc: string,
+        cleanups: Array<() => void>,
+        onProgress?: ProgressCallback
+    ): Promise<Blob> {
         const video = document.createElement('video');
         video.crossOrigin = "anonymous";
-        video.src = finalUrl;
+        video.src = videoSrc;
         video.muted = true;
         video.playsInline = true;
         video.preload = "auto";
@@ -43,6 +63,7 @@ export class VideoBrandingProcessor implements MediaProcessor {
         video.style.left = '-9999px';
         video.style.visibility = 'hidden';
         document.body.appendChild(video);
+        cleanups.push(() => video.remove());
 
         // Step 1: Wait for metadata with timeout
         await new Promise<void>((resolve, reject) => {
@@ -74,6 +95,7 @@ export class VideoBrandingProcessor implements MediaProcessor {
 
         // Step 2: Set up AudioContext for precise capture
         const audioContext = new (window.AudioContext || (window as any).webkitAudioContext)();
+        cleanups.push(() => { audioContext.close(); });
 
         // Ensure destination is created before source
         const destination = audioContext.createMediaStreamDestination();
@@ -120,25 +142,26 @@ export class VideoBrandingProcessor implements MediaProcessor {
             if (recorder.state !== 'inactive') recorder.stop();
         };
 
-        return new Promise(async (resolve, reject) => {
+        return new Promise<Blob>((resolve, reject) => {
             let isOutroStarted = false;
             let processActive = true;
+            let lastTime = 0;
 
-            const processingTimeout = setTimeout(() => {
-                if (processActive) {
-                    processActive = false;
-                    stopRecorder();
-                    reject(new Error("Video processing timed out (90s limit)"));
-                }
-            }, 90000);
+            const fail = (error: unknown) => {
+                if (!processActive) return;
+                processActive = false;
+                stopRecorder();
+                reject(error);
+            };
+
+            const watchdog = createStallWatchdog(STALL_LIMIT_MS, () =>
+                fail(new Error("Video processing stalled (30s without progress)"))
+            );
+            cleanups.push(watchdog.stop);
 
             recorder.onstop = () => {
-                clearTimeout(processingTimeout);
-                const blob = new Blob(chunks, { type: supportedType });
-                resolve(blob);
-                video.remove();
-                audioContext.close();
-                if (isLocalBlob) URL.revokeObjectURL(finalUrl);
+                // El tipo real lo dice la grabadora (importa si no pedimos ninguno).
+                resolve(new Blob(chunks, { type: recorder.mimeType || supportedType }));
             };
 
             const drawLoop = () => {
@@ -147,9 +170,15 @@ export class VideoBrandingProcessor implements MediaProcessor {
                 if (video.ended || (video.currentTime >= video.duration - 0.1)) {
                     if (!isOutroStarted) {
                         isOutroStarted = true;
+                        watchdog.beat();
                         this.outro.playOutro(ctx, canvas.width, canvas.height).then(stopRecorder);
                     }
                     return;
+                }
+
+                if (video.currentTime > lastTime) {
+                    lastTime = video.currentTime;
+                    watchdog.beat();
                 }
 
                 // Smooth frame drawing
@@ -165,7 +194,20 @@ export class VideoBrandingProcessor implements MediaProcessor {
                 requestAnimationFrame(drawLoop);
             };
 
-            try {
+            const pause = () => {
+                watchdog.stop();
+                video.pause();
+                if (recorder.state === 'recording') recorder.pause();
+            };
+
+            const resume = () => {
+                watchdog.beat();
+                if (recorder.state === 'paused') recorder.resume();
+                // play() sobre un vídeo terminado lo reiniciaría
+                if (!video.ended && !isOutroStarted) video.play().catch(fail);
+            };
+
+            const start = async () => {
                 // Ensure everything is ready
                 video.currentTime = 0;
                 video.muted = false;
@@ -178,13 +220,15 @@ export class VideoBrandingProcessor implements MediaProcessor {
 
                 recorder.start(200); // 200ms blocks
                 await video.play();
+                if (!processActive) return; // ya falló: no registrar nada más
+                cleanups.push(pauseWhileHidden(document, pause, resume));
                 requestAnimationFrame(drawLoop);
-            } catch (err) {
+            };
+
+            start().catch(err => {
                 console.error("Video processing failed", err);
-                processActive = false;
-                stopRecorder();
-                reject(err);
-            }
+                fail(err);
+            });
         });
     }
 

@@ -9,6 +9,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { MoreHorizontal, MessageCircle, Share2, Trophy, X, Send, Smile, Play, Pause, Trash2, Edit2, Save, Heart, Activity, Music, Plus, CheckCircle2, Instagram, Swords, Download, Loader2, Repeat, MessageSquare, Volume2, VolumeX, ChevronLeft, ChevronRight, ExternalLink, ZapOff, Eye, Quote, Maximize2 } from "lucide-react";
 import LikeFist from "@/components/LikeFist";
 import { VideoProcessor } from "./stories/VideoProcessor";
+import { extensionFor } from "./stories/media/fileExtension";
 import LikeButton from "./explore/LikeButton";
 import DuelButton from "./explore/DuelButton";
 import { addComment, getComments, deletePost, updatePost, toggleCommentLike, toggleLike, recordPostView } from "./explore/actions";
@@ -1484,7 +1485,7 @@ const FeedPost = memo(function FeedPost({ postId, username, user, action, time, 
                 setDownloadProgress(Math.floor(percent));
             });
             setDownloadProgress(100);
-            const ext = isVideo ? 'mp4' : 'jpg';
+            const ext = extensionFor(processedBlob.type, isVideo ? 'mp4' : 'jpg');
             const filename = `rival-fit-${postId || Date.now()}.${ext}`;
             await VideoProcessor.downloadBlob(processedBlob, filename);
         } catch (error) {
