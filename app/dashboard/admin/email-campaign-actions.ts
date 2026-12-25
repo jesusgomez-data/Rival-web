@@ -462,19 +462,24 @@ export async function sendAdminEmailCampaign(input: {
         targets = filterBySegment(input.segment, pool);
     }
 
-    if (targets.length === 0) {
+    // Filtrar emails con formato inválido (ej. cuentas test) para que no rompan resend.batch.send()
+    const validEmailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+    const validTargets = targets.filter((t) => validEmailRegex.test((t.email || '').trim()));
+
+    if (validTargets.length === 0) {
         return { error: 'No hay destinatarios con correo válido en el segmento seleccionado.' };
     }
 
     let sentCount = 0;
-    let failedCount = 0;
+    let failedCount = targets.length - validTargets.length;
     const batchSize = 50;
+    const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-    for (let i = 0; i < targets.length; i += batchSize) {
-        const chunk = targets.slice(i, i + batchSize);
+    for (let i = 0; i < validTargets.length; i += batchSize) {
+        const chunk = validTargets.slice(i, i + batchSize);
         const batchPayload = chunk.map((recipient) => ({
             from: fromAddress,
-            to: [recipient.email],
+            to: [recipient.email.trim()],
             subject: cleanSubject,
             html: renderRivalEmailHtml({
                 recipientName: recipient.name,
@@ -489,13 +494,17 @@ export async function sendAdminEmailCampaign(input: {
         try {
             const { error } = await resend.batch.send(batchPayload);
             if (error) {
-                console.error('[sendAdminEmailCampaign] batch error, falling back to individual:', error);
-                const results = await Promise.allSettled(
-                    batchPayload.map((msg) => resend.emails.send(msg))
-                );
-                for (const r of results) {
-                    if (r.status === 'fulfilled' && !r.value.error) sentCount++;
+                console.error('[sendAdminEmailCampaign] batch error, falling back to throttled individual:', error);
+                // Resend limita a 2 req/seg en envíos individuales: enviar con pausa para evitar 429 Too Many Requests
+                for (const msg of batchPayload) {
+                    let res = await resend.emails.send(msg);
+                    if (res.error && String(res.error.message || '').toLowerCase().includes('rate')) {
+                        await sleep(1100);
+                        res = await resend.emails.send(msg);
+                    }
+                    if (!res.error) sentCount++;
                     else failedCount++;
+                    await sleep(550);
                 }
             } else {
                 sentCount += chunk.length;
@@ -503,6 +512,10 @@ export async function sendAdminEmailCampaign(input: {
         } catch (err) {
             console.error('[sendAdminEmailCampaign] exception:', err);
             failedCount += chunk.length;
+        }
+
+        if (i + batchSize < validTargets.length) {
+            await sleep(600);
         }
     }
 
