@@ -554,7 +554,7 @@ function SessionContent() {
         // Pre-fill from AI Coach or Scheduled Workout
         if ((searchParams.get('mode') === 'ai-coach' || searchParams.get('mode') === 'scheduled') && searchParams.get('workout')) {
             try {
-                const workout = JSON.parse(decodeURIComponent(searchParams.get('workout')!));
+                const workout = JSON.parse(searchParams.get('workout')!);
                 setWorkoutTitle(workout.title);
                 if (workout.duration_min) setTargetDuration(workout.duration_min);
                 else if (workout.duration) setTargetDuration(parseInt(workout.duration));
@@ -682,7 +682,7 @@ function SessionContent() {
 
         if (searchParams.get('mode') === 'recommendation' && searchParams.get('plan')) {
             try {
-                const plan = JSON.parse(decodeURIComponent(searchParams.get('plan')!)) as TrainingPlan;
+                const plan = JSON.parse(searchParams.get('plan')!) as TrainingPlan;
                 setWorkoutTitle(plan.title);
                 setSportMode(plan.sport as SportMode || 'cross_training');
 
