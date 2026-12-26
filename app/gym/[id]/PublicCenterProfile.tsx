@@ -719,10 +719,13 @@ export default function PublicCenterProfile({ org, initialPosts, isFollowing, fo
                                 </div>
                             </div>
 
-                            {/* Bio - Compacted */}
-                            <div className="max-w-2xl">
-                                <p className={`text-sm md:text-[15px] leading-snug font-bold italic opacity-75 ${theme === 'dark' ? 'text-gray-400' : 'text-gray-600'}`}>
-                                    {org.bio || org.description || (isTrainer ? "Entrenador dedicado a maximizar tu rendimiento." : "Centro de entrenamiento de élite.")}.
+                            {/* Descripción del centro: texto de lectura, sin cursiva ni negrita (RF-073) */}
+                            <div className="max-w-2xl border-l-2 border-brand-red pl-4">
+                                <h2 className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-brand-red mb-1.5">
+                                    {isTrainer ? "Sobre mí" : "Sobre el centro"}
+                                </h2>
+                                <p className={`font-sans text-[15px] md:text-base font-normal leading-relaxed whitespace-pre-line text-pretty break-words ${theme === 'dark' ? 'text-gray-300' : 'text-gray-700'}`}>
+                                    {org.bio || org.description || (isTrainer ? "Entrenador dedicado a maximizar tu rendimiento." : "Centro de entrenamiento de élite.")}
                                 </p>
                             </div>
 
