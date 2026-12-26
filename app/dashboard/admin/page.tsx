@@ -67,12 +67,13 @@ import ReviewReportModal from './ReviewReportModal';
 import EditPlanModal from './EditPlanModal';
 import AITeamDashboard, { type Agent } from './ai-team/AITeamDashboard';
 import EmailCampaignHub from './EmailCampaignHub';
+import OfficialContentHub from './OfficialContentHub';
 import { createClient } from '@/utils/supabase/client';
 import { cn } from '@/lib/utils';
 import { CENTER_PLANS, ATHLETE_PLANS } from '@/lib/pricing';
 import type { CEOCommandSnapshot, CEOOpportunity } from '@/lib/ceo-snapshot';
 
-type AdminTab = 'radar' | 'emails' | 'centers' | 'users' | 'analytics' | 'plans' | 'ads' | 'reports' | 'system';
+type AdminTab = 'radar' | 'content' | 'emails' | 'centers' | 'users' | 'analytics' | 'plans' | 'ads' | 'reports' | 'system';
 
 const AGENT_BADGE_LABELS: Record<CEOOpportunity['agent'], string> = {
     ceo: 'CEO',
@@ -394,6 +395,7 @@ export default function AdminDashboard() {
 
     const tabs: Array<{ id: AdminTab; label: string; count?: number }> = [
         { id: 'radar', label: 'Radar CEO & IA' },
+        { id: 'content', label: 'Contenido oficial' },
         { id: 'emails', label: 'Correos' },
         { id: 'centers', label: 'Centros & Pros', count: centers.length },
         { id: 'users', label: 'Atletas', count: gr?.totalUsers ?? users.length },
@@ -1104,6 +1106,10 @@ export default function AdminDashboard() {
                             </>
                             );
                         })()}
+
+                        {activeTab === 'content' && (
+                            <OfficialContentHub onToast={showToast} onBroadcast={() => setIsBroadcasting(true)} />
+                        )}
 
                         {/* TAB: CORREOS / EMAIL CAMPAIGNS */}
                         {activeTab === 'emails' && (
