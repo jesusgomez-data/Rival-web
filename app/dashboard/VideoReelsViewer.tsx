@@ -16,6 +16,7 @@ import { clsx } from 'clsx'
 export interface ReelPost {
     postId: string
     src: string
+    poster?: string
     username: string
     userFullName?: string
     avatar?: string
@@ -233,6 +234,8 @@ function ReelItem({ post, isActive, isNear, onCommentOpen, onShare }: {
     const [heartAnim, setHeartAnim] = useState(false)
     const [videoPaused, setVideoPaused] = useState(false)
     const [videoLoading, setVideoLoading] = useState(true)
+    // Llena la pantalla solo si sus proporciones se parecen; si no, se ve entero (RF-075)
+    const [showWhole, setShowWhole] = useState(false)
     const lastTapRef = useRef(0)
     const videoRef = useRef<HTMLVideoElement>(null)
     const progressBarRef = useRef<HTMLDivElement>(null)
@@ -246,6 +249,12 @@ function ReelItem({ post, isActive, isNear, onCommentOpen, onShare }: {
             setVideoLoading(false)
         }
     }, [isActive])
+
+    const fitVideo = (v: HTMLVideoElement) => {
+        if (!v.videoWidth || !v.clientWidth) return
+        const ratio = (v.videoWidth / v.videoHeight) / (v.clientWidth / v.clientHeight)
+        setShowWhole(ratio > 1.3 || ratio < 0.77) // llenar recortaría más de un 23 %
+    }
 
     const handleTap = useCallback(() => {
         const now = Date.now()
@@ -299,11 +308,13 @@ function ReelItem({ post, isActive, isNear, onCommentOpen, onShare }: {
                 ref={videoRef}
                 src={isNear ? post.src : undefined}
                 data-reel-video
-                className="absolute inset-0 w-full h-full object-cover"
+                poster={isNear ? post.poster : undefined}
+                className={clsx("absolute inset-0 w-full h-full", showWhole ? "object-contain" : "object-cover")}
+                onLoadedMetadata={(e) => fitVideo(e.currentTarget)}
                 loop playsInline muted
                 preload={isNear ? "auto" : "none"}
                 onPlay={() => { setVideoLoading(false); setVideoPaused(false) }}
-                onPlaying={() => { setVideoLoading(false); setVideoPaused(false) }}
+                onPlaying={(e) => { setVideoLoading(false); setVideoPaused(false); fitVideo(e.currentTarget) }}
                 onCanPlay={() => setVideoLoading(false)}
                 onLoadedData={() => setVideoLoading(false)}
                 onPause={() => setVideoPaused(true)}
@@ -363,10 +374,10 @@ function ReelItem({ post, isActive, isNear, onCommentOpen, onShare }: {
             </AnimatePresence>
 
             {/* Gradient */}
-            <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-black/20 pointer-events-none z-20" />
+            <div className="absolute inset-0 bg-[linear-gradient(to_top,rgba(0,0,0,0.85),rgba(0,0,0,0.35)_18%,transparent_38%,transparent_85%,rgba(0,0,0,0.4))] pointer-events-none z-20" />
 
             {/* Right actions */}
-            <div className="absolute right-3 bottom-28 z-30 flex flex-col items-center gap-5">
+            <div className="absolute right-3 bottom-[calc(env(safe-area-inset-bottom)+7rem)] z-30 flex flex-col items-center gap-5">
                 <div className="w-11 h-11 rounded-full border-2 border-white overflow-hidden relative shadow-2xl">
                     {post.avatar ? <Image src={post.avatar} alt="" fill className="object-cover" />
                         : <div className="w-full h-full bg-zinc-700 flex items-center justify-center text-sm font-black text-white">{(post.username[0] || '?').toUpperCase()}</div>}
@@ -392,9 +403,10 @@ function ReelItem({ post, isActive, isNear, onCommentOpen, onShare }: {
             </div>
 
             {/* Bottom info */}
-            <div className="absolute bottom-6 left-4 right-16 z-30">
-                <p className="text-white font-black text-sm mb-1 drop-shadow">@{post.username}</p>
-                {post.caption && <p className="text-white/80 text-xs font-medium leading-snug line-clamp-3 drop-shadow">{post.caption}</p>}
+            {/* Por encima de la barra de progreso, que antes tachaba el texto */}
+            <div className="absolute bottom-[calc(env(safe-area-inset-bottom)+1.25rem)] left-4 right-20 z-30 pointer-events-none">
+                <p className="text-white font-bold text-[15px] leading-tight drop-shadow">@{post.username}</p>
+                {post.caption && <p className="mt-1.5 text-white/90 text-sm leading-relaxed line-clamp-3 whitespace-pre-line break-words drop-shadow">{post.caption}</p>}
             </div>
         </div>
     )
