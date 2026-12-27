@@ -513,14 +513,15 @@ function Reel({ post, isActive, onOpenComments, isGlobalMuted, onToggleMute }: {
                 <button
                     onClick={(e) => {
                         e.stopPropagation();
+                        const url = `${window.location.origin}/dashboard/post/${post.id}`;
                         if (navigator.share) {
                             navigator.share({
                                 title: `Watch this workout by @${post.profiles?.username} on Rival Fit`,
                                 text: post.caption || '',
-                                url: window.location.href,
+                                url,
                             }).catch(console.error);
                         } else {
-                            navigator.clipboard.writeText(window.location.href);
+                            navigator.clipboard.writeText(url);
                             alert("Link copied to clipboard!");
                         }
                     }}
