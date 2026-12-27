@@ -538,8 +538,10 @@ export default function VideoReelsViewer({ posts, startIndex, onClose }: VideoRe
     const handleShare = useCallback(() => {
         const post = posts[currentIndex]
         if (!post) return
-        if (navigator.share) navigator.share({ title: `@${post.username}`, url: window.location.href }).catch(() => {})
-        else navigator.clipboard.writeText(window.location.href).catch(() => {})
+        // Enlace a la publicación, no a la página donde se abrió el visor (RF-077)
+        const url = `${window.location.origin}/dashboard/post/${post.postId}`
+        if (navigator.share) navigator.share({ title: `@${post.username}`, url }).catch(() => {})
+        else navigator.clipboard.writeText(url).catch(() => {})
     }, [currentIndex, posts])
 
     return createPortal(
