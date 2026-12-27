@@ -770,6 +770,7 @@ export default function DashboardHome() {
                 .map((p: any) => ({
                     postId: p.id,
                     src: p.media_url,
+                    poster: p.thumbnail_url || undefined,
                     username: p.profiles?.username || p.profiles?.full_name || 'rival',
                     userFullName: p.profiles?.full_name,
                     avatar: p.profiles?.avatar_url,
