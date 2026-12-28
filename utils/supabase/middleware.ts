@@ -61,6 +61,9 @@ export async function updateSession(request: NextRequest) {
     if (request.nextUrl.pathname.startsWith('/dashboard') && !user) {
         const url = request.nextUrl.clone()
         url.pathname = '/login'
+        // Se guarda el destino para volver a él tras entrar (RF-079)
+        url.search = ''
+        url.searchParams.set('next', request.nextUrl.pathname + request.nextUrl.search)
         return NextResponse.redirect(url)
     }
 

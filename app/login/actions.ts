@@ -8,6 +8,7 @@ import { getClientIp, isRateLimited, recordAttempt } from '@/utils/rate-limit'
 import { verifyTurnstileToken } from '@/utils/turnstile'
 import { createNotification } from "@/lib/notifications-server";
 import { notifyOfficialAccountOfSignup } from '@/lib/signup-notify'
+import { safeNextPath } from '@/lib/safe-next'
 
 // Avisa a la cuenta oficial "rivalfit" (con push si la tiene activada) cada
 // vez que alguien completa el registro. Se busca por username en vez de
@@ -66,7 +67,7 @@ export async function login(prevState: any, formData: FormData) {
     }
 
     // If success, redirect (this throws an error in Next.js to handle redirect, so it must be outside try/catch or just straight up)
-    redirect('/dashboard')
+    redirect(safeNextPath(nextTarget) ?? '/dashboard')
 }
 
 export async function signup(prevState: any, formData: FormData) {

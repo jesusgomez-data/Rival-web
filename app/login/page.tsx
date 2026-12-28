@@ -4,6 +4,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { ArrowLeft, Mail, Lock, ArrowRight } from "lucide-react";
 import { login } from "./actions";
+import { safeNextPath } from "@/lib/safe-next";
 import { useActionState } from "react";
 import { useLanguage } from "@/app/LanguageContext";
 import { createClient } from "@/utils/supabase/client";
@@ -32,17 +33,19 @@ export default function LoginPage() {
                 await clearActiveSessionLocally();
             } else {
                 const { data } = await supabase.auth.getSession();
-                if (data.session) router.replace(next === 'center' ? '/dashboard/gyms' : '/dashboard');
+                if (data.session) router.replace(next === 'center' ? '/dashboard/gyms' : safeNextPath(next) ?? '/dashboard');
             }
         }
         checkSession();
     }, []);
 
     const handleOAuthLogin = async (provider: 'google' | 'apple') => {
+        const destination = safeNextPath(nextParam);
+        const query = destination ? `?next=${encodeURIComponent(destination)}` : '';
         await supabase.auth.signInWithOAuth({
             provider,
             options: {
-                redirectTo: `${window.location.origin}/auth/callback`,
+                redirectTo: `${window.location.origin}/auth/callback${query}`,
             },
         });
     };
