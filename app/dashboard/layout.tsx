@@ -834,7 +834,7 @@ function DashboardContent({ children }: { children: React.ReactNode }) {
                     {showMobileNav && (
                         <div className="lg:hidden flex flex-col sticky top-0 bg-background z-[1030]">
                             <div style={{ height: 'max(12px, env(safe-area-inset-top))' }} className="w-full bg-background" />
-                            <div className="h-20 flex items-center justify-between px-6">
+                            <div className="h-[var(--mobile-header-h)] flex items-center justify-between px-6">
                                 <div className="flex items-center gap-4">
                                     <Link
                                         href="/dashboard"
@@ -889,7 +889,7 @@ function DashboardContent({ children }: { children: React.ReactNode }) {
                     {/* Mobile Search Overlay */}
                     {showMobileSearch && showMobileNav && (
                         <div
-                            style={{ top: 'calc(80px + max(12px, env(safe-area-inset-top)))' }}
+                            style={{ top: 'calc(var(--mobile-header-h) + max(12px, env(safe-area-inset-top)))' }}
                             className="lg:hidden px-6 pb-6 pt-2 bg-background/95 backdrop-blur-xl border-b border-border sticky z-[190] animate-in slide-in-from-top-2 fade-in"
                         >
                             <GlobalSearch />
@@ -899,8 +899,8 @@ function DashboardContent({ children }: { children: React.ReactNode }) {
                     {/* Mobile Menu Overlay */}
                     {isMenuOpen && showMobileNav && (
                         <div
-                            style={{ top: 'calc(80px + max(12px, env(safe-area-inset-top)))' }}
-                            className="fixed inset-x-0 bottom-0 bg-background z-[1020] lg:hidden overflow-y-auto overscroll-contain pb-32"
+                            style={{ top: 'calc(var(--mobile-header-h) + max(12px, env(safe-area-inset-top)))' }}
+                            className="fixed inset-x-0 bottom-0 bg-background z-[1020] lg:hidden overflow-y-auto overscroll-contain pb-32 pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]"
                         >
                             <div className="p-6 space-y-8">
                                 {/* Profile Summary Removed by User Request */}
@@ -1001,7 +1001,7 @@ function DashboardContent({ children }: { children: React.ReactNode }) {
             {showMobileNav && (
                 <nav
                     className={clsx(
-                        "lg:hidden fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] bg-background/95 border border-border py-3 px-6 z-[90] rounded-[2rem] shadow-2xl transition-transform duration-300 pb-3",
+                        "lg:hidden fixed left-[max(0.75rem,env(safe-area-inset-left))] right-[max(0.75rem,env(safe-area-inset-right))] mx-auto max-w-[30rem] bottom-[max(0.75rem,env(safe-area-inset-bottom))] bg-background/95 border border-border py-3 px-6 short:py-1.5 z-[90] rounded-[2rem] shadow-2xl transition-transform duration-300",
                         showBottomNav ? "translate-y-0" : "translate-y-32"
                     )}
                 >

@@ -343,7 +343,7 @@ function MessagesContent() {
         {/* ── Mobile layout ── */}
         <div
             className="flex md:hidden flex-col bg-background text-foreground overflow-hidden"
-            style={{ height: 'calc(100dvh - 80px - max(12px, env(safe-area-inset-top)))' }}
+            style={{ height: 'calc(100dvh - var(--mobile-header-h) - max(12px, env(safe-area-inset-top)))' }}
         >
             {/* Contact list — padded for floating bottom nav so last chat is always reachable */}
             <div className={clsx("flex-1 min-h-0 flex flex-col overflow-hidden pb-[calc(5.25rem+env(safe-area-inset-bottom))]", !isMobileListVisible && 'hidden')}>
@@ -362,7 +362,7 @@ function MessagesContent() {
                     exit={{ x: '100%' }}
                     transition={{ type: 'tween', duration: 0.2 }}
                     className="fixed inset-0 h-[100dvh] z-[1050] flex flex-col bg-background text-foreground overscroll-none"
-                    style={{ paddingTop: 'env(safe-area-inset-top)', paddingBottom: 'env(safe-area-inset-bottom)' }}
+                    style={{ paddingTop: 'env(safe-area-inset-top)', paddingBottom: 'env(safe-area-inset-bottom)', paddingLeft: 'env(safe-area-inset-left)', paddingRight: 'env(safe-area-inset-right)' }}
                 >
             <div className="flex-1 min-h-0 flex flex-col overflow-hidden relative">
                 <ChatWindow

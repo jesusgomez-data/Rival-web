@@ -484,10 +484,26 @@ body {
   font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   -webkit-font-smoothing: antialiased;
   overflow-x: hidden;
+  /* RF-081: en horizontal el notch queda a un lado (viewport-fit=cover) */
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
 }
 
 h1, h2, h3 {
   font-family: var(--font-heading);
+}
+
+/* RF-081: móvil en horizontal (poca altura), p. ej. iPhone 12 a 844x390 */
+@custom-variant short (@media (orientation: landscape) and (max-height: 500px));
+
+:root {
+  --mobile-header-h: 80px;
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  :root {
+    --mobile-header-h: 56px;
+  }
 }
 
 .font-mono,
