@@ -1163,3 +1163,19 @@ button:not(:disabled):not([class*="translate"]):active {
     font-size: 16px !important;
   }
 }
+/* Logotipo del menú (RF-080): el pliegue de la R se despliega al cargar y brilla al pasar el ratón. */
+.rf-logo-fold {
+  transform-box: fill-box;
+  transform-origin: top;
+  animation: rf-logo-fold 0.7s cubic-bezier(0.16, 1, 0.3, 1) 0.15s backwards;
+  transition: filter 0.25s ease;
+}
+a:hover .rf-logo-fold {
+  filter: brightness(1.35);
+}
+@keyframes rf-logo-fold {
+  from { opacity: 0; transform: scaleY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rf-logo-fold { animation: none; transition: none; }
+}

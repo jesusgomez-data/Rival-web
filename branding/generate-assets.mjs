@@ -21,10 +21,47 @@ fs.mkdirSync(logosSvgDir, { recursive: true });
 fs.mkdirSync(logosPngDir, { recursive: true });
 
 // ─── 1. ICONIC RIVAL "R" EMBLEM (Original bbox: x=100..420 [w=320], y=70..442 [h=372], center=(260, 256))
+// RF-080: la silueta es la oficial; el acabado añade volumen con dos degradados.
+const FINISH = {
+    '#EF4444': ['rfBody', '#FF5B54', '#E12D2D'],
+    '#DC2626': ['rfFold', '#C92222', '#A31515'],
+};
+function paint(color) {
+    const finish = FINISH[color];
+    if (!finish) return { fill: color, def: '' };
+    const [id, from, to] = finish;
+    return {
+        fill: `url(#${id})`,
+        def: `<linearGradient id="${id}" x1="0" y1="0" x2="0.35" y2="1"><stop offset="0" stop-color="${from}"/><stop offset="1" stop-color="${to}"/></linearGradient>`,
+    };
+}
 function rEmblemPaths(primary = '#EF4444', depth = '#DC2626') {
+    const body = paint(primary);
+    const fold = paint(depth);
     return `
-    <path d="M160 100H280C360 100 390 160 390 210C390 280 340 310 290 310H220L280 412H360L290 310H300C340 310 420 280 420 190C420 110 360 70 260 70H130L100 442H180L160 100Z" fill="${primary}"/>
-    <path d="M160 100L145 310H220L235 100H160Z" fill="${depth}"/>`;
+    <defs>${body.def}${fold.def}</defs>
+    <path d="M160 100H280C360 100 390 160 390 210C390 280 340 310 290 310H220L280 412H360L290 310H300C340 310 420 280 420 190C420 110 360 70 260 70H130L100 442H180L160 100Z" fill="${body.fill}"/>
+    <path d="M160 100L145 310H220L235 100H160Z" fill="${fold.fill}"/>`;
+}
+
+/** Icono cuadrado a sangre para sistemas que recortan ellos la forma (maskable, iOS, Android). */
+function squareIcon(scale, background = true) {
+    const rect = background ? `<rect width="512" height="512" fill="url(#rfTile)"/>` : '';
+    return `<svg width="512" height="512" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg">
+  ${TILE_DEF}${rect}
+  <g transform="translate(256, 256) scale(${scale}) translate(-256, -255)">${appIconArt()}
+  </g>
+</svg>`;
+}
+
+const TILE_DEF = '<defs><radialGradient id="rfTile" cx="0.5" cy="0.38" r="0.7"><stop offset="0" stop-color="#1D1D22"/><stop offset="1" stop-color="#09090B"/></radialGradient></defs>';
+
+/** Composición oficial del icono: emblema y «FIT». */
+function appIconArt() {
+    return `
+  <g transform="translate(256, 206) scale(0.84) translate(-260, -256)">${rEmblemPaths('#EF4444', '#DC2626')}
+  </g>
+  ${renderVectorWord('FIT', { x: 256, y: 392, height: 68, tracking: 16, fill: '#FFFFFF', italic: false, align: 'center' })}`;
 }
 
 // ─── 2. PURE GEOMETRIC VECTOR GLYPHS (Chakra Petch Inspired Angular Display, 100u height, -10° italic shear)
@@ -108,11 +145,9 @@ const svgs = {
         pngWidth: 1024,
         pngHeight: 1024,
         content: `<svg width="512" height="512" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <rect width="512" height="512" rx="112" fill="#09090B"/>
-  <rect x="4" y="4" width="504" height="504" rx="108" stroke="#FFFFFF" stroke-opacity="0.08" stroke-width="2"/>
-  <g transform="translate(256, 206) scale(0.84) translate(-260, -256)">${rEmblemPaths('#EF4444', '#DC2626')}
-  </g>
-  ${renderVectorWord('FIT', { x: 256, y: 392, height: 68, tracking: 16, fill: '#FFFFFF', italic: false, align: 'center' })}
+  ${TILE_DEF}
+  <rect width="512" height="512" rx="112" fill="url(#rfTile)"/>
+  <rect x="4" y="4" width="504" height="504" rx="108" stroke="#FFFFFF" stroke-opacity="0.08" stroke-width="2"/>${appIconArt()}
 </svg>`,
     },
 
@@ -329,17 +364,30 @@ async function buildAll() {
     fs.writeFileSync(path.join(rootDir, 'public', 'logo.svg'), appIconSvg, 'utf8');
     fs.writeFileSync(path.join(rootDir, 'public', 'logo_transparent.svg'), svgs['logo-primary.svg'].content.trim() + '\n', 'utf8');
 
-    for (const { size, name } of [
-        { size: 192, name: 'icon-192.png' },
-        { size: 512, name: 'icon-512.png' },
-        { size: 180, name: 'apple-touch-icon.png' },
-    ]) {
-        await sharp(Buffer.from(appIconSvg))
-            .resize(size, size)
-            .png({ compressionLevel: 9 })
-            .toFile(path.join(rootDir, 'public', name));
-        console.log(`✓ Synced public/${name} (${size}x${size})`);
+    const png = (svg, size, file) =>
+        sharp(Buffer.from(svg)).resize(size, size).png({ compressionLevel: 9 }).toFile(file);
+
+    await png(appIconSvg, 192, path.join(rootDir, 'public', 'icon-192.png'));
+    await png(appIconSvg, 512, path.join(rootDir, 'public', 'icon-512.png'));
+    await png(squareIcon(0.8), 512, path.join(rootDir, 'public', 'icon-maskable-512.png'));
+    await png(squareIcon(1), 180, path.join(rootDir, 'public', 'apple-touch-icon.png'));
+    console.log('✓ Synced public/ icons');
+
+    // Android: icono clásico, redondo y capa frontal del icono adaptable (zona segura: 66 de 108 dp)
+    const res = path.join(rootDir, 'android', 'app', 'src', 'main', 'res');
+    const circle = Buffer.from('<svg width="512" height="512"><circle cx="256" cy="256" r="256"/></svg>');
+    const round = await sharp(await sharp(Buffer.from(squareIcon(0.86))).png().toBuffer())
+        .composite([{ input: circle, blend: 'dest-in' }])
+        .png()
+        .toBuffer();
+    for (const [density, size] of Object.entries({ mdpi: 48, hdpi: 72, xhdpi: 96, xxhdpi: 144, xxxhdpi: 192 })) {
+        const dir = path.join(res, `mipmap-${density}`);
+        if (!fs.existsSync(dir)) continue;
+        await png(appIconSvg, size, path.join(dir, 'ic_launcher.png'));
+        await sharp(round).resize(size, size).png().toFile(path.join(dir, 'ic_launcher_round.png'));
+        await png(squareIcon(0.63, false), Math.round(size * 2.25), path.join(dir, 'ic_launcher_foreground.png'));
     }
+    console.log('✓ Synced Android launcher icons');
 }
 
 buildAll().catch((err) => {

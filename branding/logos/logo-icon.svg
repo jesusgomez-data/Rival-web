@@ -1,6 +1,7 @@
 <svg width="512" height="512" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg">
   <g transform="translate(256, 256) scale(1.05) translate(-260, -256)">
-    <path d="M160 100H280C360 100 390 160 390 210C390 280 340 310 290 310H220L280 412H360L290 310H300C340 310 420 280 420 190C420 110 360 70 260 70H130L100 442H180L160 100Z" fill="#EF4444"/>
-    <path d="M160 100L145 310H220L235 100H160Z" fill="#DC2626"/>
+    <defs><linearGradient id="rfBody" x1="0" y1="0" x2="0.35" y2="1"><stop offset="0" stop-color="#FF5B54"/><stop offset="1" stop-color="#E12D2D"/></linearGradient><linearGradient id="rfFold" x1="0" y1="0" x2="0.35" y2="1"><stop offset="0" stop-color="#C92222"/><stop offset="1" stop-color="#A31515"/></linearGradient></defs>
+    <path d="M160 100H280C360 100 390 160 390 210C390 280 340 310 290 310H220L280 412H360L290 310H300C340 310 420 280 420 190C420 110 360 70 260 70H130L100 442H180L160 100Z" fill="url(#rfBody)"/>
+    <path d="M160 100L145 310H220L235 100H160Z" fill="url(#rfFold)"/>
   </g>
 </svg>
