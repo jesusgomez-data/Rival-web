@@ -1,4 +1,4 @@
-const CACHE_NAME = 'rival-fit-v3';
+const CACHE_NAME = 'rival-fit-v4';
 const OFFLINE_URL = '/offline.html';
 const STATIC_ASSETS = ['/', '/manifest.json', '/logo.svg', OFFLINE_URL];
 
