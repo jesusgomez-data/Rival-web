@@ -230,6 +230,9 @@ function CollapsibleCreatePost({ currentUser, avatarUrl, language, refresh }: { 
         };
     }, []);
 
+    // Los accesos rápidos solo se despliegan con el «+», para dejar sitio al muro (RF-084)
+    const [showActions, setShowActions] = useState(false);
+
     const POST_ACTIONS = [
         { emoji: '📸', label: 'Historia', sub: '24 horas', color: 'text-pink-400', bg: 'bg-pink-500/10 border-pink-500/20', tab: 'story' },
         { emoji: '🎬', label: 'Post',     sub: 'Foto · Video', color: 'text-blue-400', bg: 'bg-blue-500/10 border-blue-500/20',   tab: 'standard' },
@@ -242,12 +245,14 @@ function CollapsibleCreatePost({ currentUser, avatarUrl, language, refresh }: { 
             {!isOpen ? (
                 <div className="bg-card border border-border rounded-3xl overflow-hidden shadow-lg">
                     {/* Top row: avatar + placeholder */}
+                    <div className="flex items-center">
                     <button
                         onClick={() => {
+                            setShowActions(false);
                             setSelectedTab('standard');
                             setIsOpen(true);
                         }}
-                        className="w-full flex items-center gap-3 px-4 pt-4 pb-3 hover:bg-muted/50 transition-colors"
+                        className="flex-1 min-w-0 flex items-center gap-3 pl-4 py-3 hover:bg-muted/50 transition-colors"
                     >
                         <div className="w-9 h-9 rounded-full border border-border bg-muted overflow-hidden relative shrink-0">
                             {(avatarUrl || currentUser?.user_metadata?.avatar_url) ? (
@@ -257,33 +262,45 @@ function CollapsibleCreatePost({ currentUser, avatarUrl, language, refresh }: { 
                             )}
                         </div>
                         <span className="flex-1 text-left text-muted-foreground text-sm font-medium">¿Qué vas a publicar hoy?</span>
-                        <div className="w-7 h-7 rounded-xl bg-brand-red flex items-center justify-center shadow-[0_0_12px_rgba(220,38,38,0.4)] shrink-0">
-                            <Plus className="w-4 h-4 text-white keep-white" />
-                        </div>
                     </button>
+                    <button
+                        type="button"
+                        onClick={() => setShowActions(open => !open)}
+                        aria-expanded={showActions}
+                        aria-label={language === 'es' ? 'Elegir qué publicar' : 'Choose what to post'}
+                        className="shrink-0 px-4 py-3"
+                    >
+                        <span className="w-8 h-8 rounded-xl bg-brand-red flex items-center justify-center shadow-[0_0_12px_rgba(220,38,38,0.4)]">
+                            <Plus className={`w-4 h-4 text-white keep-white transition-transform duration-200 ${showActions ? 'rotate-45' : ''}`} />
+                        </span>
+                    </button>
+                    </div>
 
                     {/* Content type quick-pick row */}
-                    <div className="flex border-t border-border divide-x divide-border">
-                        {POST_ACTIONS.map(action => (
-                            <button
-                                key={action.tab}
-                                onClick={() => {
-                                    if (action.tab === 'story') {
-                                        document.getElementById('story-bar')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                                        window.dispatchEvent(new CustomEvent('open-story-creator'));
-                                    } else {
-                                        setSelectedTab(action.tab as 'standard' | 'wod' | 'pr');
-                                        setIsOpen(true);
-                                        setTimeout(() => containerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80);
-                                    }
-                                }}
-                                className="flex-1 flex items-center justify-center gap-1.5 py-2 px-1 hover:bg-muted/50 transition-colors active:bg-muted"
-                            >
-                                <span className="text-sm leading-none">{action.emoji}</span>
-                                <span className={`text-[9px] font-black uppercase leading-none ${action.color}`}>{action.label}</span>
-                            </button>
-                        ))}
-                    </div>
+                    {showActions && (
+                        <div className="flex border-t border-border divide-x divide-border animate-in fade-in slide-in-from-top-2 duration-200">
+                            {POST_ACTIONS.map(action => (
+                                <button
+                                    key={action.tab}
+                                    onClick={() => {
+                                        setShowActions(false);
+                                        if (action.tab === 'story') {
+                                            document.getElementById('story-bar')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                                            window.dispatchEvent(new CustomEvent('open-story-creator'));
+                                        } else {
+                                            setSelectedTab(action.tab as 'standard' | 'wod' | 'pr');
+                                            setIsOpen(true);
+                                            setTimeout(() => containerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80);
+                                        }
+                                    }}
+                                    className="flex-1 flex items-center justify-center gap-1.5 py-2 px-1 hover:bg-muted/50 transition-colors active:bg-muted"
+                                >
+                                    <span className="text-sm leading-none">{action.emoji}</span>
+                                    <span className={`text-[9px] font-black uppercase leading-none ${action.color}`}>{action.label}</span>
+                                </button>
+                            ))}
+                        </div>
+                    )}
                 </div>
             ) : (
                 <div className="animate-in fade-in slide-in-from-top-4 duration-500 bg-brand-gray/20 border border-white/5 rounded-[28px] md:rounded-[32px] px-1.5 py-4 md:px-4 md:py-6 shadow-[0_30px_60px_-15px_rgba(0,0,0,0.5)] backdrop-blur-xl relative overflow-hidden">
