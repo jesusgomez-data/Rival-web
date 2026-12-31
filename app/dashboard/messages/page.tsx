@@ -322,7 +322,7 @@ function MessagesContent() {
     return (
         <>
         {/* ── Desktop layout ── */}
-        <div className="hidden md:flex h-[calc(100vh-140px)] bg-background text-foreground overflow-hidden rounded-[3rem] border border-border shadow-[0_20px_50px_rgba(0,0,0,0.1)] mx-auto max-w-[1600px] my-4">
+        <div className="hidden md:flex h-[calc(100dvh-var(--mobile-header-h)-max(12px,env(safe-area-inset-top))-2rem)] lg:h-[calc(100vh-140px)] bg-background text-foreground overflow-hidden rounded-[3rem] border border-border shadow-[0_20px_50px_rgba(0,0,0,0.1)] mx-auto max-w-[1600px] my-4">
             <div className="w-[360px] lg:w-[420px] shrink-0 border-r border-border flex flex-col">
                 <ChatList conversations={filteredConversations} activeId={activeConversationId}
                     onSelect={handleSelectConversation} onSearch={setSearchQuery}
@@ -345,8 +345,8 @@ function MessagesContent() {
             className="flex md:hidden flex-col bg-background text-foreground overflow-hidden"
             style={{ height: 'calc(100dvh - var(--mobile-header-h) - max(12px, env(safe-area-inset-top)))' }}
         >
-            {/* Contact list — padded for floating bottom nav so last chat is always reachable */}
-            <div className={clsx("flex-1 min-h-0 flex flex-col overflow-hidden pb-[calc(5.25rem+env(safe-area-inset-bottom))]", !isMobileListVisible && 'hidden')}>
+            {/* Contact list */}
+            <div className={clsx("flex-1 min-h-0 flex flex-col overflow-hidden", !isMobileListVisible && 'hidden')}>
                 <ChatList conversations={filteredConversations} activeId={activeConversationId}
                     onSelect={handleSelectConversation} onSearch={setSearchQuery}
                     onNewChat={() => setIsNewChatModalOpen(true)} onNewGroup={() => setIsGroupModalOpen(true)}

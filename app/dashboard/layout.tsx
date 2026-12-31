@@ -1,6 +1,7 @@
 "use client";
 
 import BrandLogo from "@/components/brand/BrandLogo";
+import { useRevealOnScroll } from "./useRevealOnScroll";
 import React, { useEffect, useState, useRef, useMemo, Fragment, Suspense } from "react";
 import * as Sentry from "@sentry/nextjs";
 import { createClient } from "@/utils/supabase/client";
@@ -179,7 +180,8 @@ function DashboardContent({ children }: { children: React.ReactNode }) {
     const [showMobileSearch, setShowMobileSearch] = useState(false);
     const [unreadMessages, setUnreadMessages] = useState(0);
     const [isMenuOpen, setIsMenuOpen] = useState(false);
-    const [showBottomNav, setShowBottomNav] = useState(true);
+    // En Mensajes la barra inferior solo aparece al desplazarse (RF-082)
+    const showBottomNav = useRevealOnScroll(!!pathname?.startsWith('/dashboard/messages'));
     const lastScrollY = useRef(0);
     const pathnameRef = useRef(pathname);
     const cachedUserIdRef = useRef<string | null>(null);
@@ -209,12 +211,6 @@ function DashboardContent({ children }: { children: React.ReactNode }) {
     useEffect(() => {
         pathnameRef.current = pathname;
     }, [pathname]);
-
-    // Hide bottom nav on scroll down, show on scroll up
-    // Disabled to prevent layout shifts on scroll
-    useEffect(() => {
-        setShowBottomNav(true);
-    }, []);
 
     useEffect(() => {
         let isMounted = true;
@@ -1001,7 +997,7 @@ function DashboardContent({ children }: { children: React.ReactNode }) {
                 <nav
                     className={clsx(
                         "lg:hidden fixed left-[max(0.75rem,env(safe-area-inset-left))] right-[max(0.75rem,env(safe-area-inset-right))] mx-auto max-w-[30rem] bottom-[max(0.75rem,env(safe-area-inset-bottom))] bg-background/95 border border-border py-3 px-6 short:py-1.5 z-[90] rounded-[2rem] shadow-2xl transition-transform duration-300",
-                        showBottomNav ? "translate-y-0" : "translate-y-32"
+                        showBottomNav ? "translate-y-0" : "translate-y-[calc(100%+3rem+env(safe-area-inset-bottom))] focus-within:translate-y-0"
                     )}
                 >
                     <div className="grid grid-cols-5 items-center justify-items-center h-12 relative">
