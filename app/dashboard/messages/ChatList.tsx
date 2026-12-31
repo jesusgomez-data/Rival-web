@@ -277,7 +277,8 @@ export default function ChatList({ conversations, activeId, onSearch, onSelect, 
             </div>
 
             {/* ── CONTACT GROUPS ── */}
-            <div className={clsx("flex-1 overflow-y-auto custom-scrollbar", dk ? "bg-[#0a0a0a]" : "bg-white")}>
+            {/* El relleno final deja ver el último chat por encima de la barra inferior */}
+            <div className={clsx("flex-1 overflow-y-auto custom-scrollbar pb-[calc(6rem+env(safe-area-inset-bottom))] lg:pb-0", dk ? "bg-[#0a0a0a]" : "bg-white")}>
                 {conversations.length === 0 ? (
                     <div className="py-16 text-center px-6">
                         <div className="text-5xl mb-3">💬</div>
