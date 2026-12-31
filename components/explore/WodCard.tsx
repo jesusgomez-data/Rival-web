@@ -15,7 +15,10 @@ import {
     Calendar,
     Check,
     CheckCircle2,
-    Loader2
+    Loader2,
+    Dumbbell,
+    Flame,
+    Mountain
 } from "lucide-react";
 import { fetchWodCompletion } from "@/lib/wod-completion-cache";
 import { scheduleWorkout } from "@/app/dashboard/training/actions";
@@ -95,6 +98,21 @@ const CATEGORY_CONFIG: Record<WorkoutCategory, { label: string, color: string, i
     'YOGA': { label: 'YOGA / MOBILITY', color: 'bg-teal-500', icon: '🧘', gradient: 'from-teal-500 to-emerald-400' },
     'BOXING': { label: 'BOXING', color: 'bg-red-800', icon: '🥊', gradient: 'from-red-800 to-red-600' }
 };
+
+// Marca de agua de la cabecera; el resto de categorías usa la mancuerna.
+const CATEGORY_MARK: Partial<Record<WorkoutCategory, typeof Dumbbell>> = {
+    'HYROX': Flame,
+    'OCR': Mountain,
+    'YOGA': Activity,
+};
+
+// "12", "12 min" o "12'" -> "12'"; un tiempo con formato "20:00" se deja tal cual.
+function getBlockDuration(block: WodBlock): string | null {
+    const raw = block.config?.minutes || block.config?.timecap;
+    if (!raw) return null;
+    const value = String(raw).replace(/min|'/gi, '').trim();
+    return value.includes(':') ? value : `${value}'`;
+}
 
 function WodCard({ data, userName, publishDate, postId, completionsCount = 0, hasCompleted: initialHasCompleted = false, isOfficial = false, authorAvatar, centerName }: WodCardProps) {
     const [isExpanded, setIsExpanded] = useState(false);
@@ -613,20 +631,22 @@ function WodCard({ data, userName, publishDate, postId, completionsCount = 0, ha
         );
     }
 
+    const category = getCategoryConfig(data.category);
+    const CategoryMark = (data.category && CATEGORY_MARK[data.category]) || Dumbbell;
+
     return (
         <div className="w-full bg-[#111111] border border-white/5 rounded-[32px] overflow-hidden group hover:border-brand-red/30 transition-all shadow-2xl relative">
             {/* Header / Backdrop Image */}
-            <div className={cn("relative min-h-[156px] overflow-hidden bg-gradient-to-br dark-section flex flex-col justify-between gap-4 p-5 md:p-6", getCategoryConfig(data.category).gradient)}>
-                {data.media_url ? (
+            <div className="relative min-h-[184px] overflow-hidden bg-[#0b0b0d] dark-section flex flex-col justify-between gap-5 p-5 md:p-6">
+                <div className={cn("absolute inset-0 bg-gradient-to-br opacity-80 pointer-events-none [mask-image:linear-gradient(125deg,black,transparent_72%)]", category.gradient)} />
+                {data.media_url && (
                     <img src={data.media_url} alt="WOD" className="absolute inset-0 w-full h-full object-cover opacity-60 mix-blend-overlay pointer-events-none" />
-                ) : (
-                    <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                        <div className="text-8xl transform -rotate-12 opacity-25 select-none">
-                            {getCategoryConfig(data.category).icon}
-                        </div>
-                    </div>
                 )}
-                <div className="absolute inset-0 bg-gradient-to-t from-black via-black/45 to-black/10 pointer-events-none" />
+                <div className="absolute inset-0 pointer-events-none" style={{ backgroundImage: 'repeating-linear-gradient(115deg, rgba(255,255,255,0.05) 0 1px, transparent 1px 14px)' }} />
+                {!data.media_url && (
+                    <CategoryMark strokeWidth={1} className="absolute -right-6 top-1/2 -translate-y-1/2 w-44 h-44 -rotate-[18deg] pointer-events-none" style={{ color: 'rgba(255,255,255,0.09)' }} />
+                )}
+                <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-transparent pointer-events-none" />
 
                 <div className="relative z-10 flex items-center justify-between gap-2 flex-wrap">
                     <div className="backdrop-blur-md rounded-full px-3 py-1 flex items-center gap-2" style={{ backgroundColor: 'rgba(0,0,0,0.45)', border: '1px solid rgba(255,255,255,0.12)' }}>
@@ -644,18 +664,19 @@ function WodCard({ data, userName, publishDate, postId, completionsCount = 0, ha
                 <div className="relative z-10 flex items-end justify-between gap-4">
                     <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2 mb-1.5 flex-wrap">
-                            <span className={cn("text-[8px] font-black uppercase tracking-[0.2em] px-2 py-0.5 rounded", getCategoryConfig(data.category).color)} style={{ color: '#fff' }}>
-                                {getCategoryConfig(data.category).label}
+                            <span className={cn("text-[9px] font-black uppercase tracking-[0.2em] px-2 py-0.5 rounded", category.color)} style={{ color: '#fff' }}>
+                                {category.label}
                             </span>
                             <span className="text-[8px] font-bold uppercase tracking-widest" style={{ color: 'rgba(255,255,255,0.65)' }}>
                                 {data.blocks.length} {data.blocks.length === 1 ? 'BLOQUE' : 'BLOQUES'}
                             </span>
                         </div>
-                        <h3 className="text-lg sm:text-xl md:text-2xl font-heading font-black italic uppercase tracking-tight drop-shadow-lg leading-snug break-words" style={{ color: '#fff' }}>
+                        <h3 className="text-2xl md:text-3xl font-heading font-bold italic uppercase tracking-tight drop-shadow-lg leading-[1.05] break-words" style={{ color: '#fff' }}>
                             {data.title || 'WORKOUT OF THE DAY'}
                         </h3>
                         {publishDate && (
-                            <p className="text-[8px] md:text-[10px] font-bold uppercase tracking-[0.2em] mt-1" style={{ color: 'rgba(255,255,255,0.5)' }}>
+                            <p className="flex items-center gap-2 text-[10px] font-mono font-bold uppercase tracking-[0.2em] mt-2" style={{ color: 'rgba(255,255,255,0.7)' }}>
+                                <span className="w-5 h-0.5 bg-brand-red shrink-0" />
                                 {publishDate}
                             </p>
                         )}
@@ -671,6 +692,16 @@ function WodCard({ data, userName, publishDate, postId, completionsCount = 0, ha
                         {isExpanded ? <ChevronUp className="w-5 h-5" /> : <ChevronDown className="w-5 h-5" />}
                     </button>
                 </div>
+
+                {/* Secuencia de la sesión de un vistazo */}
+                <ol className="relative z-10 flex flex-wrap gap-1.5">
+                    {data.blocks.map((block, idx) => (
+                        <li key={block.id ?? idx} className="flex items-center gap-1.5 rounded-md px-2 py-1 text-[10px] font-mono font-bold uppercase tracking-wider" style={{ backgroundColor: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.14)', color: '#fff' }}>
+                            <span className="text-brand-red">{idx + 1}</span>
+                            {block.format} {getBlockDuration(block)}
+                        </li>
+                    ))}
+                </ol>
             </div>
 
             {/* WOD Content */}
@@ -690,41 +721,47 @@ function WodCard({ data, userName, publishDate, postId, completionsCount = 0, ha
                     </div>
                 )}
                 <div className={cn("grid grid-cols-1 gap-4", data.blocks.length > 1 && "md:grid-cols-2")}>
-                    {data.blocks.map((block: WodBlock) => {
+                    {data.blocks.map((block: WodBlock, blockIdx: number) => {
                         const config = FORMAT_CONFIG[block.format] || DEFAULT_CONFIG;
                         const Icon = config.icon;
 
                         return (
-                            <div key={block.id} className="w-full bg-white/[0.03] border border-white/5 rounded-2xl p-4 sm:p-5 hover:bg-white/[0.05] transition-colors flex flex-col justify-between group/block">
+                            <div key={block.id} className="relative w-full overflow-hidden bg-white/[0.03] border border-white/10 rounded-2xl p-4 pl-5 sm:p-5 sm:pl-6 hover:bg-white/[0.05] transition-colors flex flex-col justify-between group/block">
+                                <span className={cn("absolute inset-y-0 left-0 w-1 bg-current", config.color)} />
                                 <div>
-                                    <div className="flex items-center justify-between gap-3 mb-3 flex-wrap">
-                                        <div className="flex items-center gap-2.5">
-                                            <div className={cn("p-1.5 rounded-lg bg-white/5 border border-white/5 shrink-0", config.color)}>
-                                                <Icon className="w-3.5 h-3.5" />
-                                            </div>
-                                            <h4 className="text-xs font-black uppercase tracking-widest text-white">
-                                                {(() => {
-                                                    const duration = block.config?.minutes || block.config?.timecap;
-                                                    if (duration) {
-                                                        const durStr = String(duration).replace(/min|'/gi, '').trim();
-                                                        return `${block.format} ${durStr}'`;
-                                                    }
-                                                    return block.format;
-                                                })()}
+                                    <div className="flex items-start justify-between gap-3 mb-4">
+                                        <div className="min-w-0">
+                                            <p className="flex items-center gap-1.5 text-[9px] font-mono font-bold text-gray-500 uppercase tracking-[0.2em] mb-1">
+                                                <span>Bloque {String(blockIdx + 1).padStart(2, '0')}</span>
+                                                {block.title && !block.title.startsWith('BLOCK') && (
+                                                    <span className="truncate">· {block.title}</span>
+                                                )}
+                                            </p>
+                                            <h4 className={cn("flex items-center gap-2 text-lg font-heading font-bold italic uppercase tracking-tight leading-tight", config.color)}>
+                                                <Icon className="w-4 h-4 shrink-0" />
+                                                {block.format}
                                             </h4>
                                         </div>
-                                        {block.title && !block.title.startsWith('BLOCK') && (
-                                            <span className="text-[9px] font-mono font-bold text-gray-500 uppercase tracking-widest">{block.title}</span>
+                                        {getBlockDuration(block) && (
+                                            <div className="flex flex-col items-end gap-1 shrink-0">
+                                                <span className="text-2xl font-mono font-bold text-white tabular-nums leading-none">
+                                                    {getBlockDuration(block)}
+                                                </span>
+                                                {!block.config?.minutes && (
+                                                    <span className="text-[8px] font-bold text-gray-500 uppercase tracking-widest">Time cap</span>
+                                                )}
+                                            </div>
                                         )}
                                     </div>
 
                                     {/* Format Summary (Config) */}
                                     {(block.config?.rounds || block.config?.timecap || block.format === 'EMOM' || block.format === 'DEATH BY' || block.format === 'INTERVALS' || block.format === 'TABATA') && (
-                                        <div className="mb-4 flex flex-wrap items-center gap-4">
+                                        <div className="mb-3 flex flex-wrap items-stretch gap-1.5">
                                             {block.config?.rounds && (
                                                 <WodMetric icon={<Repeat className="w-full h-full" />} label="RONDAS" value={block.config.rounds.toString()} />
                                             )}
-                                            {block.config?.timecap && (
+                                            {/* Sin minutos, el time cap ya es la cifra grande de arriba */}
+                                            {block.config?.timecap && block.config?.minutes && (
                                                 <WodMetric icon={<Clock className="w-full h-full" />} label="TIME CAP" value={block.config.timecap} />
                                             )}
                                             {(block.format === 'EMOM' || block.format === 'DEATH BY') && (
@@ -770,7 +807,7 @@ function WodCard({ data, userName, publishDate, postId, completionsCount = 0, ha
                                                 <div key={ex.id} className="py-2.5 first:pt-2 last:pb-0 space-y-1">
                                                     <div className="flex flex-col gap-1">
                                                         <div className="flex items-start gap-2.5 min-w-0">
-                                                            <span className="w-1.5 h-1.5 rounded-full bg-brand-red shrink-0 mt-1.5" />
+                                                            <span className="w-1.5 h-1.5 rotate-45 bg-brand-red shrink-0 mt-1.5" />
                                                             <span className="text-xs sm:text-[13px] font-bold text-gray-200 uppercase tracking-tight leading-snug break-words">
                                                                 {ex.name}
                                                             </span>
@@ -1014,9 +1051,10 @@ function WodCard({ data, userName, publishDate, postId, completionsCount = 0, ha
             {!isExpanded && (
                 <button
                     onClick={() => setIsExpanded(true)}
-                    className="w-full py-4 text-[9px] font-black uppercase tracking-[0.2em] text-gray-600 border-t border-white/5 hover:text-brand-red transition-all hover:bg-white/5"
+                    className="w-full py-4 flex items-center justify-center gap-2 text-[10px] font-black uppercase tracking-[0.2em] text-gray-500 border-t border-white/5 hover:text-brand-red transition-all hover:bg-white/5"
                 >
-                    CLICK PARA VER DETALLES DEL ENTRENAMIENTO
+                    Ver entrenamiento completo
+                    <ChevronDown className="w-3.5 h-3.5" />
                 </button>
             )}
 
@@ -1047,12 +1085,12 @@ function WodCard({ data, userName, publishDate, postId, completionsCount = 0, ha
 
 function WodMetric({ icon, label, value }: { icon: any, label: string, value: string }) {
     return (
-        <div className="flex flex-col gap-0.5">
-            <span className="text-[7px] font-black text-gray-600 uppercase tracking-widest leading-none">{label}</span>
-            <div className="flex items-center gap-1.5">
-                <span className="text-gray-500">{icon && <span className="w-2.5 h-2.5 inline-block">{icon}</span>}</span>
-                <span className="text-[10px] font-black text-white italic">{value}</span>
-            </div>
+        <div className="flex-1 min-w-[72px] flex flex-col gap-1.5 rounded-xl border border-white/10 bg-white/[0.04] px-2.5 py-2">
+            <span className="flex items-center gap-1 text-[8px] font-bold text-gray-500 uppercase tracking-widest leading-none">
+                <span className="w-2.5 h-2.5 inline-block">{icon}</span>
+                {label}
+            </span>
+            <span className="text-sm font-mono font-bold text-white uppercase leading-none tabular-nums">{value}</span>
         </div>
     );
 }
