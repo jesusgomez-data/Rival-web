@@ -98,11 +98,11 @@ export default function TrainingPage() {
         { id: 'triathlon', label: 'Triatlón' },
     ] as const;
 
-    const DIFFICULTY_OPTIONS = [
-        { id: 'beginner', label: 'Principiante' },
-        { id: 'intermediate', label: 'Intermedio' },
-        { id: 'elite', label: 'Avanzado' },
-    ] as const;
+    const getDifficultyOptions = (sport: string) => [
+        { id: 'beginner' as const, label: 'Escalado' },
+        { id: 'intermediate' as const, label: 'Intermedio' },
+        { id: 'elite' as const, label: sport === 'cross_training' ? 'Rx' : 'Avanzado' },
+    ];
 
     // Routines keyed by sport → difficulty
     const routinePool: Record<string, Record<string, TrainingPlan>> = {
@@ -252,7 +252,7 @@ export default function TrainingPage() {
 
                             {!hasTodayScheduled && (
                                 <div className="flex items-center gap-1 bg-black/50 p-1 rounded-xl border border-white/10">
-                                    {DIFFICULTY_OPTIONS.map((lvl) => (
+                                    {getDifficultyOptions(sportKey).map((lvl) => (
                                         <button
                                             key={lvl.id}
                                             type="button"

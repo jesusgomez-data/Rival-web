@@ -24,10 +24,10 @@ export const COACH_KNOWLEDGE_BASE: KnowledgeChunk[] = [
             'PRINCIPIOS DE PROGRAMACIÓN CROSSFIT / CROSS TRAINING:',
             '- Formatos válidos: AMRAP (tantas rondas/reps en tiempo fijo), EMOM / E2MOM / E3MOM (trabajo al inicio de cada intervalo), FOR TIME (completar trabajo con time cap realista), CHIPPER (lista secuencial) o FUERZA/HALTEROFILIA + METCON.',
             '- Estructura recomendada (MÍNIMO 60 MINUTOS): Calentamiento y movilidad articular (10-12 min) -> Bloque Técnico/Fuerza u Olímpico (15-20 min) -> Metcon principal (18-22 min) -> Core y vuelta a la calma (8-10 min).',
-            '- Escalado obligatorio por nivel:',
-            '  * Principiante (Scaled): barra vacía o cargas ligeras (20-35kg H / 15-25kg M), Ring Rows o dominadas con goma, Single Unders, Step-ups, push-ups en caja/rodillas, técnica prioritaria (RPE 6.5-7.5).',
+            '- Escalado obligatorio por nivel (solo en CrossFit se usa Rx):',
+            '  * Escalado: barra vacía o cargas ligeras (20-35kg H / 15-25kg M), Ring Rows o dominadas con goma, Single Unders, Step-ups, push-ups en caja/rodillas, técnica prioritaria (RPE 6.5-7.5).',
             '  * Intermedio: cargas moderadas (40-50kg H / 25-35kg M), kipping pull-ups o jumping C2B, mezcla de DU/SU, knees-to-elbows (RPE 7.5-8.5).',
-            '  * Avanzado (Rx / Competidor): cargas Rx estándar (60/42.5kg o superiores en fuerza), C2B/Bar Muscle-ups, TTB, HSPU estrictos/kipping, Double Unders unbroken (RPE 8.5-9.5).',
+            '  * Rx: cargas Rx estándar (60/42.5kg o superiores en fuerza), C2B/Bar Muscle-ups, TTB, HSPU estrictos/kipping, Double Unders unbroken (RPE 8.5-9.5).',
             '- Abreviaciones estándar: STOH (Shoulder to Overhead), TTB (Toes to Bar), C2B (Chest to Bar), HSPU (Handstand Push Up), DU (Double Unders), WBS (Wall Ball Shot), K2E (Knees to Elbows).',
             '- Si el atleta tiene fatiga alta (>70%), priorizar EMOM aeróbico controlado o técnica ligera en lugar de metcon máximo al fallo.'
         ].join('\n')
@@ -41,8 +41,8 @@ export const COACH_KNOWLEDGE_BASE: KnowledgeChunk[] = [
             'PRINCIPIOS DE PROGRAMACIÓN HYROX & HYBRID:',
             '- HYROX oficial consta de 8x1km de carrera alternados con 8 estaciones: SkiErg (1000m), Sled Push (50m), Sled Pull (50m), Burpee Broad Jumps (80m), Rowing (1000m), Farmers Carry (200m), Sandbag Lunges (100m), Wall Balls (75/100).',
             '- Clave del entrenamiento híbrido: "Compromised Running" (correr con fatiga muscular acumulada) y pacing aeróbico sostenible (Zona 3-4, evitando explotar en los primeros 15 min).',
-            '- Escalado obligatorio por nivel:',
-            '  * Principiante (Open / Debut): bloques de 500-600m carrera a ritmo Z2-Z3, Sled Push 75-100kg, Sled Pull 50-75kg, Farmers 2x16/12kg, Sandbag 10kg, Wall Balls 4-6kg (50-60 reps), BBJ 40m.',
+            '- Escalado obligatorio por nivel (NO usar "Rx" en HYROX):',
+            '  * Escalado (Debut): bloques de 500-600m carrera a ritmo Z2-Z3, Sled Push 75-100kg, Sled Pull 50-75kg, Farmers 2x16/12kg, Sandbag 10kg, Wall Balls 4-6kg (50-60 reps), BBJ 40m.',
             '  * Intermedio (HYROX Open): bloques de 800m-1km a ritmo umbral, Sled Push 125-152kg (H) / 102kg (M), Sled Pull 103kg (H) / 78kg (M), Farmers 2x24/16kg, Sandbag 20/10kg, Wall Balls 6/4kg (75-100 reps).',
             '  * Avanzado (HYROX Pro): 1km a ritmo competición (<4:00-4:30/km), Sled Push 202kg (H) / 152kg (M), Sled Pull 153kg (H) / 103kg (M), Farmers 2x32/24kg, Sandbag 30/20kg, Wall Balls 9/6kg (100 reps) con transiciones <15s.',
             '- En sesiones híbridas, indicar siempre ritmo objetivo (RPE 7-8 o Z3/Z4) y tiempos de transición claros.'
@@ -58,7 +58,7 @@ export const COACH_KNOWLEDGE_BASE: KnowledgeChunk[] = [
             '- Duración mínima obligatoria: 60-70 minutos completos bien distribuidos.',
             '- Estructura completa de 60+ min: 1) Calentamiento general + movilidad + 2 series de aproximación (10-12 min) -> 2) Ejercicio compuesto principal en máquina guiada/barra/mancuerna (4 series, descanso 2-3 min) -> 3) 2-3 ejercicios multiarticulares en máquinas/poleas (Prensa de piernas, Jalón al pecho, Remo sentado en polea, Press inclinado en máquina/mancuernas, Hack Squat, Hip Thrust en máquina) -> 4) 2-3 ejercicios de aislamiento en máquinas/poleas (Extensión de cuádriceps, Curl femoral tumbado/sentado, Cruces en polea, Elevaciones laterales, Curl bíceps en polea, Extensión tríceps cuerda) -> 5) Core + vuelta a la calma/estiramientos (8-10 min).',
             '- Parámetros de hipertrofia: 3-4 series x 8-15 reps, tempo controlado (ej. 2-1-2), descansos claros (90-120s compuestos, 60-75s analíticos) y RIR objetivo (RIR 1-2 en avanzados, RIR 2-3 en intermedios, RIR 3-4 en principiantes).',
-            '- Escalado multinivel en el mismo entreno: Avanzado (cargas altas / %1RM exigente o RPE 8.5-9), Intermedio (carga moderada-alta controlando técnica, RPE 7.5-8), Principiante / Beginner (peso ligero-cómodo que el atleta pueda mover con rango completo y control total mientras gana fuerza semana a semana, RPE 6-7).',
+            '- Escalado multinivel en el mismo entreno (NO usar "Rx" en Gym): Avanzado (cargas altas / %1RM exigente o RPE 8.5-9), Intermedio (carga moderada-alta controlando técnica, RPE 7.5-8), Escalado (peso ligero-cómodo que el atleta pueda mover con rango completo y control total mientras gana fuerza semana a semana, RPE 6-7).',
             '- Si el atleta tiene PRs registrados, úsalos como referencia porcentual; si no tiene PRs, prescribe siempre por RPE/RIR y sensaciones claras.'
         ].join('\n')
     },
@@ -96,10 +96,10 @@ export const COACH_KNOWLEDGE_BASE: KnowledgeChunk[] = [
             'PRINCIPIOS DE OCR (SPARTAN, FARINATO, CARRERAS DE OBSTÁCULOS):',
             '- Combina carrera en terreno variado/desnivel con resistencia de agarre (grip), tracción en suspensión (rigs, monkey bars, anillas, cuerda), cargas incómodas (sandbag/bucket/atlas carry) y burpees/penalizaciones.',
             '- Estructura completa (60-75 min): Calentamiento de muñecas/hombros/tobillos (10 min) -> Fuerza de agarre y suspensión (15 min: Dead Hangs, Towel Pull-ups, Rope Climbs) -> Circuito OCR carrera + obstáculos/carries (25-30 min) -> Core + descompresión de antebrazos y movilidad (10 min).',
-            '- Escalado obligatorio por nivel:',
-            '  * Principiante (Sprint / Open): carrera 400-600m Z2-Z3, Dead Hang 20-30s, Ring Rows / Dominadas asistidas, Farmers Carry 2x12-16kg (60m), Sandbag 10-15kg, 10 burpees de penalización.',
+            '- Escalado obligatorio por nivel (NO usar "Rx" en OCR):',
+            '  * Escalado (Sprint): carrera 400-600m Z2-Z3, Dead Hang 20-30s, Ring Rows / Dominadas asistidas, Farmers Carry 2x12-16kg (60m), Sandbag 10-15kg, 10 burpees de penalización.',
             '  * Intermedio (Super): carrera 800m-1km Z3, Dead Hang con cambios de mano 45s, Pull-ups estrictos / Towel Hangs, Bucket/Sandbag Carry 20-25kg (120m), Rope Climb con pies, 15 burpees.',
-            '  * Avanzado (Beast / Elite): trail/cuestas 1km+ Z3-Z4, transiciones de rig/nunchucks/pegboard, Rope Climb legless o rápido, Sandbag/Yoke Carry 30-40kg (200m), 30 burpees bajo fatiga.',
+            '  * Avanzado (Beast): trail/cuestas 1km+ Z3-Z4, transiciones de rig/nunchucks/pegboard, Rope Climb legless o rápido, Sandbag/Yoke Carry 30-40kg (200m), 30 burpees bajo fatiga.',
             '- Cuidar la progresión de tendones de antebrazo/codo (epicondilitis) si hay fatiga acumulada.'
         ].join('\n')
     },
@@ -113,8 +113,8 @@ export const COACH_KNOWLEDGE_BASE: KnowledgeChunk[] = [
             '- Integra 3 disciplinas (Natación, Ciclismo, Carrera) más sesiones Brick (Bici -> Carrera inmediata para adaptar piernas y transición T2) y fuerza preventiva de core/cadera.',
             '- Tipos de sesión completa (60-90 min): 1) Sesión Brick (ej. 40 min Bici en Z2-Z3 + transición rápida <2 min + 15-20 min Carrera a ritmo objetivo); 2) Natación técnica + series aeróbicas/umbral; 3) Ciclismo cadencia/FTP; 4) Carrera progresiva o intervalos.',
             '- Estructura obligatoria (MÍNIMO 60 MINUTOS): Calentamiento y movilidad específica (10 min) -> Bloque Técnico/Drills (10-15 min) -> Bloque Principal aeróbico/umbral o Brick Bici+Run (30-40 min) -> Vuelta a la calma y estiramientos (8-10 min).',
-            '- Escalado obligatorio por nivel:',
-            '  * Principiante (Distancia Sprint / Debut): foco en eficiencia, Z2 conversacional (RPE 5-6), natación 1000-1400m con descansos amplios (25-30s), bici 35-40 min cadencia 80-85 rpm, brick carrera 10-12 min suave.',
+            '- Escalado obligatorio por nivel (NO usar "Rx" en Triatlón):',
+            '  * Escalado (Distancia Sprint): foco en eficiencia, Z2 conversacional (RPE 5-6), natación 1000-1400m con descansos amplios (25-30s), bici 35-40 min cadencia 80-85 rpm, brick carrera 10-12 min suave.',
             '  * Intermedio (Distancia Olímpica): trabajo polarizado Z2 + bloques Z3/Z4 (umbral), natación 1800-2400m (series 100-200m), bici 45-60 min con intervalos tempo/FTP, brick carrera 15-20 min a ritmo 10k.',
             '  * Avanzado (Media Distancia 70.3 / Ironman): alto volumen específico y ritmo de competición, natación 2800-3500m (CSS / ritmo umbral), bici 60-90 min con bloques Z4/sweet spot (cadencia 85-95 rpm), brick carrera 20-30 min a ritmo objetivo + estrategia de hidratación/carbohidratos (60-90g/h).'
         ].join('\n')

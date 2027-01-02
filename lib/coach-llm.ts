@@ -4,6 +4,7 @@ export interface CoachWorkoutExercise {
     name: string;
     sets: string;
     reps: string;
+    notes?: string;
     weight_scaled?: string;
     weight_intermediate?: string;
     weight_rx?: string;
@@ -78,6 +79,7 @@ export function parseCoachJsonResponse(rawText: string): ParsedCoachOutput | nul
                     name: String(ex.name).trim(),
                     sets: String(ex.sets ?? '---').trim(),
                     reps: String(ex.reps ?? '---').trim(),
+                    notes: ex.notes ? String(ex.notes).trim() : undefined,
                     weight_scaled: ex.weight_scaled ? String(ex.weight_scaled) : undefined,
                     weight_intermediate: ex.weight_intermediate ? String(ex.weight_intermediate) : undefined,
                     weight_rx: ex.weight_rx ? String(ex.weight_rx) : undefined,

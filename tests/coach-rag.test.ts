@@ -126,13 +126,22 @@ describe('Coach Online RAG — Knowledge & Guardrails', () => {
 
         const { systemPrompt: triPrompt } = buildCoachSystemPrompt(
             MOCK_ATHLETE,
-            'Dame una sesión de Triatlón nivel Principiante',
+            'Dame una sesión de Triatlón nivel Escalado',
             'tri60',
             false
         );
         expect(triPrompt).toContain('Triatlón');
-        expect(triPrompt).toContain('Principiante');
+        expect(triPrompt).toContain('Escalado');
         expect(triPrompt).toContain('Intermedio');
         expect(triPrompt).toContain('Avanzado');
+        expect(triPrompt).toContain('NUNCA uses el término "Rx" fuera de CrossFit');
+
+        const { systemPrompt: cfPrompt } = buildCoachSystemPrompt(
+            MOCK_ATHLETE,
+            'Dame un WOD de CrossFit',
+            'cf60',
+            false
+        );
+        expect(cfPrompt).toContain('los 3 niveles son: **Escalado**, **Intermedio** y **Rx**');
     });
 });
