@@ -488,7 +488,7 @@ function CenterListPageContent() {
                                         href={isProfessional(org.center_type) ? `/trainer/${org.id}` : `/gym/${org.id}`}
                                         className="group relative rounded-2xl overflow-hidden bg-card border border-border hover:border-brand-red/40 transition-all shadow-sm hover:shadow-xl flex flex-col"
                                     >
-                                        <div className="h-28 bg-gradient-to-br from-zinc-900 to-black relative overflow-hidden">
+                                        <div className="h-28 bg-gradient-to-br from-zinc-900 to-black relative overflow-hidden dark-section">
                                             {org.cover_photo_url ? (
                                                 <img src={org.cover_photo_url} alt={org.name} className="w-full h-full object-cover opacity-65 group-hover:scale-105 transition-transform duration-500" />
                                             ) : (
@@ -581,7 +581,7 @@ function CenterListPageContent() {
                                         className="group relative rounded-2xl overflow-hidden bg-card border border-border hover:border-brand-red/40 transition-all shadow-sm hover:shadow-xl flex flex-col"
                                     >
                                         <Link href={`/dashboard/gyms/${org.id}`} className="flex-1 flex flex-col">
-                                            <div className="h-32 bg-gradient-to-br from-zinc-900 to-black relative overflow-hidden">
+                                            <div className="h-32 bg-gradient-to-br from-zinc-900 to-black relative overflow-hidden dark-section">
                                                 {org.cover_photo_url ? (
                                                     <img
                                                         src={org.cover_photo_url}
@@ -704,7 +704,7 @@ function CenterListPageContent() {
                                         href={`/trainer/${org.id}`}
                                         className="group relative rounded-2xl overflow-hidden bg-card border border-border hover:border-brand-red/40 transition-all shadow-sm hover:shadow-xl flex flex-col"
                                     >
-                                        <div className="h-28 bg-gradient-to-br from-zinc-900 to-black relative overflow-hidden">
+                                        <div className="h-28 bg-gradient-to-br from-zinc-900 to-black relative overflow-hidden dark-section">
                                             {org.cover_photo_url ? (
                                                 <img src={org.cover_photo_url} alt={org.name} className="w-full h-full object-cover opacity-65 group-hover:scale-105 transition-transform duration-500" />
                                             ) : (
@@ -794,7 +794,7 @@ function CenterListPageContent() {
                                     href={isProfessional(org.center_type) ? `/trainer/${org.id}` : `/gym/${org.id}`}
                                     className="group relative rounded-2xl overflow-hidden bg-card border border-border hover:border-brand-red/40 transition-all shadow-sm hover:shadow-xl flex flex-col"
                                 >
-                                    <div className="h-28 bg-gradient-to-br from-zinc-900 to-black relative overflow-hidden">
+                                    <div className="h-28 bg-gradient-to-br from-zinc-900 to-black relative overflow-hidden dark-section">
                                         {org.cover_photo_url ? (
                                             <img src={org.cover_photo_url} alt={org.name} className="w-full h-full object-cover opacity-65 group-hover:scale-105 transition-transform duration-500" />
                                         ) : (
