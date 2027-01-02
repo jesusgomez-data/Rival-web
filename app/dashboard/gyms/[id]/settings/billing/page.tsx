@@ -10,7 +10,7 @@ import { motion } from "framer-motion";
 import clsx from "clsx";
 import { useSearchParams } from "next/navigation";
 import { createClient } from "@/utils/supabase/client";
-import { createOrganizationCheckoutSession, createPortalSession } from "@/app/dashboard/settings/billing/stripe-actions";
+import { createOrganizationCheckoutSession, createCenterPortalSession } from "@/app/dashboard/settings/billing/stripe-actions";
 import {
     initiateStripeConnect,
     getConnectStatus,
@@ -341,6 +341,7 @@ function BillingContent({ organizationId }: { organizationId: string }) {
     const [org, setOrg] = useState<any>(null);
     const [loading, setLoading] = useState(true);
     const [updating, setUpdating] = useState<string | null>(null);
+    const [openingPortal, setOpeningPortal] = useState(false);
 
     useEffect(() => {
         async function load() {
@@ -359,6 +360,21 @@ function BillingContent({ organizationId }: { organizationId: string }) {
     // o de menos a un profesional según el plan que pulsara. Mejor bloquear
     // el checkout con un aviso claro que cobrar mal.
     const PRICE_IDS: Record<string, string> = getCenterCheckoutPriceIds();
+
+    const handlePortal = async () => {
+        setOpeningPortal(true);
+        try {
+            const result = await createCenterPortalSession(organizationId);
+            if ('url' in result) {
+                window.location.href = result.url;
+                return; // se mantiene el spinner mientras navega
+            }
+            alert(result.error);
+        } catch {
+            alert('No se pudo abrir el portal de facturación. Inténtalo de nuevo.');
+        }
+        setOpeningPortal(false);
+    };
 
     const handleUpgrade = async (plan: any) => {
         if (plan.id === org?.plan) return;
@@ -423,16 +439,11 @@ function BillingContent({ organizationId }: { organizationId: string }) {
                     <div className="pt-1">
                         <button
                             type="button"
-                            onClick={async () => {
-                                try {
-                                    await createPortalSession();
-                                } catch (err: any) {
-                                    if (err?.digest?.startsWith('NEXT_REDIRECT')) throw err;
-                                }
-                            }}
-                            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-card border border-border hover:border-brand-red/40 text-xs font-bold text-foreground transition-colors"
+                            onClick={handlePortal}
+                            disabled={openingPortal}
+                            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-card border border-border hover:border-brand-red/40 text-xs font-bold text-foreground transition-colors disabled:opacity-60"
                         >
-                            <ExternalLink className="w-3.5 h-3.5 text-brand-red" />
+                            {openingPortal ? <Loader2 className="w-3.5 h-3.5 text-brand-red animate-spin" /> : <ExternalLink className="w-3.5 h-3.5 text-brand-red" />}
                             <span>Abrir Portal de Facturación Stripe</span>
                         </button>
                     </div>

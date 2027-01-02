@@ -87,51 +87,32 @@ export async function createCheckoutSession(priceId: string) {
     }
 }
 
-export async function createPortalSession() {
+// Portal de facturación de la suscripción de un CENTRO. El checkout del centro
+// crea su propio cliente en Stripe (no es el del perfil de quien paga), así que
+// se localiza por el organizationId guardado en la metadata de la suscripción.
+export async function createCenterPortalSession(organizationId: string): Promise<{ url: string } | { error: string }> {
+    const auth = await requireCenterStaff(organizationId, 'owner');
+    if ('error' in auth) return { error: auth.error ?? 'No tienes permisos en este centro' };
+
     try {
-        const supabase = await createClient();
-        const { data: { user } } = await supabase.auth.getUser();
-
-        if (!user) return { error: "Acceso denegado" };
-
-        const admin = createAdminClient();
-
-        // 1. Get user profile
-        const { data: profile } = await admin
-            .from('profiles')
-            .select('stripe_customer_id')
-            .eq('id', user.id)
-            .single();
-
-        let customerId = profile?.stripe_customer_id;
-
-        // 2. Fallback: Find by email if not in DB
-        if (!customerId && user.email) {
-            const customers = await stripe.customers.list({ email: user.email, limit: 1 });
-            customerId = customers.data[0]?.id;
-        }
-
-        // 3. Last Resort: Create new customer
-        if (!customerId) {
-            const customer = await stripe.customers.create({
-                email: user.email || undefined,
-                metadata: { userId: user.id }
-            });
-            customerId = customer.id;
-            await admin.from('profiles').update({ stripe_customer_id: customerId }).eq('id', user.id);
+        const { data: subscriptions } = await stripe.subscriptions.search({
+            query: `metadata['organizationId']:'${organizationId}'`,
+        });
+        const subscription = subscriptions.find((sub) => sub.status !== 'canceled') ?? subscriptions[0];
+        if (!subscription) {
+            return { error: "Este centro no tiene ninguna suscripción de pago en Stripe que gestionar. Si crees que es un error, escribe a soporte." };
         }
 
         const appUrl = (process.env.NEXT_PUBLIC_APP_URL || 'https://rivalfit.app').replace(/\/$/, '');
-
         const session = await stripe.billingPortal.sessions.create({
-            customer: customerId,
-            return_url: `${appUrl}/dashboard/settings/billing`,
+            customer: typeof subscription.customer === 'string' ? subscription.customer : subscription.customer.id,
+            return_url: `${appUrl}/dashboard/gyms/${organizationId}/settings/billing`,
         });
 
         return { url: session.url };
-    } catch (error: any) {
+    } catch (error) {
         console.error("STRIPE_PORTAL_ERROR:", error);
-        return { error: "Error al abrir el portal de suscripción." };
+        return { error: "No se pudo abrir el portal de facturación. Inténtalo de nuevo o escribe a soporte." };
     }
 }
 
