@@ -156,60 +156,85 @@ function ConnectSection({ organizationId }: { organizationId: string }) {
     const isConnected = status?.connected && status?.onboarding_complete;
     const isPending = status?.connected && !status?.onboarding_complete;
 
+    // Ejemplo de reparto de una cuota: la comisión de Stripe es aproximada (2,9% + $0.30)
+    const examplePrice = 50;
+    const rivalFee = examplePrice * PLATFORM_FEE_PERCENT / 100;
+    const stripeFee = examplePrice * 0.029 + 0.30;
+    const netAmount = examplePrice - rivalFee - stripeFee;
+    const split = [
+        { label: 'Tu centro', amount: netAmount, dot: 'bg-emerald-500' },
+        { label: `Rival ${PLATFORM_FEE_PERCENT}%`, amount: rivalFee, dot: 'bg-brand-red' },
+        { label: 'Stripe aprox.', amount: stripeFee, dot: 'bg-muted-foreground/40' },
+    ];
+    const accent = isConnected ? 'bg-emerald-500' : isPending ? 'bg-yellow-500' : 'bg-brand-red';
+
     return (
-        <div className={clsx(
-            "rounded-[2rem] border p-8 space-y-6",
-            isConnected
-                ? "bg-green-500/5 border-green-500/20"
-                : isPending
-                    ? "bg-yellow-500/5 border-yellow-500/20"
-                    : "bg-brand-red/5 border-brand-red/20"
-        )}>
+        <div className="relative overflow-hidden rounded-3xl border border-border bg-card">
+            <span className={clsx("absolute inset-y-0 left-0 w-1", accent)} />
+
             {/* Header */}
-            <div className="flex items-start gap-4">
-                <div className={clsx(
-                    "p-3 rounded-2xl shrink-0",
-                    isConnected ? "bg-green-500/10" : "bg-brand-red/10"
-                )}>
-                    <BanknoteIcon className={clsx("w-7 h-7", isConnected ? "text-green-400" : "text-brand-red")} />
-                </div>
-                <div className="flex-1 min-w-0">
-                    <h3 className="text-foreground font-bold text-lg italic uppercase tracking-tight">
-                        Cobros a Alumnos
-                    </h3>
-                    <p className="text-muted-foreground text-xs mt-1 leading-relaxed">
-                        Cobra membresías directamente desde la app. El dinero va a tu cuenta bancaria automáticamente.
-                        Rival retiene un <span className="text-foreground font-bold">{PLATFORM_FEE_PERCENT}%</span> de cada cobro.
+            <div className="p-5 pl-6 sm:p-7 sm:pl-8 space-y-6">
+                <div className="flex items-center justify-between gap-3 min-h-7">
+                    <p className="flex items-center gap-2 text-[10px] font-mono font-bold uppercase tracking-[0.2em] text-muted-foreground">
+                        {!loading && (
+                            <>
+                                <span className={clsx("w-2 h-2 rounded-full", accent)} />
+                                <span className="text-foreground">{isConnected ? 'Activo' : isPending ? 'Pendiente' : 'No activado'}</span>
+                                <span>·</span>
+                            </>
+                        )}
+                        Stripe Connect
                     </p>
-                </div>
-                {/* Status badge and toggle */}
-                {!loading && (
-                    <div className="shrink-0 flex items-center gap-3">
-                        <div className={clsx(
-                            "flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest",
-                            isConnected ? "bg-green-500/15 text-green-400" :
-                                isPending ? "bg-yellow-500/15 text-yellow-400" :
-                                    "bg-muted/50 text-muted-foreground"
-                        )}>
-                            {isConnected ? <CheckCircle2 className="w-3.5 h-3.5" /> :
-                                isPending ? <AlertCircle className="w-3.5 h-3.5" /> :
-                                    <AlertCircle className="w-3.5 h-3.5" />}
-                            {isConnected ? 'Activo' : isPending ? 'Pendiente' : 'No activado'}
-                        </div>
+                    {!loading && (
                         <button
+                            type="button"
                             onClick={() => setIsExpanded(!isExpanded)}
+                            aria-expanded={isExpanded}
+                            aria-label={isExpanded ? 'Ocultar detalles de cobros' : 'Ver detalles de cobros'}
                             className="p-1 hover:bg-muted/40 rounded-lg transition-colors"
                         >
                             {isExpanded ? <ChevronUp className="w-5 h-5 text-muted-foreground" /> : <ChevronDown className="w-5 h-5 text-muted-foreground" />}
                         </button>
+                    )}
+                </div>
+
+                <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-4">
+                    <div className="max-w-md">
+                        <h3 className="font-heading font-bold italic uppercase tracking-tight text-2xl sm:text-3xl leading-none text-foreground">
+                            Del alumno <span className="text-brand-red">a tu banco</span>
+                        </h3>
+                        <p className="text-muted-foreground text-xs mt-2 leading-relaxed">
+                            Cobra membresías desde la app. El dinero va a tu cuenta bancaria automáticamente.
+                        </p>
                     </div>
-                )}
+                    <div className="sm:text-right">
+                        <p className="font-mono font-bold text-4xl leading-none tabular-nums text-foreground">${netAmount.toFixed(2)}</p>
+                        <p className="text-[10px] font-mono font-bold uppercase tracking-widest text-muted-foreground mt-1.5">
+                            recibes de una cuota de ${examplePrice}
+                        </p>
+                    </div>
+                </div>
+
+                <div className="space-y-3">
+                    <div className="flex h-2.5 gap-0.5 overflow-hidden rounded-full" aria-hidden="true">
+                        {split.map(({ label, amount, dot }) => (
+                            <span key={label} className={dot} style={{ width: `${(amount / examplePrice) * 100}%` }} />
+                        ))}
+                    </div>
+                    <ul className="flex flex-wrap gap-x-6 gap-y-1.5">
+                        {split.map(({ label, amount, dot }) => (
+                            <li key={label} className="flex items-center gap-2 text-[11px] text-muted-foreground">
+                                <span className={clsx("w-2 h-2 rounded-sm", dot)} />
+                                {label}
+                                <span className="font-mono font-bold text-foreground">${amount.toFixed(2)}</span>
+                            </li>
+                        ))}
+                    </ul>
+                </div>
             </div>
 
             {isExpanded && (
-                <div className="animate-in fade-in slide-in-from-top-4 duration-300">
-
-
+                <div className="animate-in fade-in slide-in-from-top-4 duration-300 border-t border-border p-5 pl-6 sm:p-7 sm:pl-8 space-y-4">
             {loading ? (
                 <div className="flex items-center gap-2 text-muted-foreground text-xs">
                     <Loader2 className="w-4 h-4 animate-spin" />
@@ -280,17 +305,6 @@ function ConnectSection({ organizationId }: { organizationId: string }) {
                                     <p className="text-muted-foreground text-[10px]">
                                         Cuando envíes una solicitud de pago a un alumno, el dinero irá directamente a tu cuenta bancaria tras deducir el {PLATFORM_FEE_PERCENT}% de comisión.
                                     </p>
-                                </div>
-                            </div>
-
-                            {/* Fee breakdown example */}
-                            <div className="bg-muted/30 border border-border rounded-2xl p-4 space-y-2">
-                                <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest">Ejemplo — Membresía de $50 USD</p>
-                                <div className="space-y-1 text-xs">
-                                    <div className="flex justify-between text-foreground/80"><span>Alumno paga</span><span className="font-bold text-foreground">$50.00 USD</span></div>
-                                    <div className="flex justify-between text-muted-foreground"><span>Comisión Rival ({PLATFORM_FEE_PERCENT}%)</span><span>- $2.50 USD</span></div>
-                                    <div className="flex justify-between text-muted-foreground"><span>Comisión Stripe (~2,9% + $0.30)</span><span>- $1.75 USD</span></div>
-                                    <div className="border-t border-border pt-1 flex justify-between text-green-400 font-bold"><span>Recibes tú</span><span>$45.75 USD</span></div>
                                 </div>
                             </div>
 
