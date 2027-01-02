@@ -124,6 +124,12 @@ export default function SidebarNav({
             <div className="px-3 pt-2.5 pb-2.5 mb-1 border-b border-border/60 hidden lg:block">
                 <Link
                     href={`/dashboard/gyms/${id}/settings/billing`}
+                    onClick={(e) => {
+                        // Ya en facturación el enlace no haría nada visible: baja a los planes.
+                        if (pathname !== `/dashboard/gyms/${id}/settings/billing`) return;
+                        e.preventDefault();
+                        document.getElementById('plan-plataforma')?.scrollIntoView({ behavior: 'smooth' });
+                    }}
                     className="group flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-md bg-muted/30 dark:bg-white/[0.025] hover:bg-muted/60 dark:hover:bg-white/[0.06] border border-border/70 transition-colors"
                 >
                     <div className="flex items-center gap-1.5 min-w-0 truncate">
