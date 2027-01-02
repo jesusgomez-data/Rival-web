@@ -29,7 +29,7 @@ function Modal({ open, onClose, children }: { open: boolean; onClose: () => void
     return createPortal(content, document.body);
 }
 
-export default function SupportModal({ trigger }: { trigger?: React.ReactNode }) {
+export default function SupportModal({ trigger, compact = false }: { trigger?: React.ReactNode; compact?: boolean }) {
     const [open, setOpen] = useState(false);
     const [loading, setLoading] = useState(false);
     const [sent, setSent] = useState(false);
@@ -64,8 +64,8 @@ export default function SupportModal({ trigger }: { trigger?: React.ReactNode })
                     {trigger}
                 </div>
             ) : (
-                <button onClick={() => setOpen(true)} className="flex items-center gap-1.5 text-[9px] font-black uppercase tracking-widest text-gray-500 hover:text-white transition-colors group">
-                    <HelpCircle className="w-3 h-3 group-hover:text-brand-red transition-all flex-shrink-0" />
+                <button onClick={() => setOpen(true)} className={`flex items-center gap-1.5 ${compact ? 'text-[8px]' : 'text-[9px]'} font-black uppercase tracking-widest text-gray-500 hover:text-white transition-colors group`}>
+                    <HelpCircle className={`${compact ? 'w-2.5 h-2.5' : 'w-3 h-3'} group-hover:text-brand-red transition-all flex-shrink-0`} />
                     <span>Ayuda / Soporte</span>
                 </button>
             )}
