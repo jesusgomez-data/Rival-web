@@ -449,7 +449,7 @@ function BillingContent({ organizationId }: { organizationId: string }) {
             </section>
 
             {/* ── Plan de Plataforma ── */}
-            <section>
+            <section id="plan-plataforma" className="scroll-mt-6">
                 <h2 className="text-xs font-mono font-bold uppercase tracking-widest text-muted-foreground mb-6 flex items-center gap-2">
                     <span className="w-1 h-3 bg-brand-red rounded-full" />
                     Plan de Plataforma
