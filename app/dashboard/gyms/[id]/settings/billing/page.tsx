@@ -29,7 +29,7 @@ const plans = [
         price: '$0',
         description: 'Ideal para empezar sin riesgo',
         features: ['Perfil público', 'Hasta 5 clases/semana', 'Check-in digital', 'Hasta 20 miembros', 'Chat básico'],
-        cta: 'Plan Actual',
+        cta: 'Cambiar a Gratis',
         color: 'gray'
     },
     {
@@ -72,7 +72,7 @@ const PT_PLANS = [
         price: '$0',
         description: 'Gestiona tus primeros alumnos gratis.',
         features: ['Perfil público', 'Hasta 3 alumnos', 'Programación Manual', 'Agenda Básica', 'Pagos Manuales'],
-        cta: 'Plan Actual',
+        cta: 'Cambiar a Gratis',
         color: 'gray'
     },
     {
@@ -390,6 +390,10 @@ function BillingContent({ organizationId }: { organizationId: string }) {
         setOpeningPortal(false);
     };
 
+    // Un profesional sin plan de pago puede tener guardado 'free' en vez de 'pt_free'
+    const storedPlan = org?.plan || 'free';
+    const currentPlanId = isProfessional(org?.center_type) && storedPlan === 'free' ? 'pt_free' : storedPlan;
+
     const handleUpgrade = async (plan: any) => {
         if (plan.id === org?.plan) return;
         if (plan.id === 'free' || plan.id === 'pt_free') {
@@ -481,7 +485,7 @@ function BillingContent({ organizationId }: { organizationId: string }) {
                 </h2>
                 <div className={clsx("grid gap-5", isProfessional(org?.center_type) ? "md:grid-cols-3" : "md:grid-cols-2 xl:grid-cols-4")}>
                     {(isProfessional(org?.center_type) ? PT_PLANS : plans).map((plan) => {
-                        const isCurrent = (org?.plan || 'free') === plan.id;
+                        const isCurrent = currentPlanId === plan.id;
                         return (
                             <motion.div
                                 key={plan.id}
