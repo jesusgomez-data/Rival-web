@@ -221,6 +221,84 @@ export async function getAiRecommendation(sport: string, userTier: 'free' | 'pre
                 }
             ]
         });
+    } else if (sport === 'hyrox') {
+        recommendations.push({
+            id: 'hyrox-sim-1',
+            title: 'HYROX: Compromised Engine',
+            description: 'Bloques de carrera bajo fatiga alternados con estaciones oficiales HYROX.',
+            sport: 'hyrox',
+            difficulty: 'intermediate',
+            duration_min: 65,
+            is_premium: false,
+            exercises: [],
+            blocks: [
+                {
+                    title: "CALENTAMIENTO",
+                    type: "other",
+                    exercises: [
+                        { name: "SkiErg 800m", target: "Ritmo progresivo Z2", sets: [{ order: 1, weight: 800, reps: 0, unit: 'm' }] },
+                        { name: "Movilidad cadera y tobillo", target: "8 min", sets: [] }
+                    ]
+                },
+                {
+                    title: "BLOQUE PRINCIPAL HYROX",
+                    type: "fortime",
+                    duration: 35,
+                    exercises: [
+                        { name: "Carrera 1000m", target: "Ritmo Z3-Z4", sets: [{ order: 1, weight: 1000, reps: 1, unit: 'm' }] },
+                        { name: "Sled Push 50m", target: "Open 152/102kg · Pro 202/152kg", sets: [{ order: 1, weight: 50, reps: 1, unit: 'm' }] },
+                        { name: "Carrera 1000m", target: "Compromised Run", sets: [{ order: 1, weight: 1000, reps: 1, unit: 'm' }] },
+                        { name: "Sandbag Lunges 100m", target: "Open 20/10kg · Pro 30/20kg", sets: [{ order: 1, weight: 100, reps: 1, unit: 'm' }] },
+                        { name: "Wall Balls", target: "75-100 reps", sets: [{ order: 1, weight: 6, reps: 75 }] }
+                    ]
+                },
+                {
+                    title: "ESCALADO / NIVELES",
+                    type: "scaling",
+                    exercises: [
+                        { name: "AV (Pro): 1km · Sled 202/152kg · 100 WB\nINT (Open): 1km · Sled 152/102kg · 75 WB\nESC (Debut): 600m · Sled 100/75kg · 50 WB", target: "Elige tu división", sets: [] }
+                    ]
+                }
+            ]
+        });
+    } else if (sport === 'triathlon') {
+        recommendations.push({
+            id: 'tri-brick-1',
+            title: 'Triatlón: Brick Bici + Transición T2 + Carrera',
+            description: 'Sesión combinada de ciclismo en umbral y transición directa a carrera para adaptar piernas.',
+            sport: 'triathlon',
+            difficulty: 'intermediate',
+            duration_min: 70,
+            is_premium: false,
+            exercises: [],
+            blocks: [
+                {
+                    title: "BLOQUE A: CICLISMO (45')",
+                    type: "other",
+                    duration: 45,
+                    exercises: [
+                        { name: "Calentamiento Bici", target: "10 min Z2 (85-90 rpm)", sets: [{ order: 1, weight: 10, reps: 0, unit: 'min' }] },
+                        { name: "Bloque Tempo / Umbral", target: "3 x 8 min Z3-Z4 (descanso 3 min Z2)", sets: [{ order: 1, weight: 24, reps: 3, unit: 'min' }] }
+                    ]
+                },
+                {
+                    title: "TRANSICIÓN T2 + CARRERA (20')",
+                    type: "other",
+                    duration: 20,
+                    exercises: [
+                        { name: "Transición rápida T2", target: "< 2 min cambio a zapatillas", sets: [] },
+                        { name: "Brick Run Progresivo", target: "20 min (10' Z2 + 10' ritmo 10k)", sets: [{ order: 1, weight: 20, reps: 1, unit: 'min' }] }
+                    ]
+                },
+                {
+                    title: "ESCALADO / DISTANCIAS",
+                    type: "scaling",
+                    exercises: [
+                        { name: "AV (70.3/IM): 60' Bici Z3-Z4 + 25' Run\nINT (Olímpico): 45' Bici + 20' Run\nESC (Sprint): 30' Bici Z2 + 12' Run suave", target: "Ajusta según tu objetivo", sets: [] }
+                    ]
+                }
+            ]
+        });
     }
 
     if (userTier === 'premium') {

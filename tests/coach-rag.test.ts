@@ -109,4 +109,30 @@ describe('Coach Online RAG — Knowledge & Guardrails', () => {
         expect(systemPrompt).toContain('weight_rx');
         expect(systemPrompt).toContain('Prensa de piernas');
     });
+
+    it('supports all 5 core disciplines (Gym, OCR, CrossFit, HYROX, Triatlón) across all levels', () => {
+        expect(detectRequestedSport('Entreno de musculación en gimnasio', 'Cross Training')).toBe('Gym/Musculación');
+        expect(detectRequestedSport('Quiero entrenar OCR Spartan obstáculos y agarre', 'Cross Training')).toBe('OCR');
+        expect(detectRequestedSport('Dame un WOD de CrossFit nivel principiante', 'Gym/Musculación')).toBe('Cross Training');
+        expect(detectRequestedSport('Sesión de HYROX Pro con trineo y wall balls', 'Cross Training')).toBe('HYROX');
+        expect(detectRequestedSport('Plan de Triatlón Brick bici y transición T2', 'Cross Training')).toBe('Triatlón');
+        expect(detectRequestedSport('¿Qué entreno hoy?', 'Triatlón')).toBe('Triatlón');
+
+        const triChunks = retrieveRelevantKnowledge('Sesión de Triatlón Brick olímpico', 'Triatlón', 40, 3);
+        expect(triChunks.map((c) => c.id)).toContain('triathlon-methodology');
+
+        const ocrChunks = retrieveRelevantKnowledge('Entreno OCR Spartan de agarre', 'OCR', 40, 3);
+        expect(ocrChunks.map((c) => c.id)).toContain('ocr-methodology');
+
+        const { systemPrompt: triPrompt } = buildCoachSystemPrompt(
+            MOCK_ATHLETE,
+            'Dame una sesión de Triatlón nivel Principiante',
+            'tri60',
+            false
+        );
+        expect(triPrompt).toContain('Triatlón');
+        expect(triPrompt).toContain('Principiante');
+        expect(triPrompt).toContain('Intermedio');
+        expect(triPrompt).toContain('Avanzado');
+    });
 });

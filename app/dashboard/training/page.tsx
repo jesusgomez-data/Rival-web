@@ -17,6 +17,8 @@ export default function TrainingPage() {
     const [publishedResults, setPublishedResults] = useState<any[]>([]);
     const [isWodExpanded, setIsWodExpanded] = useState(false);
     const [isLoading, setIsLoading] = useState(true);
+    const [selectedDiscipline, setSelectedDiscipline] = useState<string | null>(null);
+    const [selectedDifficulty, setSelectedDifficulty] = useState<'beginner' | 'intermediate' | 'elite' | null>(null);
 
     useEffect(() => {
         async function fetchData() {
@@ -46,43 +48,88 @@ export default function TrainingPage() {
         return () => window.removeEventListener('focus', handleFocus);
     }, []);
 
-    const getLevelCategory = (level: number): 'beginner' | 'intermediate' | 'elite' => {
-        if (level >= 15) return 'elite';
-        if (level >= 7) return 'intermediate';
+    const getLevelCategory = (profileData: any): 'beginner' | 'intermediate' | 'elite' => {
+        const explicit = String(profileData?.athlete_level || '').toLowerCase();
+        if (/princ|begin|escal|novat|inici/.test(explicit)) return 'beginner';
+        if (/avanz|elite|rx|pro|comp/.test(explicit)) return 'elite';
+        if (/interm/.test(explicit)) return 'intermediate';
+
+        const xpLevel = Number(profileData?.level || 1);
+        if (xpLevel >= 15) return 'elite';
+        if (xpLevel >= 7) return 'intermediate';
         return 'beginner';
     };
 
     // Detect user sport from profile fields
     const detectSport = (main?: string, discipline?: string): string => {
         const raw = ((main || discipline || '')).toLowerCase();
+        if (/triat|ironman|70\.3/.test(raw)) return 'triathlon';
+        if (/hyrox/.test(raw)) return 'hyrox';
+        if (/ocr|spartan|obst[aá]cul/.test(raw)) return 'ocr';
+        if (/cross|wod|crossfit/.test(raw)) return 'cross_training';
         if (/run|trail|marat|fondo|atletis/.test(raw)) return 'running';
-        if (/ciclis|cycl|bici|spinning|triath/.test(raw)) return 'cycling';
+        if (/ciclis|cycl|bici|spinning/.test(raw)) return 'cycling';
         if (/fút|futb|foot|soccer/.test(raw)) return 'football';
         if (/basket|balon/.test(raw)) return 'basketball';
         if (/swim|nata|piscin|acuá/.test(raw)) return 'swimming';
         if (/pádel|padel|tenis|tennis|squash|racket/.test(raw)) return 'racket';
         if (/yoga|pilat|stretc|flexib/.test(raw)) return 'yoga';
         if (/box|mma|judo|karat|marcial|lucha|bjj|wrest|muay/.test(raw)) return 'martial';
-        if (/hyrox|hybrid|cross|functional|wod|calis/.test(raw)) return 'hybrid';
-        if (/gym|fuerza|muscu|fitness|strength/.test(raw)) return 'gym';
+        if (/hybrid|functional|calis/.test(raw)) return 'hyrox';
+        if (/gym|fuerza|muscu|hipertrof|fitness|strength/.test(raw)) return 'gym';
         return '';
     };
 
     const userSport = detectSport(profile?.main_sport, profile?.primary_discipline);
 
     const sportLabel: Record<string, string> = {
-        running: 'Running', cycling: 'Ciclismo', football: 'Fútbol',
-        basketball: 'Baloncesto', swimming: 'Natación', racket: 'Pádel / Tenis',
-        yoga: 'Yoga / Pilates', martial: 'Artes Marciales', hybrid: 'Híbrido',
-        gym: 'Gimnasio', '': 'Fitness'
+        gym: 'Gym (Musculación)', ocr: 'OCR', cross_training: 'CrossFit',
+        hyrox: 'HYROX', triathlon: 'Triatlón', running: 'Running',
+        cycling: 'Ciclismo', football: 'Fútbol', basketball: 'Baloncesto',
+        swimming: 'Natación', racket: 'Pádel / Tenis', yoga: 'Yoga / Pilates',
+        martial: 'Artes Marciales', hybrid: 'Híbrido', '': 'Fitness'
     };
+
+    const CORE_DISCIPLINES = [
+        { id: 'gym', label: 'Gym' },
+        { id: 'ocr', label: 'OCR' },
+        { id: 'cross_training', label: 'CrossFit' },
+        { id: 'hyrox', label: 'HYROX' },
+        { id: 'triathlon', label: 'Triatlón' },
+    ] as const;
+
+    const DIFFICULTY_OPTIONS = [
+        { id: 'beginner', label: 'Principiante' },
+        { id: 'intermediate', label: 'Intermedio' },
+        { id: 'elite', label: 'Avanzado' },
+    ] as const;
 
     // Routines keyed by sport → difficulty
     const routinePool: Record<string, Record<string, TrainingPlan>> = {
         gym: {
-            beginner:     { id: 'g-b', title: "Constructor de Base", description: "Fuerza básica y técnica de ejecución.", sport: 'gym', difficulty: 'beginner', duration_min: 45, is_premium: false, exercises: [{ id:'g-b1', name:"Sentadilla Goblet", target:"3×12", sets:[] }, { id:'g-b2', name:"Flexiones", target:"3×max", sets:[] }, { id:'g-b3', name:"Remo con Mancuerna", target:"3×12", sets:[] }, { id:'g-b4', name:"Plancha", target:"3×45s", sets:[] }] },
-            intermediate: { id: 'g-i', title: "Empuje de Hipertrofia", description: "Push day: pecho, hombros y tríceps.", sport: 'gym', difficulty: 'intermediate', duration_min: 75, is_premium: false, exercises: [{ id:'g-i1', name:"Press de Banca", target:"4×8", sets:[] }, { id:'g-i2', name:"Press Militar", target:"3×10", sets:[] }, { id:'g-i3', name:"Aperturas Inclinadas", target:"3×12", sets:[] }, { id:'g-i4', name:"Elevaciones Laterales", target:"4×15", sets:[] }] },
-            elite:        { id: 'g-e', title: "Bloque de Poder Élite", description: "Alta intensidad para picos de fuerza máxima.", sport: 'gym', difficulty: 'elite', duration_min: 90, is_premium: true, exercises: [{ id:'g-e1', name:"Sentadilla Trasera", target:"5×3 — pesado", sets:[] }, { id:'g-e2', name:"Peso Muerto con Pausa", target:"3×5", sets:[] }, { id:'g-e3', name:"Dominadas Lastradas", target:"4×6", sets:[] }, { id:'g-e4', name:"Paseo del Granjero", target:"3×40m", sets:[] }] },
+            beginner:     { id: 'g-b', title: "Gym Base: Full Body Máquinas", description: "Fuerza inicial guiada en máquinas y mancuernas con técnica limpia (RIR 3).", sport: 'gym', difficulty: 'beginner', duration_min: 60, is_premium: false, exercises: [{ id:'g-b1', name:"Prensa de Piernas", target:"3×12 · RIR 3", sets:[] }, { id:'g-b2', name:"Press Pecho en Máquina", target:"3×12 · RIR 3", sets:[] }, { id:'g-b3', name:"Jalón al Pecho en Polea", target:"3×12 · RIR 3", sets:[] }, { id:'g-b4', name:"Press Hombro Mancuernas", target:"3×12 · RIR 3", sets:[] }, { id:'g-b5', name:"Curl Femoral Sentado", target:"3×12 · RIR 3", sets:[] }, { id:'g-b6', name:"Plancha Abdominal", target:"3×45s", sets:[] }] },
+            intermediate: { id: 'g-i', title: "Hipertrofia: Empuje & Fuerza", description: "Sesión completa de empuje (pecho, hombros y tríceps) con sobrecarga progresiva (RIR 2).", sport: 'gym', difficulty: 'intermediate', duration_min: 65, is_premium: false, exercises: [{ id:'g-i1', name:"Press de Banca", target:"4×8 · RPE 8", sets:[] }, { id:'g-i2', name:"Press Inclinado Mancuernas", target:"4×10 · RIR 2", sets:[] }, { id:'g-i3', name:"Press Militar en Máquina", target:"3×10 · RIR 2", sets:[] }, { id:'g-i4', name:"Cruces en Polea", target:"3×12 · RIR 1-2", sets:[] }, { id:'g-i5', name:"Elevaciones Laterales", target:"4×15 · RIR 1", sets:[] }, { id:'g-i6', name:"Extensión Tríceps Cuerda", target:"3×12 · RIR 1", sets:[] }] },
+            elite:        { id: 'g-e', title: "Fuerza Élite: Compuestos Pesados", description: "Bloque de fuerza máxima e hipertrofia densa para atletas avanzados (RPE 8.5-9).", sport: 'gym', difficulty: 'elite', duration_min: 75, is_premium: false, exercises: [{ id:'g-e1', name:"Sentadilla Trasera", target:"5×4 · 82-85% 1RM", sets:[] }, { id:'g-e2', name:"Peso Muerto Rumano", target:"4×6 · RPE 8.5", sets:[] }, { id:'g-e3', name:"Press Banca con Pausa", target:"4×5 · RPE 8.5", sets:[] }, { id:'g-e4', name:"Dominadas Lastradas", target:"4×6 · RIR 1", sets:[] }, { id:'g-e5', name:"Hack Squat / Búlgara", target:"3×10 · RIR 1", sets:[] }, { id:'g-e6', name:"Remo Pendlay / Polea Pesada", target:"4×8 · RIR 1", sets:[] }] },
+        },
+        ocr: {
+            beginner:     { id: 'ocr-b', title: "OCR Sprint: Base & Agarre", description: "Iniciación a carreras de obstáculos: trote cómodo, agarre progresivo y cargas ligeras.", sport: 'ocr', difficulty: 'beginner', duration_min: 60, is_premium: false, exercises: [{ id:'ocr-b1', name:"Carrera Z2 Continua", target:"4×500m", sets:[] }, { id:'ocr-b2', name:"Dead Hang en Barra", target:"4×25s", sets:[] }, { id:'ocr-b3', name:"Ring Rows / Remo Invertido", target:"4×12", sets:[] }, { id:'ocr-b4', name:"Farmers Carry (2×12-16kg)", target:"4×60m", sets:[] }, { id:'ocr-b5', name:"Sandbag Carry (10-15kg)", target:"3×80m", sets:[] }, { id:'ocr-b6', name:"Burpees de Penalización", target:"3×10", sets:[] }] },
+            intermediate: { id: 'ocr-i', title: "OCR Super: Grip & Trail", description: "Bloques de carrera en Z3 combinados con suspensión, cargas incómodas y fatiga de antebrazo.", sport: 'ocr', difficulty: 'intermediate', duration_min: 65, is_premium: false, exercises: [{ id:'ocr-i1', name:"Carrera Trail / Ritmo Z3", target:"4×800m", sets:[] }, { id:'ocr-i2', name:"Dominadas Estrictas / Toalla", target:"4×8", sets:[] }, { id:'ocr-i3', name:"Dead Hang Cambios de Mano", target:"4×45s", sets:[] }, { id:'ocr-i4', name:"Bucket / Sandbag Carry (20kg)", target:"4×120m", sets:[] }, { id:'ocr-i5', name:"Rope Climb / Tracción Cuerda", target:"4×2 ascensos", sets:[] }, { id:'ocr-i6', name:"Burpees + Bear Crawl", target:"4×15 reps", sets:[] }] },
+            elite:        { id: 'ocr-e', title: "OCR Beast: Élite Obstáculos", description: "Simulacro de alta exigencia: cuestas, transiciones de rig, carries pesados y burpees bajo fatiga.", sport: 'ocr', difficulty: 'elite', duration_min: 75, is_premium: false, exercises: [{ id:'ocr-e1', name:"Trail / Cuestas Z3-Z4", target:"5×1000m", sets:[] }, { id:'ocr-e2', name:"Transiciones Rig / Anillas", target:"5×15m", sets:[] }, { id:'ocr-e3', name:"Rope Climb (Rápido / Legless)", target:"5×2 ascensos", sets:[] }, { id:'ocr-e4', name:"Sandbag Carry Pesado (30-40kg)", target:"5×200m", sets:[] }, { id:'ocr-e5', name:"Farmers Carry Pesado (2×32kg)", target:"4×100m", sets:[] }, { id:'ocr-e6', name:"Burpees Bajo Fatiga", target:"3×20 reps", sets:[] }] },
+        },
+        cross_training: {
+            beginner:     { id: 'cf-b', title: "CrossFit Escalado: Motor & Técnica", description: "Sesión completa de 60 min con técnica de barra ligera y AMRAP accesible para progresar seguro.", sport: 'cross_training', difficulty: 'beginner', duration_min: 60, is_premium: false, exercises: [{ id:'cf-b1', name:"Front Squat Técnico (Barra/Ligero)", target:"4×8 · RPE 7", sets:[] }, { id:'cf-b2', name:"Push Press (25-30/15-20kg)", target:"4×8 · RPE 7", sets:[] }, { id:'cf-b3', name:"WOD AMRAP 16': Ring Rows", target:"10 reps/ronda", sets:[] }, { id:'cf-b4', name:"WOD: Air Squats", target:"15 reps/ronda", sets:[] }, { id:'cf-b5', name:"WOD: Single Unders / Remo", target:"40 reps / 200m", sets:[] }, { id:'cf-b6', name:"Core: Hollow Hold", target:"3×30s", sets:[] }] },
+            intermediate: { id: 'cf-i', title: "CrossFit Intermedio: Fuerza + Metcon", description: "Bloque de halterofilia/fuerza seguido de Metcon de 18 minutos con gimnásticos intermedios.", sport: 'cross_training', difficulty: 'intermediate', duration_min: 60, is_premium: false, exercises: [{ id:'cf-i1', name:"Power Clean & Jerk (E2MOM)", target:"5×3 · 70-75%", sets:[] }, { id:'cf-i2', name:"WOD For Time (Cap 18'): Thrusters (43/30kg)", target:"21-15-9", sets:[] }, { id:'cf-i3', name:"WOD: Kipping Pull-Ups", target:"21-15-9", sets:[] }, { id:'cf-i4', name:"WOD: Box Jumps (60/50cm)", target:"21-15-9", sets:[] }, { id:'cf-i5', name:"WOD: Cal Row / Bike", target:"3×20 cal", sets:[] }, { id:'cf-i6', name:"Core: Knees to Elbows", target:"3×12", sets:[] }] },
+            elite:        { id: 'cf-e', title: "CrossFit Rx / Competidor", description: "Complejo olímpico pesado + Metcon Rx de alta densidad con gimnásticos avanzados.", sport: 'cross_training', difficulty: 'elite', duration_min: 70, is_premium: false, exercises: [{ id:'cf-e1', name:"Squat Clean + Hang Clean + Split Jerk", target:"6×1 · 80-85%", sets:[] }, { id:'cf-e2', name:"WOD AMRAP 20': Chest-to-Bar Pull-Ups", target:"12 reps/ronda", sets:[] }, { id:'cf-e3', name:"WOD: Overhead Squats (60/42.5kg)", target:"9 reps/ronda", sets:[] }, { id:'cf-e4', name:"WOD: Strict/Kipping HSPU", target:"9 reps/ronda", sets:[] }, { id:'cf-e5', name:"WOD: Double Unders", target:"50 reps/ronda", sets:[] }, { id:'cf-e6', name:"Core: Toes to Bar Estrictos", target:"4×12", sets:[] }] },
+        },
+        hyrox: {
+            beginner:     { id: 'hx-b', title: "HYROX Debut: Compromised Base", description: "Introducción al ritmo HYROX: transiciones controladas, carreras de 600m y cargas escaladas.", sport: 'hyrox', difficulty: 'beginner', duration_min: 60, is_premium: false, exercises: [{ id:'hx-b1', name:"Carrera Z2-Z3", target:"4×600m", sets:[] }, { id:'hx-b2', name:"SkiErg", target:"2×500m", sets:[] }, { id:'hx-b3', name:"Sled Push (75-100kg)", target:"2×50m", sets:[] }, { id:'hx-b4', name:"Remo (Row)", target:"2×500m", sets:[] }, { id:'hx-b5', name:"Farmers Carry (2×16/12kg)", target:"2×100m", sets:[] }, { id:'hx-b6', name:"Wall Balls (4-6kg)", target:"50 reps", sets:[] }] },
+            intermediate: { id: 'hx-i', title: "HYROX Open: Race Simulation", description: "Simulacro estructurado de estaciones oficiales Open alternadas con 1km a ritmo umbral.", sport: 'hyrox', difficulty: 'intermediate', duration_min: 65, is_premium: false, exercises: [{ id:'hx-i1', name:"Carrera Umbral Z3-Z4", target:"5×1000m", sets:[] }, { id:'hx-i2', name:"SkiErg 1000m", target:"1×1000m", sets:[] }, { id:'hx-i3', name:"Sled Push (152/102kg)", target:"1×50m", sets:[] }, { id:'hx-i4', name:"Burpee Broad Jumps", target:"1×80m", sets:[] }, { id:'hx-i5', name:"Sandbag Lunges (20/10kg)", target:"1×100m", sets:[] }, { id:'hx-i6', name:"Wall Balls (6/4kg)", target:"75 reps", sets:[] }] },
+            elite:        { id: 'hx-e', title: "HYROX Pro: Full Engine", description: "Simulacro exigente con pesos Pro oficiales, transiciones <15s y carrera bajo fatiga.", sport: 'hyrox', difficulty: 'elite', duration_min: 75, is_premium: false, exercises: [{ id:'hx-e1', name:"Carrera Competición", target:"6×1000m · Z4", sets:[] }, { id:'hx-e2', name:"Sled Push Pro (202/152kg)", target:"1×50m", sets:[] }, { id:'hx-e3', name:"Sled Pull Pro (153/103kg)", target:"1×50m", sets:[] }, { id:'hx-e4', name:"Burpee Broad Jumps", target:"1×80m", sets:[] }, { id:'hx-e5', name:"Farmers Carry Pro (2×32/24kg)", target:"1×200m", sets:[] }, { id:'hx-e6', name:"Wall Balls Pro (9/6kg)", target:"100 reps", sets:[] }] },
+        },
+        triathlon: {
+            beginner:     { id: 'tri-b', title: "Triatlón Sprint: Brick Iniciación", description: "Sesión combinada Bici Z2 + transición T2 rápida + carrera suave para adaptar piernas.", sport: 'triathlon', difficulty: 'beginner', duration_min: 60, is_premium: false, exercises: [{ id:'tri-b1', name:"Movilidad Cadera & Tobillo", target:"10 min", sets:[] }, { id:'tri-b2', name:"Ciclismo Base Z2 (80-85 rpm)", target:"35 min", sets:[] }, { id:'tri-b3', name:"Transición T2 Rápida", target:"< 2 min", sets:[] }, { id:'tri-b4', name:"Brick Run Suave Z2", target:"12 min", sets:[] }, { id:'tri-b5', name:"Core Estabilidad", target:"3×30s", sets:[] }] },
+            intermediate: { id: 'tri-i', title: "Triatlón Olímpico: Umbral & T2", description: "Intervalos de bici en Z3-Z4 seguidos de transición directa a carrera a ritmo 10K.", sport: 'triathlon', difficulty: 'intermediate', duration_min: 70, is_premium: false, exercises: [{ id:'tri-i1', name:"Calentamiento Bici Z2", target:"10 min", sets:[] }, { id:'tri-i2', name:"Ciclismo Umbral Z3-Z4", target:"3×8 min · 3' rec", sets:[] }, { id:'tri-i3', name:"Transición T2 Competición", target:"< 90s", sets:[] }, { id:'tri-i4', name:"Brick Run Progresivo", target:"20 min (Z2→Z4)", sets:[] }, { id:'tri-i5', name:"Estiramiento & Descarga", target:"8 min", sets:[] }] },
+            elite:        { id: 'tri-e', title: "Triatlón 70.3 / Ironman: Race Brick", description: "Volumen específico en Sweet Spot / Z4 con brick largo a ritmo objetivo y pauta nutricional.", sport: 'triathlon', difficulty: 'elite', duration_min: 90, is_premium: false, exercises: [{ id:'tri-e1', name:"Calentamiento + Rampas Cadencia", target:"15 min", sets:[] }, { id:'tri-e2', name:"Ciclismo Sweet Spot / Z4", target:"3×15 min · 90 rpm", sets:[] }, { id:'tri-e3', name:"Transición T2 Express", target:"< 60s", sets:[] }, { id:'tri-e4', name:"Brick Run Ritmo Media Maratón", target:"25 min · Z3-Z4", sets:[] }, { id:'tri-e5', name:"Vuelta a la Calma + Movilidad", target:"10 min", sets:[] }] },
         },
         running: {
             beginner:     { id: 'r-b', title: "Primera Zancada", description: "Carrera suave con bloques de caminata. Construye base aeróbica.", sport: 'running', difficulty: 'beginner', duration_min: 35, is_premium: false, exercises: [{ id:'r-b1', name:"Calentamiento caminata", target:"5 min", sets:[] }, { id:'r-b2', name:"Run / Walk (1min run + 2min walk)", target:"×8 rondas", sets:[] }, { id:'r-b3', name:"Vuelta a la calma", target:"5 min caminata", sets:[] }] },
@@ -131,8 +178,8 @@ export default function TrainingPage() {
         },
     };
 
-    const userDifficulty = getLevelCategory(profile?.level || 1);
-    const sportKey = userSport || 'gym';
+    const userDifficulty = selectedDifficulty ?? getLevelCategory(profile);
+    const sportKey = selectedDiscipline ?? (userSport || 'gym');
     const sportRoutines = routinePool[sportKey] ?? routinePool['gym'];
     const activeRoutine = sportRoutines[userDifficulty];
 
@@ -197,13 +244,48 @@ export default function TrainingPage() {
                 <div className="bg-gradient-to-br from-brand-gray to-black border border-white/10 rounded-3xl overflow-hidden relative group shadow-2xl hover:border-brand-red/40 transition-all duration-300">
                     <div className="absolute -right-20 -bottom-20 w-80 h-80 bg-brand-red/10 rounded-full blur-[100px] group-hover:bg-brand-red/20 transition-all duration-700" />
                     <div className="relative z-10 p-6 sm:p-8">
-                        {/* Badge */}
-                        <span className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest border mb-4 ${hasTodayScheduled ? 'bg-blue-500/20 text-blue-400 border-blue-500/20' : 'bg-brand-red/20 text-brand-red border-brand-red/20'}`}>
-                            {hasTodayScheduled ? <><Calendar className="w-3 h-3" /> Programado para hoy</> : <><Zap className="w-3 h-3 fill-current" /> Recomendado para hoy</>}
-                        </span>
+                        {/* Badge + Discipline/Level switcher when showing recommended */}
+                        <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+                            <span className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest border ${hasTodayScheduled ? 'bg-blue-500/20 text-blue-400 border-blue-500/20' : 'bg-brand-red/20 text-brand-red border-brand-red/20'}`}>
+                                {hasTodayScheduled ? <><Calendar className="w-3 h-3" /> Programado para hoy</> : <><Zap className="w-3 h-3 fill-current" /> Recomendado para hoy</>}
+                            </span>
+
+                            {!hasTodayScheduled && (
+                                <div className="flex items-center gap-1 bg-black/50 p-1 rounded-xl border border-white/10">
+                                    {DIFFICULTY_OPTIONS.map((lvl) => (
+                                        <button
+                                            key={lvl.id}
+                                            type="button"
+                                            onClick={() => setSelectedDifficulty(lvl.id)}
+                                            className={`px-2.5 py-1 rounded-lg text-[10px] font-black uppercase tracking-wider transition-all ${userDifficulty === lvl.id ? 'bg-brand-red text-white shadow' : 'text-gray-400 hover:text-white'}`}
+                                        >
+                                            {lvl.label}
+                                        </button>
+                                    ))}
+                                </div>
+                            )}
+                        </div>
+
+                        {!hasTodayScheduled && (
+                            <div className="flex gap-1.5 overflow-x-auto no-scrollbar pb-1 mb-4">
+                                {CORE_DISCIPLINES.map((disc) => (
+                                    <button
+                                        key={disc.id}
+                                        type="button"
+                                        onClick={() => setSelectedDiscipline(disc.id)}
+                                        className={`px-3 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest border whitespace-nowrap transition-all ${sportKey === disc.id ? 'bg-white text-black border-white' : 'bg-white/5 text-gray-400 border-white/10 hover:border-white/30 hover:text-white'}`}
+                                    >
+                                        {disc.label}
+                                    </button>
+                                ))}
+                            </div>
+                        )}
 
                         {/* Title */}
                         <h2 className="text-2xl sm:text-3xl font-heading font-black text-white uppercase italic tracking-tight mb-2">{displayTitle}</h2>
+                        {!hasTodayScheduled && activeRoutine.description && (
+                            <p className="text-xs text-gray-400 mb-3 max-w-2xl leading-relaxed">{activeRoutine.description}</p>
+                        )}
                         <div className="flex flex-wrap items-center gap-3 mb-6 text-[10px] font-black uppercase tracking-widest text-gray-500">
                             {displayDuration && <span className="flex items-center gap-1"><Clock className="w-3 h-3" /> {displayDuration} min</span>}
                             <span className="flex items-center gap-1"><Dumbbell className="w-3 h-3" /> {displayExs.length} ejercicios</span>
@@ -368,7 +450,7 @@ export default function TrainingPage() {
                     </div>
                 </Link>
             )}
-            {(userSport === 'hybrid' || !userSport) && (
+            {(userSport === 'hyrox' || userSport === 'hybrid' || !userSport) && (
                 <Link href="/dashboard/hyrox" className="group block bg-gradient-to-r from-brand-red/15 via-muted/50 to-muted/50 border border-brand-red/20 hover:border-brand-red/50 rounded-3xl p-5 sm:p-6 transition-all">
                     <div className="flex items-center justify-between gap-4">
                         <div className="min-w-0">
@@ -386,7 +468,7 @@ export default function TrainingPage() {
                     </div>
                 </Link>
             )}
-            {userSport && userSport !== 'hybrid' && (
+            {userSport && userSport !== 'hybrid' && userSport !== 'hyrox' && (
                 <Link href="/dashboard/competitions" className="group block bg-gradient-to-r from-white/5 via-muted/50 to-muted/50 border border-white/10 hover:border-brand-red/40 rounded-3xl p-5 sm:p-6 transition-all">
                     <div className="flex items-center justify-between gap-4">
                         <div className="min-w-0">

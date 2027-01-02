@@ -561,23 +561,26 @@ function SessionContent() {
 
                 const sportInput = (workout.sportType || 'cross_training').toLowerCase();
                 let mode: SportMode = 'cross_training';
-                if (sportInput.includes('gym') || sportInput.includes('fitness')) mode = 'gym';
+                if (sportInput.includes('gym') || sportInput.includes('muscul') || sportInput.includes('strength') || sportInput.includes('fuerza') || sportInput.includes('fitness')) mode = 'gym';
+                else if (sportInput.includes('triat') || sportInput.includes('brick') || sportInput.includes('hyrox') || sportInput.includes('hybrid')) mode = 'hybrid';
+                else if (sportInput.includes('ocr') || sportInput.includes('spartan')) mode = 'ocr';
                 else if (sportInput.includes('run')) mode = 'running';
-                else if (sportInput.includes('hybrid')) mode = 'hybrid';
                 else if (sportInput.includes('calisthenic')) mode = 'calisthenics';
-                else if (sportInput.includes('ocr')) mode = 'ocr';
+                else if (sportInput.includes('cross') || sportInput.includes('wod')) mode = 'cross_training';
 
                 setSportMode(mode);
+
+                const chosenLevel = searchParams.get('level') || 'intermediate';
 
                 if (workout.exercises) {
                     const allMapped = workout.exercises.map((ex: any, idx: number) => {
                         let defaultUnit = 'kg';
                         let defaultMeasure = 'reps';
                         const nameLower = ex.name.toLowerCase();
-                        if (nameLower.includes('run') || nameLower.includes('carrera') || nameLower.includes('row') || nameLower.includes('ski') || nameLower.includes('bike')) {
+                        if (nameLower.includes('run') || nameLower.includes('carrera') || nameLower.includes('row') || nameLower.includes('remo') || nameLower.includes('ski') || nameLower.includes('bike') || nameLower.includes('bici') || nameLower.includes('ciclismo') || nameLower.includes('natac') || nameLower.includes('swim') || nameLower.includes('carry') || nameLower.includes('sled')) {
                             defaultUnit = 'm';
                             defaultMeasure = 'cal';
-                        } else if (nameLower.includes('plank') || nameLower.includes('hold')) {
+                        } else if (nameLower.includes('plank') || nameLower.includes('plancha') || nameLower.includes('hold') || nameLower.includes('hang')) {
                             defaultUnit = 'sec';
                         }
 
@@ -595,16 +598,31 @@ function SessionContent() {
                             group = 'cooldown';
                         }
 
+                        const levelWeight =
+                            chosenLevel === 'scaled'
+                                ? ex.weight_scaled
+                                : chosenLevel === 'rx'
+                                    ? ex.weight_rx
+                                    : ex.weight_intermediate;
+
+                        const parsedSets = Math.min(10, Math.max(1, parseInt(String(ex.sets || '')) || 1));
+                        const parsedReps = parseInt(String(ex.reps || '')) || 0;
+                        const targetStr = [
+                            ex.sets && ex.sets !== '---' && ex.sets !== '1' ? `${ex.sets} × ${ex.reps}` : ex.reps,
+                            levelWeight ? `(${levelWeight})` : ''
+                        ].filter(Boolean).join(' ');
+
                         return {
                             id: `ai-${idx}`,
                             name: cleanName,
                             originalName: ex.name,
-                            target: `${ex.sets} x ${ex.reps}`,
+                            target: targetStr,
+                            note: levelWeight || undefined,
                             group,
-                            sets: Array.from({ length: parseInt(ex.sets) || 1 }).map((_, sIdx) => ({
+                            sets: Array.from({ length: parsedSets }).map((_, sIdx) => ({
                                 order: sIdx + 1,
                                 weight: 0,
-                                reps: parseInt(ex.reps) || 0,
+                                reps: parsedReps,
                                 completed: false,
                                 unit: defaultUnit,
                                 measure: defaultMeasure
@@ -684,60 +702,79 @@ function SessionContent() {
             try {
                 const plan = JSON.parse(searchParams.get('plan')!) as TrainingPlan;
                 setWorkoutTitle(plan.title);
-                setSportMode(plan.sport as SportMode || 'cross_training');
+
+                // Normalize sport to a supported session SportMode
+                const resolvedMode: SportMode =
+                    plan.sport === 'hyrox' || plan.sport === 'triathlon'
+                        ? 'hybrid'
+                        : ((plan.sport as SportMode) || 'cross_training');
+                setSportMode(resolvedMode);
+
+                // Helper: when plan exercises come with empty sets[], derive real sets from target (e.g. "4×8", "3x12")
+                const buildSetsFromExercise = (ex: WorkoutExercise): WorkoutSet[] => {
+                    if (ex.sets && ex.sets.length > 0) {
+                        return ex.sets.map((s: WorkoutSet, i: number) => ({
+                            ...s,
+                            order: i + 1,
+                            weight: s.weight || 0,
+                            reps: s.reps || 0,
+                            completed: false,
+                            unit: s.unit || 'kg',
+                            measure: s.measure || 'reps',
+                        }));
+                    }
+                    const target = String(ex.target || '');
+                    const match = target.match(/(\d+)\s*[×xX]\s*(\d+)/);
+                    const numSets = match ? Math.min(10, Math.max(1, parseInt(match[1], 10))) : 1;
+                    const numReps = match ? parseInt(match[2], 10) : (parseInt(target, 10) || 0);
+                    const unit = /km/i.test(target) ? 'km' : /m\b/i.test(target) ? 'm' : /min/i.test(target) ? 'min' : /s\b|sec/i.test(target) ? 'sec' : 'kg';
+                    return Array.from({ length: numSets }).map((_, i) => ({
+                        order: i + 1,
+                        weight: 0,
+                        reps: numReps,
+                        completed: false,
+                        unit,
+                        measure: 'reps',
+                    }));
+                };
 
                 // Fetch catalog to enrich with videos
-                getExercises(plan.sport || 'cross_training').then(catalog => {
+                getExercises(resolvedMode || 'cross_training').then(catalog => {
                     const catalogMap = new Map(catalog.map((e: any) => [e.name.toLowerCase(), e]));
 
                     if (plan.duration_min) setTargetDuration(plan.duration_min);
 
-                    if (plan.sport === 'gym' && plan.exercises) {
+                    if (resolvedMode === 'gym' && plan.exercises) {
                         const mapped = plan.exercises.map((ex: WorkoutExercise) => {
                             const found = catalogMap.get(ex.name.toLowerCase());
                             return {
                                 ...ex,
                                 video_url: ex.video_url || found?.video_url,
-                                sets: (ex.sets && ex.sets.length > 0 ? ex.sets : [{ order: 1, weight: 0, reps: 0, completed: false, unit: 'kg', measure: 'reps' } as WorkoutSet]).map((s: WorkoutSet, i: number) => ({
-                                    ...s,
-                                    order: i + 1,
-                                    weight: s.weight || 0,
-                                    reps: s.reps || 0,
-                                    completed: false,
-                                    unit: s.unit || 'kg',
-                                    measure: s.measure || 'reps'
-                                }))
+                                sets: buildSetsFromExercise(ex),
                             };
                         });
                         setExercises(mapped);
                         setBlocks([{ id: 'main', title: plan.title, exercises: mapped, type: 'other' }]);
                     } else if (plan.exercises) {
-                        // For other modes that might have exercises (Cross Training blocks)
+                        // For Cross Training, OCR, HYROX, Triatlón, Running, etc.
                         const mapped = plan.exercises.map((ex: WorkoutExercise, idx: number) => {
                             const found = catalogMap.get(ex.name.toLowerCase());
                             return {
                                 ...ex,
                                 video_url: ex.video_url || found?.video_url,
                                 id: ex.id || `plan-${idx}`,
-                                sets: ex.sets?.map((s: WorkoutSet, i: number) => ({
-                                    ...s,
-                                    order: i + 1,
-                                    weight: s.weight || 0,
-                                    reps: s.reps || 0,
-                                    completed: false,
-                                    unit: s.unit || 'kg',
-                                    measure: s.measure || 'reps'
-                                })) || [{ order: 1, weight: 0, reps: 0, completed: false, unit: 'kg', measure: 'reps' }]
+                                sets: buildSetsFromExercise(ex),
                             };
                         });
                         setExercises(mapped);
 
-                        // Create a block for Cross Training / OCR
+                        // Create a block for Cross Training / OCR / HYROX / Triatlón
                         const titleUpper = plan.title.toUpperCase();
                         let format: any = 'fortime';
                         if (titleUpper.includes('AMRAP')) format = 'amrap';
                         else if (titleUpper.includes('EMOM')) format = 'emom';
                         else if (titleUpper.includes('TABATA')) format = 'tabata';
+                        else if (plan.sport === 'triathlon' || plan.sport === 'running' || plan.sport === 'cycling') format = 'other';
 
                         setBlocks([{
                             id: 'plan-block-1',
@@ -748,7 +785,7 @@ function SessionContent() {
                             result: { rounds: 0, time: '' }
                         }]);
                     }
-                    setSportMode(plan.sport);
+                    setSportMode(resolvedMode);
                 }).finally(() => setIsLoadingData(false));
 
             } catch (e) {
@@ -1301,7 +1338,11 @@ function SessionContent() {
                                         onClick={() => {
                                             setWorkoutTitle(preStartPlan.title);
                                             setTargetDuration(preStartPlan.duration_min);
-                                            setSportMode(preStartPlan.sport);
+                                            setSportMode(
+                                                preStartPlan.sport === 'hyrox' || preStartPlan.sport === 'triathlon'
+                                                    ? 'hybrid'
+                                                    : preStartPlan.sport
+                                            );
 
                                             if (preStartPlan.id !== 'freestyle') {
                                                 const cleanPlan = JSON.stringify(preStartPlan);

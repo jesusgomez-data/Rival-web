@@ -20,14 +20,16 @@ export async function publishCoachWorkoutToFeed(workout: {
     // Detect category from sportType
     const sportLower = (workout.sportType || '').toLowerCase();
     let category: WorkoutCategory = 'CROSS_TRAINING';
-    if (sportLower.includes('run')) category = 'RUNNING';
+    if (sportLower.includes('triat') || sportLower.includes('ironman') || sportLower.includes('brick')) category = 'RUNNING';
+    else if (sportLower.includes('run')) category = 'RUNNING';
     else if (sportLower.includes('cycl') || sportLower.includes('ciclismo') || sportLower.includes('bike')) category = 'CYCLING';
     else if (sportLower.includes('swim') || sportLower.includes('natac')) category = 'SWIMMING';
     else if (sportLower.includes('gym') || sportLower.includes('muscul') || sportLower.includes('strength') || sportLower.includes('fuerza')) category = 'GYM';
     else if (sportLower.includes('yoga') || sportLower.includes('mobil') || sportLower.includes('movil')) category = 'YOGA';
     else if (sportLower.includes('box') || sportLower.includes('mma') || sportLower.includes('combat')) category = 'BOXING';
-    else if (sportLower.includes('hyrox')) category = 'HYROX';
-    else if (sportLower.includes('ocr')) category = 'OCR';
+    else if (sportLower.includes('hyrox') || sportLower.includes('hybrid')) category = 'HYROX';
+    else if (sportLower.includes('ocr') || sportLower.includes('spartan')) category = 'OCR';
+    else if (sportLower.includes('cross')) category = 'CROSS_TRAINING';
 
     // Normalize intensity/difficulty
     const intensityLower = (workout.intensity || '').toLowerCase();

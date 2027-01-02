@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect } from "react";
 import { showToast } from "@/components/GlobalToast";
-import { Send, User as UserIcon, Loader2, Dumbbell, PlayCircle, BarChart2, Calendar, Activity, TrendingUp, Award, Zap, X, Check, Clock, Trophy, RefreshCw, Users, Mail } from "lucide-react";
+import { Send, User as UserIcon, Loader2, Dumbbell, PlayCircle, BarChart2, Calendar, Activity, TrendingUp, Award, Zap, X, Check, Clock, Trophy, RefreshCw, Users, Mail, Copy, Sparkles } from "lucide-react";
 import clsx from "clsx";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -12,6 +12,7 @@ import { generateCoachResponse, getCoachRagSummary } from "./ai-actions";
 import { publishCoachWorkoutToFeed } from "./coach-actions";
 import { RIVAL_CONTACT } from "@/lib/contact";
 import CoachMessageRenderer from "@/components/coach/CoachMessageRenderer";
+import CoachEyesVisor, { type CoachEyeState } from "@/components/coach/CoachEyesVisor";
 import AthleteCard from "@/components/AthleteCard";
 
 interface WorkoutExercise {
@@ -61,18 +62,37 @@ interface RagSummaryState {
     workoutDailyLimit: number;
 }
 
+const COACH_DISCIPLINES = [
+    { id: 'Gym (Musculación)', short: 'Gym', prompt: 'gimnasio convencional de musculación (máquinas, poleas y mancuernas)' },
+    { id: 'OCR', short: 'OCR', prompt: 'OCR (carreras de obstáculos: carrera, agarre, suspensión y carries)' },
+    { id: 'CrossFit', short: 'CrossFit', prompt: 'CrossFit / Cross Training (calentamiento, fuerza/habilidad y WOD Metcon)' },
+    { id: 'HYROX', short: 'HYROX', prompt: 'HYROX (compromised running + estaciones oficiales con transiciones)' },
+    { id: 'Triatlón', short: 'Triatlón', prompt: 'Triatlón (sesión estructurada de natación/ciclismo/carrera o Brick con transiciones T1/T2)' },
+] as const;
+
+const COACH_LEVELS = [
+    { id: 'scaled' as const, label: 'Principiante', promptLabel: 'Principiante (Escalado)' },
+    { id: 'intermediate' as const, label: 'Intermedio', promptLabel: 'Intermedio' },
+    { id: 'rx' as const, label: 'Avanzado', promptLabel: 'Avanzado (Rx / Pro)' },
+];
+
 export default function CoachPage() {
     const router = useRouter();
     const [messages, setMessages] = useState<Message[]>([
         {
             id: '1',
             role: 'assistant',
-            content: "¡Hola, Atleta! Soy tu Rival Coach. ¿Qué vamos a entrenar hoy?",
+            content: "## ¡Hola, Atleta! Soy tu Rival Coach\nListo para diseñar sesiones completas de **Gym**, **OCR**, **CrossFit**, **HYROX** o **Triatlón** adaptadas a tu nivel, o analizar tu progreso y fatiga real.\n\n> Elige una disciplina y nivel abajo o escríbeme qué quieres entrenar hoy.",
             sentAt: new Date(),
         }
     ]);
     const [input, setInput] = useState("");
     const [isTyping, setIsTyping] = useState(false);
+    const [revealingMsgId, setRevealingMsgId] = useState<string | null>(null);
+    const [revealedWordCount, setRevealedWordCount] = useState<number>(0);
+    const [happyEyes, setHappyEyes] = useState(false);
+    const [copiedMsgId, setCopiedMsgId] = useState<string | null>(null);
+    const [selectedDisciplineIdx, setSelectedDisciplineIdx] = useState<number>(0);
     const [profile, setProfile] = useState<any>(null);
     const [prs, setPrs] = useState<any[]>([]);
     const [stats, setStats] = useState<any>({ daily: [], fatigue: 0 });
@@ -86,6 +106,56 @@ export default function CoachPage() {
     const [selectedDate, setSelectedDate] = useState<string>(new Date().toISOString().split('T')[0]);
     const [selectedLevel, setSelectedLevel] = useState<'scaled' | 'intermediate' | 'rx'>('intermediate');
     const messagesEndRef = useRef<HTMLDivElement>(null);
+
+    // Estado reactivo de los ojos del Coach (estilo video de referencia)
+    const eyeState: CoachEyeState = isTyping
+        ? 'thinking'
+        : revealingMsgId
+            ? 'responding'
+            : happyEyes
+                ? 'happy'
+                : input.trim().length > 0
+                    ? 'listening'
+                    : 'idle';
+
+    // Efecto de revelado progresivo palabra a palabra mientras el Coach mira al usuario
+    useEffect(() => {
+        if (!revealingMsgId) return;
+        const targetMsg = messages.find((m) => m.id === revealingMsgId);
+        if (!targetMsg) {
+            setRevealingMsgId(null);
+            return;
+        }
+        const tokens = targetMsg.content.split(/(\s+)/);
+        if (revealedWordCount >= tokens.length) {
+            setRevealingMsgId(null);
+            setHappyEyes(true);
+            const t = setTimeout(() => setHappyEyes(false), 2200);
+            return () => clearTimeout(t);
+        }
+
+        const step = Math.max(2, Math.ceil(tokens.length / 55));
+        const timer = setTimeout(() => {
+            setRevealedWordCount((prev) => Math.min(tokens.length, prev + step));
+        }, 28);
+        return () => clearTimeout(timer);
+    }, [revealingMsgId, revealedWordCount, messages]);
+
+    const getDisplayedContent = (msg: Message) => {
+        if (msg.id !== revealingMsgId) return msg.content;
+        const tokens = msg.content.split(/(\s+)/);
+        return tokens.slice(0, revealedWordCount).join('');
+    };
+
+    const handleCopyMessage = async (msg: Message) => {
+        try {
+            await navigator.clipboard.writeText(msg.content);
+            setCopiedMsgId(msg.id);
+            setTimeout(() => setCopiedMsgId(null), 1800);
+        } catch {
+            // ignore clipboard errors
+        }
+    };
 
     const formatTime = (date?: Date) => {
         if (!date) return '';
@@ -119,6 +189,14 @@ export default function CoachPage() {
                 if (/principiante|beginner|escalado|novato|iniciado/.test(lvl)) setSelectedLevel('scaled');
                 else if (/avanzado|rx|elite|pro|comp/.test(lvl)) setSelectedLevel('rx');
                 else setSelectedLevel('intermediate');
+
+                const sp = (rag.mainSport || '').toLowerCase();
+                if (/triat/.test(sp)) setSelectedDisciplineIdx(4);
+                else if (/hyrox|hybrid/.test(sp)) setSelectedDisciplineIdx(3);
+                else if (/cross/.test(sp)) setSelectedDisciplineIdx(2);
+                else if (/ocr|spartan/.test(sp)) setSelectedDisciplineIdx(1);
+                else if (/gym|muscul|strength|fuerza/.test(sp)) setSelectedDisciplineIdx(0);
+
                 if (rag.remainingToday <= 0) {
                     setDailyLimitReached(true);
                 }
@@ -177,8 +255,9 @@ export default function CoachPage() {
                 } : prev);
             }
 
+            const botMsgId = (Date.now() + 1).toString();
             const botMsg: Message = {
-                id: (Date.now() + 1).toString(),
+                id: botMsgId,
                 role: 'assistant',
                 content: aiResponse.replyText,
                 workout: aiResponse.workout,
@@ -187,6 +266,8 @@ export default function CoachPage() {
             };
 
             setMessages(prev => [...prev, botMsg]);
+            setRevealedWordCount(0);
+            setRevealingMsgId(botMsgId);
         } catch (error) {
             console.error(error);
             const errorMsg: Message = {
@@ -206,7 +287,7 @@ export default function CoachPage() {
 
     const startTraining = (workout: Workout) => {
         const workoutData = encodeURIComponent(JSON.stringify(workout));
-        router.push(`/dashboard/training/session?mode=ai-coach&workout=${workoutData}`);
+        router.push(`/dashboard/training/session?mode=ai-coach&level=${selectedLevel}&workout=${workoutData}`);
     };
 
     const handleSchedule = async (workout: Workout) => {
@@ -244,20 +325,18 @@ export default function CoachPage() {
     return (
         <div className="w-full max-w-full min-w-0 h-[calc(100dvh-140px)] flex flex-col bg-card border border-border rounded-2xl overflow-hidden shadow-2xl">
             {/* Chat Header */}
-            <div className="p-4 border-b border-border bg-card/90 backdrop-blur-md flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-3">
+            <div className="p-3.5 sm:p-4 border-b border-border bg-gradient-to-r from-card via-card to-brand-red/[0.04] backdrop-blur-md flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-3 min-w-0">
+                    {/* Icono original del Coach mantenido intacto */}
                     <div className="w-10 h-10 rounded-full bg-brand-red flex items-center justify-center shadow-[0_0_15px_rgba(220,38,38,0.45)] shrink-0">
                         <Zap className="w-5 h-5 text-white fill-current" />
                     </div>
-                    <div>
-                        <div className="flex items-center gap-2.5">
-                            <h2 className="font-heading font-bold text-foreground text-lg leading-none tracking-tight uppercase italic">Coach Online</h2>
-                            <span className="hidden sm:inline-flex items-center gap-1.5 px-2 py-0.5 bg-brand-red/10 border-l-2 border-brand-red text-[9px] font-mono font-bold uppercase tracking-[0.18em] text-foreground/80">
-                                <span className="w-1.5 h-1.5 bg-brand-red rounded-full animate-pulse" />
-                                HEAD COACH
-                            </span>
+                    <div className="min-w-0">
+                        <div className="flex items-center gap-2.5 flex-wrap">
+                            <h2 className="font-heading font-bold text-foreground text-base sm:text-lg leading-none tracking-tight uppercase italic">Coach Online</h2>
+                            <CoachEyesVisor state={eyeState} size="sm" />
                         </div>
-                        <p className="text-[11px] text-muted-foreground font-mono uppercase tracking-widest mt-1">
+                        <p className="text-[11px] text-muted-foreground font-mono uppercase tracking-widest mt-1 truncate">
                             {ragSummary ? `${ragSummary.mainSport} · ${ragSummary.level}` : 'Rival Performance Lab'}
                         </p>
                     </div>
@@ -352,15 +431,54 @@ export default function CoachPage() {
                                     )}
                                 </div>
 
-                                <div className="space-y-2 min-w-0">
+                                <div className="space-y-2 min-w-0 flex-1">
                                     <div className={clsx(
-                                        "rounded-2xl text-sm leading-relaxed shadow-sm break-words",
+                                        "rounded-2xl text-sm leading-relaxed shadow-sm break-words transition-all",
                                         msg.role === 'user'
-                                            ? "px-4 py-3 bg-brand-red text-white font-medium rounded-tr-none whitespace-pre-wrap"
-                                            : "px-5 py-4 bg-muted/60 border border-border text-foreground rounded-tl-none"
+                                            ? "px-4 py-3 bg-brand-red text-white font-medium rounded-tr-none whitespace-pre-wrap shadow-[0_4px_16px_rgba(220,38,38,0.22)]"
+                                            : "px-5 py-4 bg-card/90 border border-border/80 text-foreground rounded-tl-none shadow-[0_2px_14px_rgba(0,0,0,0.12)]"
                                     )}>
                                         {msg.role === 'assistant' ? (
-                                            <CoachMessageRenderer content={msg.content} />
+                                            <>
+                                                <div className="flex items-center justify-between gap-2 mb-2 pb-1.5 border-b border-border/50">
+                                                    <div className="flex items-center gap-2">
+                                                        <span className="text-[10px] font-mono font-black uppercase tracking-widest text-brand-red">
+                                                            Rival Head Coach
+                                                        </span>
+                                                        {msg.id === revealingMsgId && (
+                                                            <span className="inline-flex items-center gap-1 text-[9px] font-mono uppercase tracking-widest text-muted-foreground">
+                                                                <span className="w-1.5 h-1.5 rounded-full bg-brand-red animate-pulse" />
+                                                                escribiendo...
+                                                            </span>
+                                                        )}
+                                                    </div>
+                                                    <div className="flex items-center gap-1.5">
+                                                        {msg.id === revealingMsgId ? (
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => setRevealingMsgId(null)}
+                                                                className="text-[9px] font-mono font-bold uppercase tracking-wider text-muted-foreground hover:text-foreground transition-colors"
+                                                            >
+                                                                Ver todo
+                                                            </button>
+                                                        ) : (
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => handleCopyMessage(msg)}
+                                                                title="Copiar respuesta"
+                                                                className="p-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+                                                            >
+                                                                {copiedMsgId === msg.id ? (
+                                                                    <Check className="w-3 h-3 text-emerald-500" />
+                                                                ) : (
+                                                                    <Copy className="w-3 h-3" />
+                                                                )}
+                                                            </button>
+                                                        )}
+                                                    </div>
+                                                </div>
+                                                <CoachMessageRenderer content={getDisplayedContent(msg)} />
+                                            </>
                                         ) : (
                                             msg.content
                                         )}
@@ -397,7 +515,7 @@ export default function CoachPage() {
                                         </div>
                                     )}
 
-                                    {msg.workout && (
+                                    {msg.workout && msg.id !== revealingMsgId && (
                                         <div className="dark-section bg-[#0b0d10] border border-brand-red/30 rounded-xl overflow-hidden shadow-[0_4px_20px_rgba(220,38,38,0.12)] max-w-xl text-white">
                                             <div className="bg-brand-red/12 p-4 border-b border-brand-red/20 flex justify-between items-center gap-3">
                                                 <div className="flex items-center gap-2 min-w-0">
@@ -556,14 +674,21 @@ export default function CoachPage() {
                                 <div className="w-8 h-8 rounded-xl bg-brand-red shadow-[0_0_12px_rgba(220,38,38,0.35)] flex items-center justify-center shrink-0 mt-1">
                                     <Zap className="w-4 h-4 text-white fill-current" />
                                 </div>
-                                <div className="bg-gray-100 dark:bg-black/60 border border-gray-200 dark:border-white/10 rounded-2xl rounded-tl-none px-5 py-4 flex flex-col gap-1">
-                                    {/* 3 bouncing dots — WhatsApp/iMessage style */}
-                                    <div className="flex items-center gap-1.5">
-                                        <span className="w-2 h-2 rounded-full bg-brand-red animate-bounce [animation-delay:0ms]" />
-                                        <span className="w-2 h-2 rounded-full bg-brand-red animate-bounce [animation-delay:150ms]" />
-                                        <span className="w-2 h-2 rounded-full bg-brand-red animate-bounce [animation-delay:300ms]" />
+                                <div className="bg-card/95 border border-brand-red/30 rounded-2xl rounded-tl-none px-4 py-3.5 flex items-center gap-3.5 shadow-[0_4px_18px_rgba(220,38,38,0.12)]">
+                                    <CoachEyesVisor state="thinking" size="md" showLabel={false} />
+                                    <div className="flex flex-col gap-1">
+                                        <div className="flex items-center gap-1.5">
+                                            <span className="text-[11px] font-heading font-bold uppercase italic tracking-wide text-foreground">
+                                                Rival Coach está pensando
+                                            </span>
+                                            <span className="inline-flex items-center gap-0.5 ml-0.5">
+                                                <span className="w-1.5 h-1.5 rounded-full bg-brand-red animate-bounce [animation-delay:0ms]" />
+                                                <span className="w-1.5 h-1.5 rounded-full bg-brand-red animate-bounce [animation-delay:150ms]" />
+                                                <span className="w-1.5 h-1.5 rounded-full bg-brand-red animate-bounce [animation-delay:300ms]" />
+                                            </span>
+                                        </div>
+                                        <span className="text-[11px] font-mono text-muted-foreground">{loadingStep}</span>
                                     </div>
-                                    <span className="text-[10px] text-gray-500">{loadingStep}</span>
                                 </div>
                             </div>
                         )}
@@ -578,20 +703,68 @@ export default function CoachPage() {
                         </div>
                     )}
 
-                    {/* Quick Actions - hidden when limit reached */}
+                    {/* Quick Workout Builder (5 Disciplinas + 3 Niveles) & Quick Actions */}
                     {!dailyLimitReached && (
-                        <div className="w-full max-w-full min-w-0 px-4 py-2.5 flex gap-2 overflow-x-auto no-scrollbar bg-muted/25 border-t border-border">
-                            <QuickAction label="Analiza mi progreso" onClick={() => handleSend("Analiza mi progreso real según mis entrenos, PRs y fatiga de los últimos días.")} />
-                            <QuickAction label="Mi disciplina (60 min)" onClick={() => handleSend("Diseña mi entrenamiento completo de hoy de mínimo 60 minutos según mi disciplina y perfil, explicado paso a paso con escalado para Principiante, Intermedio y Avanzado.")} />
-                            <QuickAction label="Gym Máquinas (60 min)" onClick={() => handleSend("Diseña un entrenamiento completo de mínimo 60 minutos para gimnasio convencional con máquinas, poleas y mancuernas, explicado al detalle y adaptado a Principiante, Intermedio y Avanzado.")} />
-                            <QuickAction label="Cross Training" onClick={() => handleSend("Dame un entrenamiento completo de Cross Training de mínimo 60 minutos con calentamiento, fuerza, WOD y vuelta a la calma, escalado a Principiante, Intermedio y Avanzado.")} />
-                            <QuickAction label="HYROX / Hybrid" onClick={() => handleSend("Dame una sesión completa de mínimo 60 minutos estilo HYROX / Hybrid detallada y adaptada a Principiante, Intermedio y Avanzado.")} />
-                            <QuickAction label="Running" onClick={() => handleSend("Dame un plan completo de Running de 60 minutos para hoy según mi fatiga y nivel.")} />
-                            <QuickAction label="Calistenia" onClick={() => handleSend("Entrenamiento completo de Calistenia de mínimo 60 minutos solo con peso corporal, adaptado a todos los niveles.")} />
-                            <div className="w-px h-6 bg-border mx-1 shrink-0 self-center" />
-                            <QuickAction label="Pierna en Máquinas" onClick={() => handleSend("Entrenamiento completo de 60 minutos de piernas en gimnasio convencional con máquinas y poleas, adaptado a mi nivel y con opciones Principiante, Intermedio y Avanzado.")} />
-                            <QuickAction label="Empuje (Push)" onClick={() => handleSend("Crea un entrenamiento completo de 60 minutos de pecho, hombros y tríceps en gimnasio con máquinas y mancuernas.")} />
-                            <QuickAction label="Tracción (Pull)" onClick={() => handleSend("Entrenamiento completo de 60 minutos de espalda y bíceps en gimnasio con máquinas y poleas.")} />
+                        <div className="w-full max-w-full min-w-0 px-3.5 sm:px-4 py-2.5 space-y-2 bg-muted/25 border-t border-border">
+                            {/* Fila 1: Disciplinas (Gym, OCR, CrossFit, HYROX, Triatlón) + Niveles */}
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                                <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+                                    {COACH_DISCIPLINES.map((disc, idx) => (
+                                        <button
+                                            key={disc.id}
+                                            type="button"
+                                            onClick={() => setSelectedDisciplineIdx(idx)}
+                                            className={clsx(
+                                                "px-2.5 py-1 rounded-lg text-[10px] font-black uppercase tracking-wider border whitespace-nowrap transition-all",
+                                                selectedDisciplineIdx === idx
+                                                    ? "bg-brand-red text-white border-brand-red shadow-[0_0_10px_rgba(220,38,38,0.3)]"
+                                                    : "bg-card text-muted-foreground border-border hover:text-foreground hover:border-brand-red/40"
+                                            )}
+                                        >
+                                            {disc.short}
+                                        </button>
+                                    ))}
+                                </div>
+                                <div className="inline-flex items-center bg-card border border-border rounded-lg p-0.5 shrink-0">
+                                    {COACH_LEVELS.map((lvl) => (
+                                        <button
+                                            key={lvl.id}
+                                            type="button"
+                                            onClick={() => setSelectedLevel(lvl.id)}
+                                            className={clsx(
+                                                "px-2 py-1 rounded-md text-[9px] font-mono font-bold uppercase tracking-wider transition-all",
+                                                selectedLevel === lvl.id
+                                                    ? "bg-foreground text-background"
+                                                    : "text-muted-foreground hover:text-foreground"
+                                            )}
+                                        >
+                                            {lvl.label}
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
+
+                            {/* Fila 2: Botón directo de entreno + consultas tácticas */}
+                            <div className="flex gap-2 overflow-x-auto no-scrollbar">
+                                <button
+                                    type="button"
+                                    disabled={isTyping}
+                                    onClick={() => {
+                                        const disc = COACH_DISCIPLINES[selectedDisciplineIdx];
+                                        const lvl = COACH_LEVELS.find((l) => l.id === selectedLevel) || COACH_LEVELS[1];
+                                        handleSend(
+                                            `Diseña un entrenamiento completo de mínimo 60 minutos de ${disc.id} (${disc.prompt}) enfocado en nivel ${lvl.promptLabel}, estructurado en 4 bloques con tiempos, descansos, RPE/RIR y escalado para Principiante, Intermedio y Avanzado.`
+                                        );
+                                    }}
+                                    className="whitespace-nowrap inline-flex items-center gap-1.5 bg-brand-red/12 border border-brand-red/35 px-3.5 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest text-brand-red hover:bg-brand-red hover:text-white transition-all disabled:opacity-50"
+                                >
+                                    <Sparkles className="w-3 h-3" />
+                                    Entreno 60&apos; · {COACH_DISCIPLINES[selectedDisciplineIdx].short} ({COACH_LEVELS.find((l) => l.id === selectedLevel)?.label})
+                                </button>
+                                <QuickAction label="Analiza mi progreso" onClick={() => handleSend("Analiza mi progreso real según mis entrenos, PRs y fatiga de los últimos días.")} />
+                                <QuickAction label="Recuperación y fatiga" onClick={() => handleSend("Evalúa mi fatiga actual y recomiéndame cómo gestionar mi recuperación y descarga esta semana.")} />
+                                <QuickAction label="Técnica y cargas" onClick={() => handleSend(`Dame 3 claves técnicas y de progresión de cargas para mejorar en ${COACH_DISCIPLINES[selectedDisciplineIdx].id} en nivel ${COACH_LEVELS.find((l) => l.id === selectedLevel)?.label}.`)} />
+                            </div>
                         </div>
                     )}
 

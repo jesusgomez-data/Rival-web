@@ -56,6 +56,30 @@ export default function CoachMessageRenderer({ content }: { content: string }) {
             continue;
         }
 
+        // Cita / Coach Tip destacado (> texto)
+        if (/^>\s+/.test(raw)) {
+            const quoteLines: string[] = [];
+            const startIdx = i;
+            while (i < lines.length && /^>\s+/.test(lines[i].trim())) {
+                quoteLines.push(lines[i].trim().replace(/^>\s+/, ''));
+                i++;
+            }
+            blocks.push(
+                <div
+                    key={`quote-${startIdx}`}
+                    className="my-3 rounded-xl border border-brand-red/25 bg-brand-red/8 px-3.5 py-2.5 flex items-start gap-2.5"
+                >
+                    <span className="mt-0.5 text-[10px] font-mono font-black uppercase tracking-widest text-brand-red shrink-0">
+                        TIP
+                    </span>
+                    <p className="text-[13px] leading-relaxed text-foreground/95 font-medium min-w-0 flex-1">
+                        {renderInline(quoteLines.join(' '))}
+                    </p>
+                </div>
+            );
+            continue;
+        }
+
         // Encabezados (#, ##, ###)
         const headingMatch = raw.match(/^#{1,3}\s+(.+)$/);
         if (headingMatch) {
@@ -127,6 +151,7 @@ export default function CoachMessageRenderer({ content }: { content: string }) {
             i < lines.length &&
             lines[i].trim() &&
             !/^#{1,3}\s+/.test(lines[i].trim()) &&
+            !/^>\s+/.test(lines[i].trim()) &&
             !/^[-*•]\s+/.test(lines[i].trim()) &&
             !/^\d+[.)]\s+/.test(lines[i].trim()) &&
             !/^[-=─═]{3,}$/.test(lines[i].trim())

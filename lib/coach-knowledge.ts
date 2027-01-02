@@ -17,29 +17,35 @@ export interface KnowledgeChunk {
 export const COACH_KNOWLEDGE_BASE: KnowledgeChunk[] = [
     {
         id: 'cross-training-methodology',
-        title: 'Metodología Cross Training y WODs',
-        disciplines: ['Cross Training', 'General Fitness'],
+        title: 'Metodología CrossFit / Cross Training y WODs (Todos los Niveles)',
+        disciplines: ['Cross Training', 'CrossFit', 'General Fitness'],
         keywords: ['cross', 'crossfit', 'wod', 'amrap', 'emom', 'for time', 'metcon', 'rx', 'escalado', 'kipping', 'snatch', 'clean', 'thruster', 'wall ball', 'box jump', 'burpee', 'double under', 'ttb', 'hspu'],
         content: [
-            'PRINCIPIOS DE PROGRAMACIÓN CROSS TRAINING:',
-            '- Formatos válidos: AMRAP (tantas rondas/reps en tiempo fijo), EMOM / E2MOM / E3MOM (trabajo al inicio de cada intervalo), FOR TIME (completar trabajo con time cap realista), CHIPPER (lista secuencial) o FUERZA + METCON.',
-            '- Estructura recomendada (MÍNIMO 60 MINUTOS): Calentamiento y movilidad articular (10-12 min) -> Bloque Técnico/Fuerza (15-20 min) -> Metcon principal (18-22 min) -> Core y vuelta a la calma (8-10 min).',
-            '- Estímulo y escalado: Siempre ofrecer 3 niveles de carga/movimiento: Escalado (principiante, técnica prioritaria), Intermedio (carga moderada-alta manteniendo fluidez) y Avanzado (Rx).',
+            'PRINCIPIOS DE PROGRAMACIÓN CROSSFIT / CROSS TRAINING:',
+            '- Formatos válidos: AMRAP (tantas rondas/reps en tiempo fijo), EMOM / E2MOM / E3MOM (trabajo al inicio de cada intervalo), FOR TIME (completar trabajo con time cap realista), CHIPPER (lista secuencial) o FUERZA/HALTEROFILIA + METCON.',
+            '- Estructura recomendada (MÍNIMO 60 MINUTOS): Calentamiento y movilidad articular (10-12 min) -> Bloque Técnico/Fuerza u Olímpico (15-20 min) -> Metcon principal (18-22 min) -> Core y vuelta a la calma (8-10 min).',
+            '- Escalado obligatorio por nivel:',
+            '  * Principiante (Scaled): barra vacía o cargas ligeras (20-35kg H / 15-25kg M), Ring Rows o dominadas con goma, Single Unders, Step-ups, push-ups en caja/rodillas, técnica prioritaria (RPE 6.5-7.5).',
+            '  * Intermedio: cargas moderadas (40-50kg H / 25-35kg M), kipping pull-ups o jumping C2B, mezcla de DU/SU, knees-to-elbows (RPE 7.5-8.5).',
+            '  * Avanzado (Rx / Competidor): cargas Rx estándar (60/42.5kg o superiores en fuerza), C2B/Bar Muscle-ups, TTB, HSPU estrictos/kipping, Double Unders unbroken (RPE 8.5-9.5).',
             '- Abreviaciones estándar: STOH (Shoulder to Overhead), TTB (Toes to Bar), C2B (Chest to Bar), HSPU (Handstand Push Up), DU (Double Unders), WBS (Wall Ball Shot), K2E (Knees to Elbows).',
             '- Si el atleta tiene fatiga alta (>70%), priorizar EMOM aeróbico controlado o técnica ligera en lugar de metcon máximo al fallo.'
         ].join('\n')
     },
     {
         id: 'hyrox-hybrid-methodology',
-        title: 'Metodología HYROX y Entrenamiento Híbrido',
+        title: 'Metodología HYROX y Entrenamiento Híbrido (Todos los Niveles)',
         disciplines: ['Hybrid Training', 'HYROX'],
         keywords: ['hyrox', 'hybrid', 'hibrido', 'híbrido', 'sled', 'trineo', 'skierg', 'ski', 'row', 'remo', 'farmers', 'lunges', 'zancadas', 'wall balls', 'compromised', 'carrera'],
         content: [
             'PRINCIPIOS DE PROGRAMACIÓN HYROX & HYBRID:',
             '- HYROX oficial consta de 8x1km de carrera alternados con 8 estaciones: SkiErg (1000m), Sled Push (50m), Sled Pull (50m), Burpee Broad Jumps (80m), Rowing (1000m), Farmers Carry (200m), Sandbag Lunges (100m), Wall Balls (75/100).',
             '- Clave del entrenamiento híbrido: "Compromised Running" (correr con fatiga muscular acumulada) y pacing aeróbico sostenible (Zona 3-4, evitando explotar en los primeros 15 min).',
-            '- Diferencia frente a CrossFit puro: menor complejidad gimnástica/olímpica, mayor volumen de trabajo ergométrico, tracción/empuje pesado y resistencia muscular sostenida.',
-            '- En sesiones híbridas, indicar ritmo objetivo (RPE 7-8 o Z3/Z4) y tiempos de transición claros.'
+            '- Escalado obligatorio por nivel:',
+            '  * Principiante (Open / Debut): bloques de 500-600m carrera a ritmo Z2-Z3, Sled Push 75-100kg, Sled Pull 50-75kg, Farmers 2x16/12kg, Sandbag 10kg, Wall Balls 4-6kg (50-60 reps), BBJ 40m.',
+            '  * Intermedio (HYROX Open): bloques de 800m-1km a ritmo umbral, Sled Push 125-152kg (H) / 102kg (M), Sled Pull 103kg (H) / 78kg (M), Farmers 2x24/16kg, Sandbag 20/10kg, Wall Balls 6/4kg (75-100 reps).',
+            '  * Avanzado (HYROX Pro): 1km a ritmo competición (<4:00-4:30/km), Sled Push 202kg (H) / 152kg (M), Sled Pull 153kg (H) / 103kg (M), Farmers 2x32/24kg, Sandbag 30/20kg, Wall Balls 9/6kg (100 reps) con transiciones <15s.',
+            '- En sesiones híbridas, indicar siempre ritmo objetivo (RPE 7-8 o Z3/Z4) y tiempos de transición claros.'
         ].join('\n')
     },
     {
@@ -83,14 +89,34 @@ export const COACH_KNOWLEDGE_BASE: KnowledgeChunk[] = [
     },
     {
         id: 'ocr-methodology',
-        title: 'Metodología OCR (Carreras de Obstáculos)',
+        title: 'Metodología OCR (Carreras de Obstáculos — Todos los Niveles)',
         disciplines: ['OCR'],
-        keywords: ['ocr', 'spartan', 'obstaculos', 'obstáculos', 'agarre', 'grip', 'cuerda', 'rope', 'suspension', 'monkey', 'cargas', 'carry'],
+        keywords: ['ocr', 'spartan', 'obstaculos', 'obstáculos', 'agarre', 'grip', 'cuerda', 'rope', 'suspension', 'monkey', 'cargas', 'carry', 'rig', 'trail', 'hercules'],
         content: [
-            'PRINCIPIOS DE OCR:',
-            '- Combina carrera en terreno variado/desnivel con resistencia de agarre (grip), tracción en suspensión, cargas incómodas (sandbag/bucket carry) y burpees/penalizaciones.',
-            '- Alternar bloques de carrera (400m-1km) con estaciones de agarre y tren superior (dead hangs, farmer carries, pull-ups, climbs, crawling).',
-            '- Cuidar la progresión de tendones de antebrazo/codo si hay fatiga acumulada.'
+            'PRINCIPIOS DE OCR (SPARTAN, FARINATO, CARRERAS DE OBSTÁCULOS):',
+            '- Combina carrera en terreno variado/desnivel con resistencia de agarre (grip), tracción en suspensión (rigs, monkey bars, anillas, cuerda), cargas incómodas (sandbag/bucket/atlas carry) y burpees/penalizaciones.',
+            '- Estructura completa (60-75 min): Calentamiento de muñecas/hombros/tobillos (10 min) -> Fuerza de agarre y suspensión (15 min: Dead Hangs, Towel Pull-ups, Rope Climbs) -> Circuito OCR carrera + obstáculos/carries (25-30 min) -> Core + descompresión de antebrazos y movilidad (10 min).',
+            '- Escalado obligatorio por nivel:',
+            '  * Principiante (Sprint / Open): carrera 400-600m Z2-Z3, Dead Hang 20-30s, Ring Rows / Dominadas asistidas, Farmers Carry 2x12-16kg (60m), Sandbag 10-15kg, 10 burpees de penalización.',
+            '  * Intermedio (Super): carrera 800m-1km Z3, Dead Hang con cambios de mano 45s, Pull-ups estrictos / Towel Hangs, Bucket/Sandbag Carry 20-25kg (120m), Rope Climb con pies, 15 burpees.',
+            '  * Avanzado (Beast / Elite): trail/cuestas 1km+ Z3-Z4, transiciones de rig/nunchucks/pegboard, Rope Climb legless o rápido, Sandbag/Yoke Carry 30-40kg (200m), 30 burpees bajo fatiga.',
+            '- Cuidar la progresión de tendones de antebrazo/codo (epicondilitis) si hay fatiga acumulada.'
+        ].join('\n')
+    },
+    {
+        id: 'triathlon-methodology',
+        title: 'Metodología de Triatlón (Natación, Ciclismo, Carrera y Bricks — Todos los Niveles)',
+        disciplines: ['Triatlón', 'Triathlon'],
+        keywords: ['triatlon', 'triatlón', 'triathlon', 'ironman', '70.3', 'sprint', 'olimpico', 'olímpico', 'brick', 'transicion', 'transición', 't1', 't2', 'aguas abiertas', 'natacion', 'ciclismo', 'bici', 'rodillo', 'cadencia'],
+        content: [
+            'PRINCIPIOS DE PROGRAMACIÓN DE TRIATLÓN:',
+            '- Integra 3 disciplinas (Natación, Ciclismo, Carrera) más sesiones Brick (Bici -> Carrera inmediata para adaptar piernas y transición T2) y fuerza preventiva de core/cadera.',
+            '- Tipos de sesión completa (60-90 min): 1) Sesión Brick (ej. 40 min Bici en Z2-Z3 + transición rápida <2 min + 15-20 min Carrera a ritmo objetivo); 2) Natación técnica + series aeróbicas/umbral; 3) Ciclismo cadencia/FTP; 4) Carrera progresiva o intervalos.',
+            '- Estructura obligatoria (MÍNIMO 60 MINUTOS): Calentamiento y movilidad específica (10 min) -> Bloque Técnico/Drills (10-15 min) -> Bloque Principal aeróbico/umbral o Brick Bici+Run (30-40 min) -> Vuelta a la calma y estiramientos (8-10 min).',
+            '- Escalado obligatorio por nivel:',
+            '  * Principiante (Distancia Sprint / Debut): foco en eficiencia, Z2 conversacional (RPE 5-6), natación 1000-1400m con descansos amplios (25-30s), bici 35-40 min cadencia 80-85 rpm, brick carrera 10-12 min suave.',
+            '  * Intermedio (Distancia Olímpica): trabajo polarizado Z2 + bloques Z3/Z4 (umbral), natación 1800-2400m (series 100-200m), bici 45-60 min con intervalos tempo/FTP, brick carrera 15-20 min a ritmo 10k.',
+            '  * Avanzado (Media Distancia 70.3 / Ironman): alto volumen específico y ritmo de competición, natación 2800-3500m (CSS / ritmo umbral), bici 60-90 min con bloques Z4/sweet spot (cadencia 85-95 rpm), brick carrera 20-30 min a ritmo objetivo + estrategia de hidratación/carbohidratos (60-90g/h).'
         ].join('\n')
     },
     {
@@ -125,6 +151,7 @@ function normalizeText(text: string): string {
 function normalizeSportFromProfile(raw: string | null | undefined): string | null {
     if (!raw) return null;
     const r = raw.toLowerCase();
+    if (/triat|ironman|70\.3/.test(r)) return 'Triatlón';
     if (/hyrox/.test(r)) return 'HYROX';
     if (/ocr|spartan|obstacul/.test(r)) return 'OCR';
     if (/calistenia|calisthenics/.test(r)) return 'Calistenia';
@@ -133,7 +160,7 @@ function normalizeSportFromProfile(raw: string | null | undefined): string | nul
     if (/powerlifting|powerlifter/.test(r)) return 'Powerlifting';
     if (/gym|gimnasio|musculacion|hipertrofia|bodybuilding|fuerza|strength/.test(r)) return 'Gym/Musculación';
     if (/running|correr|trail|maraton|atletismo|fondo/.test(r)) return 'Running';
-    if (/ciclismo|bici|cycling|triath/.test(r)) return 'Cycling';
+    if (/ciclismo|bici|cycling/.test(r)) return 'Cycling';
     if (/natacion|nadar|swim|acuatico/.test(r)) return 'Swimming';
     if (/futbol|football|soccer/.test(r)) return 'Fútbol';
     if (/basket|baloncesto|basketball/.test(r)) return 'Baloncesto';
@@ -149,6 +176,7 @@ export function detectRequestedSport(userMessage: string, fallbackSport?: string
     const msg = normalizeText(userMessage);
 
     // Keyword detection from message (highest priority)
+    if (msg.includes('triatlon') || msg.includes('triathlon') || msg.includes('ironman') || msg.includes('70.3') || msg.includes('brick')) return 'Triatlón';
     if (msg.includes('hyrox')) return 'HYROX';
     if (msg.includes('ocr') || msg.includes('spartan') || msg.includes('obstacul')) return 'OCR';
     if (msg.includes('calistenia') || msg.includes('calisthenics') || (msg.includes('peso') && msg.includes('corporal'))) return 'Calistenia';
