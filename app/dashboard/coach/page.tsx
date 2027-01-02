@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect } from "react";
 import { showToast } from "@/components/GlobalToast";
-import { Send, User as UserIcon, Loader2, Dumbbell, PlayCircle, BarChart2, Calendar, Activity, TrendingUp, Award, Zap, X, Check, Clock, Trophy, RefreshCw, Users, Mail, Copy, Sparkles } from "lucide-react";
+import { Send, User as UserIcon, Loader2, Dumbbell, PlayCircle, BarChart2, Calendar, Activity, TrendingUp, Award, X, Check, Clock, Trophy, RefreshCw, Users, Mail, Copy } from "lucide-react";
 import clsx from "clsx";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -82,7 +82,7 @@ export default function CoachPage() {
         {
             id: '1',
             role: 'assistant',
-            content: "## ¡Hola, Atleta! Soy tu Rival Coach\nListo para diseñar sesiones completas de **Gym**, **OCR**, **CrossFit**, **HYROX** o **Triatlón** adaptadas a tu nivel, o analizar tu progreso y fatiga real.\n\n> Elige una disciplina y nivel abajo o escríbeme qué quieres entrenar hoy.",
+            content: "¡Hola, Atleta! Soy tu Rival Coach. ¿Qué vamos a entrenar hoy?",
             sentAt: new Date(),
         }
     ]);
@@ -217,7 +217,7 @@ export default function CoachPage() {
 
     const handleSend = async (customInput?: string) => {
         const messageText = customInput || input;
-        if (!messageText.trim()) return;
+        if (!messageText.trim() || isTyping) return;
 
         const userMsg: Message = {
             id: Date.now().toString(),
@@ -327,14 +327,15 @@ export default function CoachPage() {
             {/* Chat Header */}
             <div className="p-3.5 sm:p-4 border-b border-border bg-gradient-to-r from-card via-card to-brand-red/[0.04] backdrop-blur-md flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-3 min-w-0">
-                    {/* Icono original del Coach mantenido intacto */}
-                    <div className="w-10 h-10 rounded-full bg-brand-red flex items-center justify-center shadow-[0_0_15px_rgba(220,38,38,0.45)] shrink-0">
-                        <Zap className="w-5 h-5 text-white fill-current" />
-                    </div>
+                    {/* Icono rojo oficial del Coach: muestra el rayo en reposo y abre los ojos al responder */}
+                    <CoachEyesVisor state={eyeState} size="md" />
                     <div className="min-w-0">
                         <div className="flex items-center gap-2.5 flex-wrap">
                             <h2 className="font-heading font-bold text-foreground text-base sm:text-lg leading-none tracking-tight uppercase italic">Coach Online</h2>
-                            <CoachEyesVisor state={eyeState} size="sm" />
+                            <span className="hidden sm:inline-flex items-center gap-1.5 px-2 py-0.5 bg-brand-red/10 border-l-2 border-brand-red text-[9px] font-mono font-bold uppercase tracking-[0.18em] text-foreground/80">
+                                <span className={clsx("w-1.5 h-1.5 rounded-full", eyeState === 'thinking' || eyeState === 'responding' ? "bg-brand-red animate-ping" : "bg-brand-red animate-pulse")} />
+                                {eyeState === 'thinking' ? 'ANALIZANDO' : eyeState === 'responding' ? 'RESPONDIENDO' : eyeState === 'listening' ? 'ESCUCHANDO' : 'HEAD COACH'}
+                            </span>
                         </div>
                         <p className="text-[11px] text-muted-foreground font-mono uppercase tracking-widest mt-1 truncate">
                             {ragSummary ? `${ragSummary.mainSport} · ${ragSummary.level}` : 'Rival Performance Lab'}
@@ -410,14 +411,9 @@ export default function CoachPage() {
                                     msg.role === 'user' ? "ml-auto flex-row-reverse" : ""
                                 )}
                             >
-                                <div className={clsx(
-                                    "w-8 h-8 flex items-center justify-center shrink-0 mt-1 shadow-lg overflow-hidden relative",
-                                    msg.role === 'user'
-                                        ? "rounded-full bg-gray-700 border border-border"
-                                        : "rounded-xl bg-brand-red shadow-[0_0_12px_rgba(220,38,38,0.35)]"
-                                )}>
-                                    {msg.role === 'user' ? (
-                                        profile?.avatar_url ? (
+                                {msg.role === 'user' ? (
+                                    <div className="w-8 h-8 rounded-full bg-gray-700 border border-border flex items-center justify-center shrink-0 mt-1 shadow-lg overflow-hidden relative">
+                                        {profile?.avatar_url ? (
                                             <img
                                                 src={profile.avatar_url}
                                                 alt={profile?.full_name || 'Tu perfil'}
@@ -425,11 +421,16 @@ export default function CoachPage() {
                                             />
                                         ) : (
                                             <UserIcon className="w-4 h-4 text-white" />
-                                        )
-                                    ) : (
-                                        <Zap className="w-4 h-4 text-white fill-current" />
-                                    )}
-                                </div>
+                                        )}
+                                    </div>
+                                ) : (
+                                    <div className="shrink-0 mt-1">
+                                        <CoachEyesVisor
+                                            state={msg.id === revealingMsgId ? 'responding' : 'idle'}
+                                            size="sm"
+                                        />
+                                    </div>
+                                )}
 
                                 <div className="space-y-2 min-w-0 flex-1">
                                     <div className={clsx(
@@ -671,11 +672,10 @@ export default function CoachPage() {
 
                         {isTyping && (
                             <div className="flex gap-3 max-w-[85%]">
-                                <div className="w-8 h-8 rounded-xl bg-brand-red shadow-[0_0_12px_rgba(220,38,38,0.35)] flex items-center justify-center shrink-0 mt-1">
-                                    <Zap className="w-4 h-4 text-white fill-current" />
+                                <div className="shrink-0 mt-1">
+                                    <CoachEyesVisor state="thinking" size="sm" />
                                 </div>
-                                <div className="bg-card/95 border border-brand-red/30 rounded-2xl rounded-tl-none px-4 py-3.5 flex items-center gap-3.5 shadow-[0_4px_18px_rgba(220,38,38,0.12)]">
-                                    <CoachEyesVisor state="thinking" size="md" showLabel={false} />
+                                <div className="bg-card/95 border border-brand-red/30 rounded-2xl rounded-tl-none px-4 py-3.5 flex items-center gap-3 shadow-[0_4px_18px_rgba(220,38,38,0.12)]">
                                     <div className="flex flex-col gap-1">
                                         <div className="flex items-center gap-1.5">
                                             <span className="text-[11px] font-heading font-bold uppercase italic tracking-wide text-foreground">
@@ -706,19 +706,26 @@ export default function CoachPage() {
                     {/* Quick Workout Builder (5 Disciplinas + 3 Niveles) & Quick Actions */}
                     {!dailyLimitReached && (
                         <div className="w-full max-w-full min-w-0 px-3.5 sm:px-4 py-2.5 space-y-2 bg-muted/25 border-t border-border">
-                            {/* Fila 1: Disciplinas (Gym, OCR, CrossFit, HYROX, Triatlón) + Niveles */}
+                            {/* Fila 1: Disciplinas (1 clic = genera entreno de 60') + selector de Nivel */}
                             <div className="flex flex-wrap items-center justify-between gap-2">
                                 <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
                                     {COACH_DISCIPLINES.map((disc, idx) => (
                                         <button
                                             key={disc.id}
                                             type="button"
-                                            onClick={() => setSelectedDisciplineIdx(idx)}
+                                            disabled={isTyping}
+                                            onClick={() => {
+                                                setSelectedDisciplineIdx(idx);
+                                                const lvl = COACH_LEVELS.find((l) => l.id === selectedLevel) || COACH_LEVELS[1];
+                                                handleSend(
+                                                    `Diseña un entrenamiento completo de mínimo 60 minutos de ${disc.id} (${disc.prompt}) enfocado en nivel ${lvl.promptLabel}, estructurado en 4 bloques con tiempos, descansos, RPE/RIR y escalado para Principiante, Intermedio y Avanzado.`
+                                                );
+                                            }}
                                             className={clsx(
-                                                "px-2.5 py-1 rounded-lg text-[10px] font-black uppercase tracking-wider border whitespace-nowrap transition-all",
+                                                "px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-wider border whitespace-nowrap transition-all cursor-pointer disabled:opacity-50 active:scale-95",
                                                 selectedDisciplineIdx === idx
                                                     ? "bg-brand-red text-white border-brand-red shadow-[0_0_10px_rgba(220,38,38,0.3)]"
-                                                    : "bg-card text-muted-foreground border-border hover:text-foreground hover:border-brand-red/40"
+                                                    : "bg-card text-muted-foreground border-border hover:text-white hover:bg-brand-red hover:border-brand-red"
                                             )}
                                         >
                                             {disc.short}
@@ -732,7 +739,7 @@ export default function CoachPage() {
                                             type="button"
                                             onClick={() => setSelectedLevel(lvl.id)}
                                             className={clsx(
-                                                "px-2 py-1 rounded-md text-[9px] font-mono font-bold uppercase tracking-wider transition-all",
+                                                "px-2 py-1 rounded-md text-[9px] font-mono font-bold uppercase tracking-wider transition-all cursor-pointer",
                                                 selectedLevel === lvl.id
                                                     ? "bg-foreground text-background"
                                                     : "text-muted-foreground hover:text-foreground"
@@ -744,26 +751,11 @@ export default function CoachPage() {
                                 </div>
                             </div>
 
-                            {/* Fila 2: Botón directo de entreno + consultas tácticas */}
+                            {/* Fila 2: Consultas tácticas rápidas */}
                             <div className="flex gap-2 overflow-x-auto no-scrollbar">
-                                <button
-                                    type="button"
-                                    disabled={isTyping}
-                                    onClick={() => {
-                                        const disc = COACH_DISCIPLINES[selectedDisciplineIdx];
-                                        const lvl = COACH_LEVELS.find((l) => l.id === selectedLevel) || COACH_LEVELS[1];
-                                        handleSend(
-                                            `Diseña un entrenamiento completo de mínimo 60 minutos de ${disc.id} (${disc.prompt}) enfocado en nivel ${lvl.promptLabel}, estructurado en 4 bloques con tiempos, descansos, RPE/RIR y escalado para Principiante, Intermedio y Avanzado.`
-                                        );
-                                    }}
-                                    className="whitespace-nowrap inline-flex items-center gap-1.5 bg-brand-red/12 border border-brand-red/35 px-3.5 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest text-brand-red hover:bg-brand-red hover:text-white transition-all disabled:opacity-50"
-                                >
-                                    <Sparkles className="w-3 h-3" />
-                                    Entreno 60&apos; · {COACH_DISCIPLINES[selectedDisciplineIdx].short} ({COACH_LEVELS.find((l) => l.id === selectedLevel)?.label})
-                                </button>
-                                <QuickAction label="Analiza mi progreso" onClick={() => handleSend("Analiza mi progreso real según mis entrenos, PRs y fatiga de los últimos días.")} />
-                                <QuickAction label="Recuperación y fatiga" onClick={() => handleSend("Evalúa mi fatiga actual y recomiéndame cómo gestionar mi recuperación y descarga esta semana.")} />
-                                <QuickAction label="Técnica y cargas" onClick={() => handleSend(`Dame 3 claves técnicas y de progresión de cargas para mejorar en ${COACH_DISCIPLINES[selectedDisciplineIdx].id} en nivel ${COACH_LEVELS.find((l) => l.id === selectedLevel)?.label}.`)} />
+                                <QuickAction disabled={isTyping} label="Analiza mi progreso" onClick={() => handleSend("Analiza mi progreso real según mis entrenos, PRs y fatiga de los últimos días.")} />
+                                <QuickAction disabled={isTyping} label="Recuperación y fatiga" onClick={() => handleSend("Evalúa mi fatiga actual y recomiéndame cómo gestionar mi recuperación y descarga esta semana.")} />
+                                <QuickAction disabled={isTyping} label="Técnica y cargas" onClick={() => handleSend(`Dame 3 claves técnicas y de progresión de cargas para mejorar en ${COACH_DISCIPLINES[selectedDisciplineIdx].id} en nivel ${COACH_LEVELS.find((l) => l.id === selectedLevel)?.label}.`)} />
                             </div>
                         </div>
                     )}
@@ -911,11 +903,13 @@ export default function CoachPage() {
     );
 }
 
-function QuickAction({ label, onClick }: { label: string, onClick: () => void }) {
+function QuickAction({ label, onClick, disabled }: { label: string, onClick: () => void, disabled?: boolean }) {
     return (
         <button
+            type="button"
+            disabled={disabled}
             onClick={onClick}
-            className="whitespace-nowrap bg-card border border-border px-3.5 py-2 rounded-full text-[10px] font-black uppercase tracking-widest text-muted-foreground hover:text-white hover:bg-brand-red hover:border-brand-red transition-all"
+            className="whitespace-nowrap bg-card border border-border px-3.5 py-2 rounded-full text-[10px] font-black uppercase tracking-widest text-muted-foreground hover:text-white hover:bg-brand-red hover:border-brand-red transition-all cursor-pointer disabled:opacity-50 active:scale-95"
         >
             {label}
         </button>

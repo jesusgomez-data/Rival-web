@@ -1,46 +1,38 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { Zap } from 'lucide-react';
 import clsx from 'clsx';
 
 export type CoachEyeState = 'idle' | 'listening' | 'thinking' | 'responding' | 'happy';
 
 interface CoachEyesVisorProps {
     state: CoachEyeState;
-    size?: 'sm' | 'md';
-    showLabel?: boolean;
+    size?: 'sm' | 'md' | 'lg';
     className?: string;
 }
 
-const STATE_LABELS: Record<CoachEyeState, string> = {
-    idle: 'Listo',
-    listening: 'Te escucho',
-    thinking: 'Analizando',
-    responding: 'Respondiendo',
-    happy: '¡Vamos!',
-};
-
 /**
- * Visor óptico animado de Rival Coach.
- * Inspirado en el video de referencia:
- * - En reposo: ojos relajados con parpadeo natural.
- * - Escuchando (usuario escribiendo): ojos atentos mirando hacia abajo al input.
- * - Pensando: abre los ojos y escanea de izquierda a derecha analizando métricas.
- * - Respondiendo: ojos abiertos mirando al usuario con micro-seguimiento vivo y barra de voz.
- * - Happy: breve sonrisa con ojos en arco (^ ^) al completar la respuesta.
+ * Icono rojo oficial de Rival Coach con ojos animados integrados directamente en la esfera roja:
+ * - idle: muestra el rayo blanco clásico (Zap).
+ * - listening / thinking / responding: aparecen los ojos expresivos directamente sobre el círculo rojo
+ *   con pupila oscura + brillo, parpadeo orgánico y seguimiento de mirada, más anillo discontinuo animado.
+ * - happy: breve expresión feliz (^ ^) al terminar de responder antes de volver al rayo.
  */
 export default function CoachEyesVisor({
     state,
     size = 'md',
-    showLabel = true,
     className,
 }: CoachEyesVisorProps) {
     const [isBlinking, setIsBlinking] = useState(false);
     const [gaze, setGaze] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
 
-    // Parpadeo orgánico periódico
+    const showEyes = state !== 'idle';
+    const isActive = state === 'thinking' || state === 'responding';
+
+    // Parpadeo natural mientras los ojos están visibles
     useEffect(() => {
-        if (state === 'happy') {
+        if (!showEyes || state === 'happy') {
             setIsBlinking(false);
             return;
         }
@@ -48,7 +40,7 @@ export default function CoachEyesVisor({
         let closeTimer: ReturnType<typeof setTimeout>;
 
         const scheduleBlink = () => {
-            const delay = state === 'responding' ? 2400 + Math.random() * 1800 : 3200 + Math.random() * 2600;
+            const delay = state === 'responding' ? 2200 + Math.random() * 1600 : 2800 + Math.random() * 2000;
             blinkTimer = setTimeout(() => {
                 setIsBlinking(true);
                 closeTimer = setTimeout(() => {
@@ -63,248 +55,167 @@ export default function CoachEyesVisor({
             clearTimeout(blinkTimer);
             clearTimeout(closeTimer);
         };
-    }, [state]);
+    }, [showEyes, state]);
 
-    // Movimiento de mirada según el estado
+    // Movimiento de mirada según estado
     useEffect(() => {
         if (state === 'listening') {
-            // Mira ligeramente hacia abajo hacia el usuario que escribe
             setGaze({ x: 0, y: 2.2 });
             return;
         }
 
         if (state === 'thinking') {
-            // Escaneo lateral activo: izquierda -> arriba-centro -> derecha -> centro
             const points = [
-                { x: -3.2, y: -0.8 },
+                { x: -2.8, y: -0.6 },
                 { x: 0, y: -1.4 },
-                { x: 3.2, y: -0.8 },
-                { x: 0, y: 0 },
+                { x: 2.8, y: -0.6 },
+                { x: 0, y: 0.4 },
             ];
             let idx = 0;
             setGaze(points[0]);
             const id = setInterval(() => {
                 idx = (idx + 1) % points.length;
                 setGaze(points[idx]);
-            }, 520);
+            }, 480);
             return () => clearInterval(id);
         }
 
         if (state === 'responding') {
-            // Mira al usuario con micro-movimientos expresivos mientras responde
             const points = [
-                { x: 0, y: 0.4 },
-                { x: 1.4, y: 0.2 },
                 { x: 0, y: 0.6 },
-                { x: -1.4, y: 0.2 },
+                { x: 1.5, y: 0.4 },
+                { x: 0, y: 0.8 },
+                { x: -1.5, y: 0.4 },
             ];
             let idx = 0;
             setGaze(points[0]);
             const id = setInterval(() => {
                 idx = (idx + 1) % points.length;
                 setGaze(points[idx]);
-            }, 700);
+            }, 650);
             return () => clearInterval(id);
         }
 
-        if (state === 'happy') {
-            setGaze({ x: 0, y: -0.5 });
-            return;
-        }
-
-        // Idle: suave mirada ocasional
         setGaze({ x: 0, y: 0 });
-        const id = setInterval(() => {
-            const subtle = [
-                { x: 0, y: 0 },
-                { x: 1.2, y: 0 },
-                { x: 0, y: 0 },
-                { x: -1.2, y: 0 },
-            ];
-            setGaze(subtle[Math.floor(Math.random() * subtle.length)]);
-        }, 3500);
-        return () => clearInterval(id);
     }, [state]);
 
-    const isActive = state === 'thinking' || state === 'responding';
-    const isOpenWide = state === 'thinking' || state === 'responding' || state === 'listening';
-
-    const dims = size === 'sm' ? { w: 46, h: 24 } : { w: 60, h: 30 };
+    const sizeConfig =
+        size === 'sm'
+            ? { wrapper: 'w-8 h-8', ring: '-inset-1', zap: 'w-4 h-4' }
+            : size === 'lg'
+                ? { wrapper: 'w-12 h-12', ring: '-inset-1.5', zap: 'w-5 h-5' }
+                : { wrapper: 'w-10 h-10', ring: '-inset-1.5', zap: 'w-5 h-5' };
 
     return (
         <div
-            className={clsx(
-                'inline-flex items-center gap-2 select-none',
-                className
-            )}
-            aria-label={`Estado visual del Coach: ${STATE_LABELS[state]}`}
+            className={clsx('relative inline-flex items-center justify-center shrink-0 select-none', sizeConfig.wrapper, className)}
+            aria-label={`Rival Coach (${state})`}
         >
-            {/* Visor HUD oscuro con ojos LED animados */}
+            {/* Anillo discontinuo exterior animado cuando está activo (pensando / respondiendo / escuchando) */}
+            {showEyes && (
+                <svg
+                    viewBox="0 0 64 64"
+                    className={clsx(
+                        'pointer-events-none absolute w-[calc(100%+10px)] h-[calc(100%+10px)] -left-[5px] -top-[5px] transition-opacity duration-300',
+                        isActive ? 'animate-[spin_9s_linear_infinite] opacity-95' : 'opacity-55'
+                    )}
+                >
+                    <circle
+                        cx="32"
+                        cy="32"
+                        r="29"
+                        fill="none"
+                        stroke="#ef4444"
+                        strokeWidth="2.2"
+                        strokeDasharray="7 5"
+                        strokeLinecap="round"
+                    />
+                </svg>
+            )}
+
+            {/* Esfera roja oficial del Coach */}
             <div
                 className={clsx(
-                    'relative flex items-center justify-center rounded-xl bg-[#090b0f] border transition-all duration-300 overflow-hidden',
-                    size === 'sm' ? 'px-1.5 py-1' : 'px-2 py-1.5',
+                    'relative w-full h-full rounded-full flex items-center justify-center overflow-hidden transition-all duration-300',
                     isActive
-                        ? 'border-brand-red/70 shadow-[0_0_16px_rgba(220,38,38,0.45)]'
-                        : state === 'happy'
-                            ? 'border-emerald-500/60 shadow-[0_0_14px_rgba(16,185,129,0.35)]'
-                            : state === 'listening'
-                                ? 'border-brand-red/45 shadow-[0_0_10px_rgba(220,38,38,0.22)]'
-                                : 'border-white/15'
+                        ? 'shadow-[0_0_20px_rgba(239,68,68,0.65)] scale-[1.03]'
+                        : 'shadow-[0_0_15px_rgba(220,38,38,0.45)]'
                 )}
+                style={{
+                    background: 'radial-gradient(circle at 35% 28%, #f87171 0%, #ef4444 45%, #dc2626 100%)',
+                }}
             >
-                {/* Brillo ambiental interior */}
-                <div
+                {/* Rayo clásico visible en reposo */}
+                <Zap
                     className={clsx(
-                        'pointer-events-none absolute inset-0 transition-opacity duration-500',
-                        isActive ? 'opacity-100' : 'opacity-30'
+                        sizeConfig.zap,
+                        'text-white fill-current transition-all duration-250',
+                        showEyes ? 'opacity-0 scale-50' : 'opacity-100 scale-100'
                     )}
-                    style={{
-                        background:
-                            state === 'happy'
-                                ? 'radial-gradient(circle at 50% 50%, rgba(16,185,129,0.22), transparent 72%)'
-                                : 'radial-gradient(circle at 50% 50%, rgba(220,38,38,0.25), transparent 72%)',
-                    }}
                 />
 
+                {/* Ojos expresivos directamente sobre la esfera roja */}
                 <svg
-                    width={dims.w}
-                    height={dims.h}
-                    viewBox="0 0 60 30"
-                    fill="none"
-                    className="relative z-10 overflow-visible"
+                    viewBox="0 0 48 48"
+                    className={clsx(
+                        'absolute inset-0 w-full h-full transition-all duration-250',
+                        showEyes ? 'opacity-100 scale-100' : 'opacity-0 scale-75 pointer-events-none'
+                    )}
                 >
                     {state === 'happy' ? (
-                        /* Ojos felices en arco (^ ^) estilo video de referencia */
-                        <g stroke="#ffffff" strokeWidth="3.2" strokeLinecap="round" fill="none">
-                            <path d="M12 18 Q19 9 26 18" className="transition-all duration-300" />
-                            <path d="M34 18 Q41 9 48 18" className="transition-all duration-300" />
+                        /* Ojos felices en arco (^ ^) */
+                        <g stroke="#ffffff" strokeWidth="3.4" strokeLinecap="round" fill="none">
+                            <path d="M11 26 Q16.5 17 22 26" />
+                            <path d="M26 26 Q31.5 17 37 26" />
                         </g>
                     ) : (
-                        /* Ojos abiertos/relajados con pupilas móviles */
+                        /* Ojos blancos ovalados con pupila negra y destello blanco */
                         <g>
                             {/* Ojo Izquierdo */}
-                            <g
-                                style={{
-                                    transform: `translate(${gaze.x}px, ${gaze.y}px)`,
-                                    transition: 'transform 320ms cubic-bezier(0.22, 1, 0.36, 1)',
-                                }}
-                            >
-                                <rect
-                                    x="12"
-                                    y={isBlinking ? 14 : isOpenWide ? 6 : 9}
-                                    width="13"
-                                    height={isBlinking ? 2.2 : isOpenWide ? 16 : 11}
-                                    rx={isBlinking ? 1.1 : 6.5}
-                                    fill={isActive ? '#ffffff' : '#f4f4f5'}
+                            <ellipse
+                                cx="16.5"
+                                cy="24"
+                                rx="6.2"
+                                ry={isBlinking ? 0.9 : 7.6}
+                                fill="#ffffff"
+                                style={{ transition: 'ry 110ms ease-out' }}
+                            />
+                            {!isBlinking && (
+                                <g
                                     style={{
-                                        transition: 'all 160ms ease-out',
-                                        filter: isActive ? 'drop-shadow(0 0 5px rgba(255,255,255,0.65))' : undefined,
+                                        transform: `translate(${gaze.x}px, ${gaze.y}px)`,
+                                        transition: 'transform 260ms cubic-bezier(0.22, 1, 0.36, 1)',
                                     }}
-                                />
-                                {/* Pupila / destello mirando al usuario cuando está abierto */}
-                                {!isBlinking && (
-                                    <>
-                                        <circle
-                                            cx={18.5 + gaze.x * 0.45}
-                                            cy={(isOpenWide ? 14 : 14.5) + gaze.y * 0.4}
-                                            r={isOpenWide ? 3.2 : 2.3}
-                                            fill="#dc2626"
-                                            style={{ transition: 'all 260ms ease-out' }}
-                                        />
-                                        <circle
-                                            cx={19.7 + gaze.x * 0.45}
-                                            cy={(isOpenWide ? 12.6 : 13.5) + gaze.y * 0.4}
-                                            r="1.15"
-                                            fill="#ffffff"
-                                            style={{ transition: 'all 260ms ease-out' }}
-                                        />
-                                    </>
-                                )}
-                            </g>
+                                >
+                                    <circle cx="16.5" cy="24.8" r="3.3" fill="#0b0d10" />
+                                    <circle cx="17.6" cy="23.5" r="1.2" fill="#ffffff" />
+                                </g>
+                            )}
 
                             {/* Ojo Derecho */}
-                            <g
-                                style={{
-                                    transform: `translate(${gaze.x}px, ${gaze.y}px)`,
-                                    transition: 'transform 320ms cubic-bezier(0.22, 1, 0.36, 1)',
-                                }}
-                            >
-                                <rect
-                                    x="35"
-                                    y={isBlinking ? 14 : isOpenWide ? 6 : 9}
-                                    width="13"
-                                    height={isBlinking ? 2.2 : isOpenWide ? 16 : 11}
-                                    rx={isBlinking ? 1.1 : 6.5}
-                                    fill={isActive ? '#ffffff' : '#f4f4f5'}
+                            <ellipse
+                                cx="31.5"
+                                cy="24"
+                                rx="6.2"
+                                ry={isBlinking ? 0.9 : 7.6}
+                                fill="#ffffff"
+                                style={{ transition: 'ry 110ms ease-out' }}
+                            />
+                            {!isBlinking && (
+                                <g
                                     style={{
-                                        transition: 'all 160ms ease-out',
-                                        filter: isActive ? 'drop-shadow(0 0 5px rgba(255,255,255,0.65))' : undefined,
+                                        transform: `translate(${gaze.x}px, ${gaze.y}px)`,
+                                        transition: 'transform 260ms cubic-bezier(0.22, 1, 0.36, 1)',
                                     }}
-                                />
-                                {!isBlinking && (
-                                    <>
-                                        <circle
-                                            cx={41.5 + gaze.x * 0.45}
-                                            cy={(isOpenWide ? 14 : 14.5) + gaze.y * 0.4}
-                                            r={isOpenWide ? 3.2 : 2.3}
-                                            fill="#dc2626"
-                                            style={{ transition: 'all 260ms ease-out' }}
-                                        />
-                                        <circle
-                                            cx={42.7 + gaze.x * 0.45}
-                                            cy={(isOpenWide ? 12.6 : 13.5) + gaze.y * 0.4}
-                                            r="1.15"
-                                            fill="#ffffff"
-                                            style={{ transition: 'all 260ms ease-out' }}
-                                        />
-                                    </>
-                                )}
-                            </g>
-
-                            {/* Indicador sutil de voz cuando responde */}
-                            {state === 'responding' && (
-                                <rect
-                                    x="24"
-                                    y="25.5"
-                                    width="12"
-                                    height="2.2"
-                                    rx="1.1"
-                                    fill="#dc2626"
-                                    className="animate-pulse"
-                                />
+                                >
+                                    <circle cx="31.5" cy="24.8" r="3.3" fill="#0b0d10" />
+                                    <circle cx="32.6" cy="23.5" r="1.2" fill="#ffffff" />
+                                </g>
                             )}
                         </g>
                     )}
                 </svg>
             </div>
-
-            {showLabel && (
-                <span
-                    className={clsx(
-                        'hidden sm:inline-flex items-center gap-1.5 text-[10px] font-mono font-bold uppercase tracking-widest transition-colors',
-                        isActive
-                            ? 'text-brand-red'
-                            : state === 'happy'
-                                ? 'text-emerald-500'
-                                : 'text-muted-foreground'
-                    )}
-                >
-                    <span
-                        className={clsx(
-                            'w-1.5 h-1.5 rounded-full',
-                            isActive
-                                ? 'bg-brand-red animate-ping'
-                                : state === 'happy'
-                                    ? 'bg-emerald-500'
-                                    : state === 'listening'
-                                        ? 'bg-amber-400 animate-pulse'
-                                        : 'bg-emerald-500/80'
-                        )}
-                    />
-                    {STATE_LABELS[state]}
-                </span>
-            )}
         </div>
     );
 }
